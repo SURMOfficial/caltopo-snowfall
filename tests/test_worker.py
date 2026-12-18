@@ -9,6 +9,7 @@ import tiles
 
 pytestmark = pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="needs Node; runs on GitHub")
 
+INK, HALO = (20, 24, 40, 255), (255, 255, 255, 255)
 TRANSFORM = from_bounds(-125, 20, -65, 50, 600, 300)
 
 def run(site, out, *paths):
@@ -36,7 +37,9 @@ def test_matches_drawing_directly_from_the_data(z, snow, site, tmp_path):
         got = np.asarray(Image.open(tmp_path / "o" / f"{i}.png").convert("RGBA"))
         want = tiles.classify(tiles._warp(snow.astype("float32"), "EPSG:4326", TRANSFORM, z, x * 256, y * 256, 256, 256))
         palette = np.array([(0, 0, 0, 0)] + [(*c, tiles.ALPHA) for c in tiles.COLORS])
-        assert (got != palette[want]).any(axis=2).mean() < 0.05
+        label = (got == INK).all(axis=2) | (got == HALO).all(axis=2)
+        assert ((got != palette[want]).any(axis=2) & ~label).mean() < 0.05
+        assert label.mean() < 0.06
 
 def test_no_snow_is_transparent_and_bad_requests_are_refused(site, tmp_path):
     far = "/7day/14/1/1.png"
@@ -45,3 +48,18 @@ def test_no_snow_is_transparent_and_bad_requests_are_refused(site, tmp_path):
 
 def test_outage_is_an_error_not_a_snow_free_map(tmp_path):
     assert run("BROKEN", tmp_path / "o", "/7day/12/700/1500.png", "/7day/6/10/20.png") == [503, 503]
+
+def label_rows(path):
+    got = np.asarray(Image.open(path).convert("RGBA"))
+    return np.flatnonzero((got == INK).all(axis=2).any(axis=1))
+
+def test_labels_only_where_there_is_snow_and_layers_do_not_overlap(tmp_path):
+    flat = np.zeros((300, 600)); flat[90:110, 130:150] = 14
+    for d in ("7day", "3day"):
+        tiles.write_values(flat, "EPSG:4326", TRANSFORM, tmp_path / "s" / "values" / d)
+    x, y = (int(v) for v in tiles.lonlat_to_tile(-111, 40, 13))
+    dry = tuple(int(v) for v in tiles.lonlat_to_tile(-100, 40, 13))
+    assert run(tmp_path / "s", tmp_path / "o", f"/7day/13/{x}/{y}.png", f"/3day/13/{x}/{y}.png", "/7day/13/%d/%d.png" % dry) == [200] * 3
+    seven, three, none = (label_rows(tmp_path / "o" / f"{i}.png") for i in range(3))
+    assert len(seven) and len(three) and len(none) == 0
+    assert seven.max() + 4 < three.min()

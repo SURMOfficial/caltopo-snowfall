@@ -10,6 +10,24 @@ const BANDS = [0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36].map(v => v * 100); // hundred
 const COLORS = [[190, 225, 250], [135, 195, 240], [80, 155, 225], [35, 110, 200], [15, 65, 160],
                 [95, 45, 160], [145, 45, 175], [195, 45, 160], [225, 60, 110], [250, 130, 70]];
 const ALPHA = 165;
+const LABEL_FROM = 10;   // print the amount on each tile from this zoom in
+const INK = 11, HALO = 12;
+const TEXT_HEIGHT = 16;
+// Letter shapes: width, then one hex number per row (lowest bit = left pixel)
+const FONT = {
+  "0": [11, "0 f8 3fe 38e 78f 707 707 707 707 707 707 707 78f 38e 3fe f8"],
+  "1": [7, "0 78 7e 7f 77 70 70 70 70 70 70 70 70 70 70 70"],
+  "2": [11, "0 1f8 3fc 78e 70e 707 700 380 3c0 1e0 f0 78 3c 1e 7ff 7ff"],
+  "3": [11, "0 1f8 3fc 70e 70e 700 7c0 3f0 3e0 780 700 707 707 78e 3fe 1fc"],
+  "4": [12, "0 380 3c0 3e0 3e0 3f0 3b8 3b8 39c 38e 38f fff 380 380 380 380"],
+  "5": [12, "0 ffc 7fc 1c c c 3fe 7fe f1e e0c e00 e0e e0e 71e 7fc 1f8"],
+  "6": [11, "0 1f8 3fc 78e 70e 7 1ff 3ff 78f 707 707 707 707 38e 3fe fc"],
+  "7": [11, "0 7ff 7ff 380 380 1c0 1c0 e0 e0 70 70 38 38 1c 1c e"],
+  "8": [11, "0 1f8 3fc 78e 70e 70e 79c 3f8 3fe 38f 707 707 707 78f 3fe 1fc"],
+  "9": [11, "0 fc 3fe 38f 707 707 707 78f 7de 7fc 700 707 387 38e 1fe fc"],
+  '"': [6, "3f 3f 3f 3f 3f 0 0 0 0 0 0 0 0 0 0 0"],
+  "<": [10, "0 0 0 0 0 380 1e0 f8 3e f 7 1e 78 1e0 380 0"],
+  "d": [12, "e00 e00 e00 e00 ff8 ffc f0e f0f e07 e07 e07 e07 f0f f0e ffe ff8"] };
 
 const CRC = new Uint32Array(256).map((_, n) => {
   for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
@@ -36,8 +54,8 @@ async function png(pixels) {
   return new Blob([
     new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
     chunk("IHDR", new Uint8Array([0, 0, 1, 0, 0, 0, 1, 0, 4, 3, 0, 0, 0])),
-    chunk("PLTE", new Uint8Array([0, 0, 0, ...COLORS.flat()])),
-    chunk("tRNS", new Uint8Array([0, ...COLORS.map(() => ALPHA)])),
+    chunk("PLTE", new Uint8Array([0, 0, 0, ...COLORS.flat(), 20, 24, 40, 255, 255, 255])),
+    chunk("tRNS", new Uint8Array([0, ...COLORS.map(() => ALPHA), 255, 255])),
     chunk("IDAT", packed), chunk("IEND", new Uint8Array(0))], { type: "image/png" });
 }
 
@@ -83,6 +101,30 @@ function draw(values, z, x, y) {
   return pixels;
 }
 
+// Forecast at one pixel of the tile, as text such as 7d 14"
+function labelFor(values, z, x, y, days, row) {
+  const scale = 2 ** (z - BASE);
+  const at = (t, p) => Math.round(((t % scale) * 256 + p) / scale + 0.5);
+  const v = values[at(y, row) * SIDE + at(x, 128)];
+  if (v < BANDS[0]) return "";
+  return `${days[0]}d ${v < 100 ? "<1" : Math.round(v / 100)}"`;
+}
+
+function print(pixels, text, row) {
+  const shapes = [...text].map(c => FONT[c] ?? [4, ""]);
+  let left = 128 - Math.round(shapes.reduce((n, s) => n + s[0] + 2, -2) / 2);
+  const ink = [];
+  for (const [width, rows] of shapes) {
+    rows.split(" ").forEach((hex, j) => {
+      const bits = parseInt(hex, 16) || 0;
+      for (let i = 0; i < width; i++) if (bits >> i & 1) ink.push((row - (TEXT_HEIGHT >> 1) + j) * 256 + left + i);
+    });
+    left += width + 2;
+  }
+  for (const p of ink) for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) pixels[p + j * 256 + i] = HALO;
+  for (const p of ink) pixels[p] = INK;
+}
+
 function reply(body, status = 200, type = "image/png") {
   return new Response(body, { status, headers: {
     "Content-Type": type, "Access-Control-Allow-Origin": "*",
@@ -110,7 +152,13 @@ export default {
     if (z <= STORED_TO) return reply(source.body);
     const raw = await source.arrayBuffer();
     if (raw.byteLength !== SIDE * SIDE * 2) return reply("Forecast unavailable", 503, "text/plain");
-    const drawn = draw(new Uint16Array(raw), z, x, y);
-    return reply(typeof drawn === "number" ? await solid(drawn) : await png(drawn));
+    const values = new Uint16Array(raw);
+    const drawn = draw(values, z, x, y);
+    const row = m[1] === "7day" ? 112 : 144;   // separate lines, so both layers can be on together
+    const label = z >= LABEL_FROM ? labelFor(values, z, x, y, m[1], row) : "";
+    if (!label) return reply(typeof drawn === "number" ? await solid(drawn) : await png(drawn));
+    const pixels = typeof drawn === "number" ? new Uint8Array(65536).fill(drawn) : drawn;
+    print(pixels, label, row);
+    return reply(await png(pixels));
   },
 };

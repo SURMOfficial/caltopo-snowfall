@@ -8,6 +8,8 @@ Forecast total snowfall (inches) for the next 7 days and 3 days over the lower 4
 3. Type **Tile**, max zoom **21**, and set it as a **transparent overlay**
 4. **Save to Account**
 
+From zoom 10 in, labels such as `7d 14"` show the forecast new snow at that spot (not the depth on the ground).
+
 The web page has the legend, the forecast period and the last update time.
 
 ## How it works
