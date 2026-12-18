@@ -17,4 +17,4 @@
 2. Add the WPC day 4-7 outlook: probabilities, no weekly total.
 3. **Chosen by the user:** build totals from raw NBM data, hosted on GitHub.
 
-**Builder's calls:** Python with rasterio; pre-drawn 256 px tiles, zooms 3-9 (data cells are ~2.5 km).
+**Builder's calls:** Python with rasterio; pre-drawn 256 px tiles, zooms 3-12 (data cells are ~2.5 km, but CalTopo's Max Zoom menu starts at 12 and it only enlarges tiles past that). Zooms 10-12 cover the lower 48 only and skip blank tiles.

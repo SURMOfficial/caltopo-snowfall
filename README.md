@@ -5,7 +5,7 @@ Forecast total snowfall (inches) for the next 7 days and 3 days over the lower 4
 ## Add it to CalTopo (Pro or higher)
 1. **+ Add Layer > Custom Source**
 2. Copy the URL template from this project's web page: `https://<user>.github.io/<repo>/tiles/7day/{z}/{x}/{y}.png` (or `3day`)
-3. Type **Tile**, max zoom **9**, and set it as a **transparent overlay**
+3. Type **Tile**, max zoom **12**, and set it as a **transparent overlay**
 4. **Save to Account**
 
 The web page has the legend, the forecast period and the last update time.
