@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snowfall forecast layer</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{font:16px/1.45 system-ui,sans-serif;margin:0 auto;max-width:960px;padding:16px;color:#1c2733;background:#fff}
+h1{font-size:1.5rem;margin:0 0 4px}
+#when{margin:0 0 12px}
+#old{color:#a11;font-weight:600}
+#map{height:min(60vh,520px);border:1px solid #bbc}
+#legend{display:flex;margin:12px 0 4px}
+#legend div{flex:1;min-width:0;font-size:.75rem}
+#legend i{display:block;height:16px}
+code{display:block;background:#eef2f6;padding:8px;overflow-wrap:anywhere;user-select:all}
+</style>
+<h1>Forecast snowfall</h1>
+<p id="when">Loading…</p><p id="old" hidden></p>
+<label>Show <select id="days"><option value="7">next 7 days</option><option value="3">next 3 days</option></select></label>
+<div id="legend"></div><p style="margin:0 0 12px">Inches of new snow. No color means under 0.1".</p>
+<div id="map"></div>
+<h2>CalTopo URL template</h2>
+<code id="url"></code>
+<p>Type: Tile. Max zoom: <span id="mz"></span>. Overlay: yes, transparent.</p>
+<p>Source: NWS National Blend of Models. Grid cells are about 1.5 miles wide, and days 4–7 are much less certain. Not an official NWS product, and not for judging avalanche conditions.</p>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+fetch('info.json',{cache:'no-cache'}).then(r=>r.json()).then(info=>{
+  const t=s=>new Date(s).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',timeZoneName:'short'});
+  info.bands.forEach((b,i)=>{const d=document.createElement('div'),s=document.createElement('i');
+    s.style.background=info.colors[i];d.append(s,i===info.bands.length-1?b+'+':String(b));$('legend').append(d)});
+  $('mz').textContent=info.maxZoom;
+  if(Date.now()-new Date(info.start)>36*3600e3){$('old').hidden=false;$('old').textContent='This forecast is out of date. The automatic update may have stopped.'}
+  const base=new URL('tiles/',location.href).href;
+  let layer,map;
+  if(window.L){map=L.map('map').setView([41,-100],4);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:14}).addTo(map)}
+  const show=()=>{const d=$('days').value,u=base+d+'day/{z}/{x}/{y}.png';
+    $('url').textContent=u;
+    $('when').textContent=`${t(info.start)} to ${t(info.end[d])}. Updated ${t(info.updated)}.`;
+    if(map){if(layer)layer.remove();layer=L.tileLayer(u,{minZoom:3,maxZoom:14,maxNativeZoom:info.maxZoom,bounds:[[24,-125.5],[50,-66]]}).addTo(map)}};
+  $('days').onchange=show;show();
+}).catch(()=>{$('when').textContent='Could not load the forecast details.'});
+</script>
+</html>

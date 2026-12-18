@@ -1,0 +1,20 @@
+# Snowfall forecast layer for CalTopo
+
+**Why:** see where the most snow is forecast over the next week, on a CalTopo map.
+
+**Behavior**
+- Two transparent overlays of the lower 48: 7-day (main) and 3-day total snowfall, in inches.
+- Source: NWS National Blend of Models (NBM), deterministic 6-hour ASNOW, summed from the run time.
+- No color below 0.1". Bands start at 0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36.
+- Rebuilt twice a day on GitHub Actions, served from GitHub Pages at a fixed URL.
+- A page shows the legend, forecast period, update time and the CalTopo link.
+- If a run is incomplete, use the previous one. If none is usable, fail and leave the old map up.
+
+**Not included:** Alaska/Hawaii, daily breakdowns, observed snow, avalanche guidance.
+
+**Approaches**
+1. Link the NWS map directly: stops at ~72 h and the link's date expires silently.
+2. Add the WPC day 4-7 outlook: probabilities, no weekly total.
+3. **Chosen by the user:** build totals from raw NBM data, hosted on GitHub.
+
+**Builder's calls:** Python with rasterio; pre-drawn 256 px tiles, zooms 3-9 (data cells are ~2.5 km).
