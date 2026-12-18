@@ -33,21 +33,26 @@ def test_render_puts_snow_in_the_right_place(tmp_path):
 def test_goes_to_zoom_12_because_that_is_caltopos_lowest_max_zoom():
     assert max(tiles.ZOOMS) == 12
 
-def test_outline_covers_the_lower_48_but_not_neighbors():
+def test_outline_covers_the_lower_48_and_southern_canada():
     inside = {"Seattle": (-122.3, 47.6), "Cape Flattery": (-124.7, 48.38), "Mt Baker": (-121.8, 48.8), "Northwest Angle": (-95.1, 49.35),
               "Isle Royale": (-88.8, 48.1), "Sault Ste Marie": (-84.35, 46.5), "Detroit": (-83.05, 42.33),
               "Buffalo": (-78.88, 42.89), "Fort Kent": (-68.6, 47.25), "Eastport": (-67.0, 44.9),
               "Cape Cod": (-69.95, 41.7), "Outer Banks": (-75.5, 35.25), "Key West": (-81.8, 24.55),
               "Brownsville": (-97.4, 25.9), "Big Bend": (-103.2, 29.0), "El Paso": (-106.5, 31.76),
               "Bootheel": (-108.3, 31.35), "San Diego": (-117.1, 32.6), "Point Conception": (-120.47, 34.45),
-              "Cape Mendocino": (-124.4, 40.44)}
-    outside = {"Calgary": (-114.1, 51.0), "Winnipeg": (-97.1, 49.9), "Ottawa": (-75.7, 45.6), "Monterrey": (-100.3, 25.7)}
+              "Cape Mendocino": (-124.4, 40.44),
+              "Whistler": (-122.95, 50.1), "Tofino": (-125.9, 49.15), "Haida Gwaii": (-132.0, 53.3), "Smithers": (-127.2, 54.8),
+              "Prince George": (-122.75, 53.9), "Jasper": (-118.1, 52.9), "Edmonton": (-113.5, 53.5),
+              "Calgary": (-114.1, 51.0), "Winnipeg": (-97.1, 49.9), "Thunder Bay": (-89.25, 48.4),
+              "Toronto": (-79.4, 43.7), "Ottawa": (-75.7, 45.6), "Quebec City": (-71.2, 46.8), "Gaspe": (-64.5, 48.8),
+              "Halifax": (-63.6, 44.6), "Sydney NS": (-60.2, 46.1)}
+    outside = {"Monterrey": (-100.3, 25.7), "Open Pacific": (-133.0, 45.0), "Open Atlantic": (-68.0, 35.0)}
     for name, (lon, lat) in inside.items():
         x, y = tiles.lonlat_to_tile(lon, lat, 12)
-        assert tiles.in_lower_48(12, int(x), int(y)), name
+        assert tiles.in_area(12, int(x), int(y)), name
     for name, (lon, lat) in outside.items():
         x, y = tiles.lonlat_to_tile(lon, lat, 12)
-        assert not tiles.in_lower_48(12, int(x), int(y)), name
+        assert not tiles.in_area(12, int(x), int(y)), name
 
 def test_close_zooms_draw_snow_and_skip_blank_tiles(tmp_path):
     a = np.zeros((300, 600)); a[90:100, 130:140] = 10   # 112-111W, 40-41N

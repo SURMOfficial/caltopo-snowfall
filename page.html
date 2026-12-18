@@ -40,7 +40,7 @@ fetch('info.json',{cache:'no-cache'}).then(r=>r.json()).then(info=>{
   const show=()=>{const d=$('days').value,u=base+d+'day/{z}/{x}/{y}.png';
     $('url').textContent=u;
     $('when').textContent=`${t(info.start)} to ${t(info.end[d])}. Updated ${t(info.updated)}.`;
-    if(map){if(layer)layer.remove();layer=L.tileLayer(u,{minZoom:3,maxZoom:16,maxNativeZoom:info.maxZoom,bounds:[[24,-125.5],[50,-66]]}).addTo(map)}};
+    if(map){if(layer)layer.remove();layer=L.tileLayer(u,{minZoom:3,maxZoom:16,maxNativeZoom:info.maxZoom,bounds:[[24,-138.5],[57.2,-59]]}).addTo(map)}};
   $('days').onchange=show;show();
 }).catch(()=>{$('when').textContent='Could not load the forecast details.'});
 </script>

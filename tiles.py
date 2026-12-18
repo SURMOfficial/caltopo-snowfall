@@ -16,20 +16,21 @@ COLORS = [(190, 225, 250), (135, 195, 240), (80, 155, 225), (35, 110, 200), (15,
           (95, 45, 160), (145, 45, 175), (195, 45, 160), (225, 60, 110), (250, 130, 70)]
 ALPHA = 165
 ZOOMS = range(3, 13)  # CalTopo's Max Zoom menu starts at 12; it enlarges tiles past that
-CLOSE = 10  # from here on, only draw tiles that have snow and touch the lower 48
-WEST, SOUTH, EAST, NORTH = -125.5, 24, -66, 50
+CLOSE = 10  # from here on, only draw tiles that have snow and touch the outline below
+WEST, SOUTH, EAST, NORTH = -138.5, 24, -59, 57.2
 EDGE = 20037508.342789244
 BLOCK = 8  # tiles per side drawn together
-# Rough outline of the lower 48, drawn slightly outside the border and coast
-OUTLINE = [(-125.3, 48.7), (-123.4, 48.5), (-123.4, 49.2), (-95.5, 49.2), (-95.4, 49.6), (-94.5, 49.5),
-           (-93.0, 48.85), (-89.6, 48.3), (-88.2, 48.5), (-84.2, 46.8), (-83.2, 46.2), (-82.2, 45.4),
-           (-82.2, 43.0), (-82.7, 42.0), (-79.2, 42.8), (-78.7, 43.8), (-76.5, 44.4), (-74.7, 45.2),
-           (-71.4, 45.2), (-70.2, 46.5), (-69.2, 47.7), (-67.6, 47.4), (-67.5, 45.4), (-66.6, 45.0),
-           (-66.7, 44.3), (-69.5, 43.2), (-69.6, 41.0), (-73.5, 40.2), (-75.2, 35.0), (-80.5, 31.0),
+# Rough outline of the lower 48 and southern Canada, slightly outside the coast.
+# The forecast data itself ends between about 53N and 57N.
+OUTLINE = [(-125.3, 48.3), (-128.8, 50.4), (-131.2, 51.6), (-133.6, 53.4), (-133.6, 57.3), (-92.0, 57.3),
+           (-87.5, 56.3), (-82.0, 55.3), (-82.0, 53.0), (-80.0, 51.0), (-78.5, 51.6), (-79.3, 54.5),
+           (-76.5, 57.3), (-59.0, 57.3), (-55.0, 52.0), (-59.5, 49.9), (-63.8, 49.9), (-63.8, 48.2),
+           (-61.5, 47.9), (-59.4, 46.2), (-60.5, 45.0), (-65.5, 43.2), (-69.5, 43.0), (-69.6, 41.0),
+           (-73.5, 40.2), (-75.2, 35.0), (-80.5, 31.0),
            (-79.7, 26.5), (-80.0, 24.9), (-82.3, 24.2), (-83.2, 28.5), (-88.5, 28.6), (-94.5, 28.9),
            (-96.9, 27.6), (-96.9, 25.7), (-99.3, 26.2), (-101.0, 29.3), (-102.4, 29.5), (-103.2, 28.7),
            (-104.7, 29.3), (-106.5, 31.5), (-108.4, 31.1), (-111.1, 31.1), (-114.9, 32.3), (-117.4, 32.4),
-           (-120.8, 33.2), (-122.8, 36.5), (-124.9, 40.3), (-125.0, 43.0), (-125.3, 48.7)]
+           (-120.8, 33.2), (-122.8, 36.5), (-124.9, 40.3), (-125.0, 43.0), (-125.3, 48.3)]
 
 
 def classify(inches):
@@ -49,17 +50,17 @@ def tile_range(z):
     return range(floor(x0), floor(x1) + 1), range(floor(y0), floor(y1) + 1)
 
 
-def _lower_48_mask():
+def _area_mask():
     n = 2 ** 12
     ring = [lonlat_to_tile(lon, lat, 12) for lon, lat in OUTLINE]
     return rasterize([{"type": "Polygon", "coordinates": [ring]}], out_shape=(n, n),
                      transform=Affine.identity(), all_touched=True, dtype="uint8")
 
 
-_MASK = _lower_48_mask()
+_MASK = _area_mask()
 
 
-def in_lower_48(z, x, y):
+def in_area(z, x, y):
     k = 2 ** (12 - z)
     return bool(_MASK[y * k:(y + 1) * k, x * k:(x + 1) * k].any())
 
@@ -137,7 +138,7 @@ def render(inches, crs, transform, out, zooms=ZOOMS):
                     left, top = (x - xs[0] * k) * step, (y - ys[0] * k) * step
                     window = np.s_[top:top + step + 2 * pad, left:left + step + 2 * pad]
                     low, high = bands[window].min(), bands[window].max()
-                    if high == 0 or not in_lower_48(z, x, y):
+                    if high == 0 or not in_area(z, x, y):
                         continue
                     if low == high:
                         data = SOLID[low]

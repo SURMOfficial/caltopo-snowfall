@@ -1,6 +1,6 @@
 # Snowfall forecast layer for CalTopo
 
-Forecast total snowfall (inches) for the next 7 days and 3 days over the lower 48, from the NWS National Blend of Models. GitHub Actions rebuilds it twice a day.
+Forecast total snowfall (inches) for the next 7 days and 3 days over the lower 48 and southern Canada (to about 53-57N, not Newfoundland), from the NWS National Blend of Models. GitHub Actions rebuilds it twice a day.
 
 ## Add it to CalTopo (Pro or higher)
 1. **+ Add Layer > Custom Source**

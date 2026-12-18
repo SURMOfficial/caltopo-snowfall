@@ -3,7 +3,7 @@
 **Why:** see where the most snow is forecast over the next week, on a CalTopo map.
 
 **Behavior**
-- Two transparent overlays of the lower 48: 7-day (main) and 3-day total snowfall, in inches.
+- Two transparent overlays of the lower 48 and southern Canada (as far as the NBM grid reaches): 7-day (main) and 3-day total snowfall, in inches.
 - Source: NWS National Blend of Models (NBM), deterministic 6-hour ASNOW, summed from the run time.
 - No color below 0.1". Bands start at 0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36.
 - Rebuilt twice a day on GitHub Actions, served from GitHub Pages at a fixed URL.
@@ -17,4 +17,4 @@
 2. Add the WPC day 4-7 outlook: probabilities, no weekly total.
 3. **Chosen by the user:** build totals from raw NBM data, hosted on GitHub.
 
-**Builder's calls:** Python with rasterio; pre-drawn 256 px tiles, zooms 3-12 (data cells are ~2.5 km, but CalTopo's Max Zoom menu starts at 12 and it only enlarges tiles past that). Zooms 10-12 cover the lower 48 only and skip blank tiles.
+**Builder's calls:** Python with rasterio; pre-drawn 256 px tiles, zooms 3-12 (data cells are ~2.5 km, but CalTopo's Max Zoom menu starts at 12 and it only enlarges tiles past that). Zooms 10-12 skip blank tiles and open ocean. Zoom 13 would add over 2 million files, too many for GitHub Pages.
