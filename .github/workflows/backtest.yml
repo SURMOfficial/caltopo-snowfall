@@ -1,0 +1,26 @@
+name: Backtest
+on:
+  push:
+    branches: [backtest]
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        date: ["20251122", "20251129", "20251206", "20251213", "20251220", "20251227", "20260103", "20260110", "20260117", "20260124", "20260131", "20260207", "20260214", "20260221", "20260228", "20260307", "20260314", "20260321", "20260328", "20260404", "20261120", "20261127", "20261204", "20261211"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - run: python backtest/extract.py ${{ matrix.date }} ${{ matrix.date }}.npz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: run-${{ matrix.date }}
+          path: "*.npz"
