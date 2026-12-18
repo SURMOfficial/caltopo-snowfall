@@ -4,11 +4,14 @@ Forecast total snowfall (inches) for the next 7 days and 3 days over the lower 4
 
 ## Add it to CalTopo (Pro or higher)
 1. **+ Add Layer > Custom Source**
-2. Copy the URL template from this project's web page: `https://<user>.github.io/<repo>/tiles/7day/{z}/{x}/{y}.png` (or `3day`)
-3. Type **Tile**, max zoom **12**, and set it as a **transparent overlay**
+2. Copy the URL template from this project's web page: `https://caltopo-snowfall.surmofficial.workers.dev/7day/{z}/{x}/{y}.png` (or `3day`)
+3. Type **Tile**, max zoom **21**, and set it as a **transparent overlay**
 4. **Save to Account**
 
 The web page has the legend, the forecast period and the last update time.
+
+## How it works
+GitHub Actions builds the map images for zooms 3-12 and the forecast numbers (`values/`), and publishes them on GitHub Pages. The Cloudflare Worker in `worker/worker.js` passes through zooms 0-9 and draws closer ones from those numbers. It is deployed by hand: after changing it, paste it into the Worker's editor in the Cloudflare dashboard.
 
 ## Run it yourself
 `pip install -r requirements.txt`, then `python build.py`. Output goes to `site/`.

@@ -22,7 +22,7 @@ code{display:block;background:#eef2f6;padding:8px;overflow-wrap:anywhere;user-se
 <div id="map"></div>
 <h2>CalTopo URL template</h2>
 <code id="url"></code>
-<p>Type: Tile. Max zoom: <span id="mz"></span>. Overlay: yes, transparent.</p>
+<p>Type: Tile. Max zoom: 21. Overlay: yes, transparent.</p>
 <p>Source: NWS National Blend of Models. Grid cells are about 1.5 miles wide, and days 4–7 are much less certain. Not an official NWS product, and not for judging avalanche conditions.</p>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -31,16 +31,15 @@ fetch('info.json',{cache:'no-cache'}).then(r=>r.json()).then(info=>{
   const t=s=>new Date(s).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',timeZoneName:'short'});
   info.bands.forEach((b,i)=>{const d=document.createElement('div'),s=document.createElement('i');
     s.style.background=info.colors[i];d.append(s,i===info.bands.length-1?b+'+':String(b));$('legend').append(d)});
-  $('mz').textContent=info.maxZoom;
   if(Date.now()-new Date(info.start)>36*3600e3){$('old').hidden=false;$('old').textContent='This forecast is out of date. The automatic update may have stopped.'}
-  const base=new URL('tiles/',location.href).href;
+  const base='https://caltopo-snowfall.surmofficial.workers.dev/';
   let layer,map;
   if(window.L){map=L.map('map').setView([41,-100],4);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:16}).addTo(map)}
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map)}
   const show=()=>{const d=$('days').value,u=base+d+'day/{z}/{x}/{y}.png';
     $('url').textContent=u;
     $('when').textContent=`${t(info.start)} to ${t(info.end[d])}. Updated ${t(info.updated)}.`;
-    if(map){if(layer)layer.remove();layer=L.tileLayer(u,{minZoom:3,maxZoom:16,maxNativeZoom:info.maxZoom,bounds:[[24,-138.5],[57.2,-59]]}).addTo(map)}};
+    if(map){if(layer)layer.remove();layer=L.tileLayer(u,{minZoom:3,maxZoom:19,bounds:[[24,-138.5],[57.2,-59]]}).addTo(map)}};
   $('days').onchange=show;show();
 }).catch(()=>{$('when').textContent='Could not load the forecast details.'});
 </script>
