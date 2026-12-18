@@ -63,3 +63,18 @@ def test_labels_only_where_there_is_snow_and_layers_do_not_overlap(tmp_path):
     seven, three, none = (label_rows(tmp_path / "o" / f"{i}.png") for i in range(3))
     assert len(seven) and len(three) and len(none) == 0
     assert seven.max() + 4 < three.min()
+
+LAYERS = [m + d for m in ("", "ecmwf-", "gfs-", "gdps-") for d in ("7day", "3day")]
+
+def test_every_layer_has_its_own_label_line(tmp_path):
+    flat = np.zeros((300, 600)); flat[90:110, 130:150] = 108
+    for d in LAYERS:
+        tiles.write_values(flat, "EPSG:4326", TRANSFORM, tmp_path / "s" / "values" / d)
+    x, y = (int(v) for v in tiles.lonlat_to_tile(-111, 40, 13))
+    assert run(tmp_path / "s", tmp_path / "o", *[f"/{d}/13/{x}/{y}.png" for d in LAYERS]) == [200] * 8
+    rows = sorted((r.min(), r.max()) for r in (label_rows(tmp_path / "o" / f"{i}.png") for i in range(8)))
+    assert rows[0][0] >= 2 and rows[-1][1] <= 253
+    assert all(a[1] + 4 < b[0] for a, b in zip(rows, rows[1:]))
+
+def test_a_model_missing_from_the_update_is_an_error_not_a_snow_free_map(site, tmp_path):
+    assert run(site, tmp_path / "o", "/gfs-7day/13/1570/3099.png", "/gfs-7day/6/12/24.png") == [503, 503]

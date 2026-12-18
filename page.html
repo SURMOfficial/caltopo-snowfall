@@ -17,14 +17,17 @@ code{display:block;background:#eef2f6;padding:8px;overflow-wrap:anywhere;user-se
 </style>
 <h1>Forecast snowfall</h1>
 <p id="when">Loading…</p><p id="old" hidden></p>
-<label>Show <select id="days"><option value="7">next 7 days</option><option value="3">next 3 days</option></select></label>
+<label>Model <select id="model"></select></label> <label>Show <select id="days"><option value="7">next 7 days</option><option value="3">next 3 days</option></select></label>
 <div id="legend"></div><p style="margin:0 0 12px">Inches of new snow. No color means under 0.1".</p>
 <div id="map"></div>
 <h2>CalTopo URL template</h2>
 <code id="url"></code>
-<p>From zoom 10 in, numbers on the map give the forecast amount at that spot: <b>7d 14"</b> means about 14 inches of new snow over the 7-day period. It is not the depth on the ground.</p>
+<p>From zoom 10 in, numbers on the map give the forecast amount at that spot: <b>7d 14"</b> means about 14 inches of new snow over the 7-day period. Labels from other models start with EC (ECMWF), GFS or GDPS. It is not the depth on the ground.</p>
 <p>Type: Tile. Max zoom: 21. Overlay: yes, transparent.</p>
-<p>Source: NWS National Blend of Models. Grid cells are about 1.5 miles wide, and days 4–7 are much less certain. Not an official NWS product, and not for judging avalanche conditions.</p>
+<h2>Which model?</h2>
+<p><b>NWS blend (NBM)</b> is the best guide to amounts: it combines many models and adjusts for terrain, in cells about 1.5 miles wide. <b>ECMWF</b> (about 7 miles), <b>GDPS</b> (about 10) and <b>GFS</b> (about 17) smooth out mountains, so use them to see whether the models agree. They forecast water, not depth; depth here is estimated with the NBM's snow-to-water ratio. Days 4–7 are much less certain in all of them.</p>
+<p>Not an official product of any weather service, and not for judging avalanche conditions.</p>
+<p><small>Data, modified here: NOAA/NWS NBM and GFS. ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts, accessed through AWS, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Environment and Climate Change Canada GDPS, under the <a href="https://eccc-msc.github.io/open-data/licence/readme_en/">ECCC Data Servers End-use Licence</a>.</small></p>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -32,16 +35,17 @@ fetch('info.json',{cache:'no-cache'}).then(r=>r.json()).then(info=>{
   const t=s=>new Date(s).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',timeZoneName:'short'});
   info.bands.forEach((b,i)=>{const d=document.createElement('div'),s=document.createElement('i');
     s.style.background=info.colors[i];d.append(s,i===info.bands.length-1?b+'+':String(b));$('legend').append(d)});
-  if(Date.now()-new Date(info.start)>36*3600e3){$('old').hidden=false;$('old').textContent='This forecast is out of date. The automatic update may have stopped.'}
+  info.models.forEach((m,i)=>$('model').add(new Option(m.name,i)));
   const base='https://caltopo-snowfall.surmofficial.workers.dev/';
   let layer,map;
   if(window.L){map=L.map('map').setView([41,-100],4);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map)}
-  const show=()=>{const d=$('days').value,u=base+d+'day/{z}/{x}/{y}.png';
+  const show=()=>{const d=$('days').value,m=info.models[$('model').value],u=base+m.prefix+d+'day/{z}/{x}/{y}.png';
+    $('old').hidden=Date.now()-new Date(m.start)<48*3600e3;$('old').textContent='This forecast is out of date. The automatic update may have stopped.';
     $('url').textContent=u;
-    $('when').textContent=`${t(info.start)} to ${t(info.end[d])}. Updated ${t(info.updated)}.`;
+    $('when').textContent=`${t(m.start)} to ${t(m.end[d])}. Updated ${t(info.updated)}.`;
     if(map){if(layer)layer.remove();layer=L.tileLayer(u,{minZoom:3,maxZoom:19,bounds:[[24,-138.5],[57.2,-59]]}).addTo(map)}};
-  $('days').onchange=show;show();
+  $('days').onchange=$('model').onchange=show;show();
 }).catch(()=>{$('when').textContent='Could not load the forecast details.'});
 </script>
 </html>

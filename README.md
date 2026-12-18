@@ -1,10 +1,10 @@
 # Snowfall forecast layer for CalTopo
 
-Forecast total snowfall (inches) for the next 7 days and 3 days over the lower 48 and southern Canada (to about 53-57N, not Newfoundland), from the NWS National Blend of Models. GitHub Actions rebuilds it twice a day.
+Forecast total snowfall (inches) for the next 7 days and 3 days over the lower 48 and southern Canada (to about 53-57N, not Newfoundland), from the NWS National Blend of Models, plus ECMWF, GFS and Canada's GDPS for comparison. GitHub Actions rebuilds it twice a day.
 
 ## Add it to CalTopo (Pro or higher)
 1. **+ Add Layer > Custom Source**
-2. Copy the URL template from this project's web page: `https://caltopo-snowfall.surmofficial.workers.dev/7day/{z}/{x}/{y}.png` (or `3day`)
+2. Copy the URL template from this project's web page: `https://caltopo-snowfall.surmofficial.workers.dev/7day/{z}/{x}/{y}.png` (or `3day`, `ecmwf-7day`, `ecmwf-3day`, `gfs-7day`, `gfs-3day`, `gdps-7day`, `gdps-3day`)
 3. Type **Tile**, max zoom **21**, and set it as a **transparent overlay**
 4. **Save to Account**
 
@@ -13,7 +13,7 @@ From zoom 10 in, labels such as `7d 14"` show the forecast new snow at that spot
 The web page has the legend, the forecast period and the last update time.
 
 ## How it works
-GitHub Actions builds the map images for zooms 3-12 and the forecast numbers (`values/`), and publishes them on GitHub Pages. The Cloudflare Worker in `worker/worker.js` passes through zooms 0-9 and draws closer ones from those numbers. It is deployed by hand: after changing it, paste it into the Worker's editor in the Cloudflare dashboard.
+GitHub Actions builds the map images for zooms 3-9 and the forecast numbers (`values/`), and publishes them on GitHub Pages. The Cloudflare Worker in `worker/worker.js` passes through zooms 0-9 and draws closer ones from those numbers. It is deployed by hand: after changing it, paste it into the Worker's editor in the Cloudflare dashboard.
 
 ## Run it yourself
 `pip install -r requirements.txt`, then `python build.py`. Output goes to `site/`.

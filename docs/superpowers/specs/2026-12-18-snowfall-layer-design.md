@@ -21,3 +21,6 @@
 
 **Addition: drawing tiles on request (chosen by the user)**
 CalTopo's server enlarges tiles past Max Zoom, and the closest zoom (21) appears to fail because 9 levels past zoom 12 is less than one source pixel. `worker/worker.js` is a Cloudflare Worker that passes zooms 0-9 through from GitHub Pages and draws the rest from `values/`, so Max Zoom can be 21. An outage returns an error, never a snow-free map.
+
+**Addition: more models (chosen by the user)**
+ECMWF 0.1 degree, GFS 0.25 degree and GDPS 0.15 degree, each as 3- and 7-day layers. They give snow water; depth uses the NBM's SNOWLR at the same valid time, limited to 5-25, or 10 where the NBM has none. GFS water is 6-hour precipitation times the share of that time it falls as snow. If a model has no complete run in 36 hours it is left out, and the Worker answers 503 for it. GitHub no longer stores zooms 10-12; the Worker draws them.

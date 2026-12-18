@@ -10,6 +10,13 @@ const BANDS = [0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36].map(v => v * 100); // hundred
 const COLORS = [[190, 225, 250], [135, 195, 240], [80, 155, 225], [35, 110, 200], [15, 65, 160],
                 [95, 45, 160], [145, 45, 175], [195, 45, 160], [225, 60, 110], [250, 130, 70]];
 const ALPHA = 165;
+// Each layer: how its label starts, and the pixel row it is printed on (so layers can be stacked)
+const LAYERS = {
+  "7day": ["7d", 112], "3day": ["3d", 144],
+  "ecmwf-7day": ["EC 7d", 176], "ecmwf-3day": ["EC 3d", 208],
+  "gfs-7day": ["GFS 7d", 48], "gfs-3day": ["GFS 3d", 80],
+  "gdps-7day": ["GDPS 7d", 240], "gdps-3day": ["GDPS 3d", 16],
+};
 const LABEL_FROM = 10;   // print the amount on each tile from this zoom in
 const INK = 11, HALO = 12;
 const TEXT_HEIGHT = 16;
@@ -27,7 +34,14 @@ const FONT = {
   "9": [11, "0 fc 3fe 38f 707 707 707 78f 7de 7fc 700 707 387 38e 1fe fc"],
   '"': [6, "3f 3f 3f 3f 3f 0 0 0 0 0 0 0 0 0 0 0"],
   "<": [10, "0 0 0 0 0 380 1e0 f8 3e f 7 1e 78 1e0 380 0"],
-  "d": [12, "e00 e00 e00 e00 ff8 ffc f0e f0f e07 e07 e07 e07 f0f f0e ffe ff8"] };
+  "d": [12, "e00 e00 e00 e00 ff8 ffc f0e f0f e07 e07 e07 e07 f0f f0e ffe ff8"],
+  "E": [11, "0 7ff 3ff 7 7 7 7 7 3ff 7 7 7 7 7 3ff 7ff"],
+  "C": [14, "0 7f0 ffc 1e1e 1c0e 380f 7 7 7 7 7 3c0f 1c0e 1e1e ffc 7f0"],
+  "G": [15, "0 7f0 1ffc 1e1c 3c0e 380f 7 7 7 3f87 3807 380f 3c0e 3e1e 3ffc 3bf0"],
+  "F": [11, "0 7ff 3ff 7 7 7 7 7 3ff 7 7 7 7 7 7 7"],
+  "S": [12, "0 3f8 7fc 70e e0e e 1e fc 3f8 780 f00 e06 e0f f0e 7fc 3f8"],
+  "D": [13, "0 1ff 7ff f07 e07 1e07 1c07 1c07 1c07 1c07 1c07 1e07 e07 f07 7ff 1ff"],
+  "P": [11, "0 1ff 3ff 787 707 707 707 387 1ff 7 7 7 7 7 7 7"] };
 
 const CRC = new Uint32Array(256).map((_, n) => {
   for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
@@ -102,12 +116,12 @@ function draw(values, z, x, y) {
 }
 
 // Forecast at one pixel of the tile, as text such as 7d 14"
-function labelFor(values, z, x, y, days, row) {
+function labelFor(values, z, x, y, name, row) {
   const scale = 2 ** (z - BASE);
   const at = (t, p) => Math.round(((t % scale) * 256 + p) / scale + 0.5);
   const v = values[at(y, row) * SIDE + at(x, 128)];
   if (v < BANDS[0]) return "";
-  return `${days[0]}d ${v < 100 ? "<1" : Math.round(v / 100)}"`;
+  return `${name} ${v < 100 ? "<1" : Math.round(v / 100)}"`;
 }
 
 function print(pixels, text, row) {
@@ -135,8 +149,8 @@ export default {
   async fetch(request, env) {
     const origin = env?.ORIGIN ?? ORIGIN;
     if (request.method !== "GET" && request.method !== "HEAD") return reply("Not allowed", 405, "text/plain");
-    const m = new URL(request.url).pathname.match(/^\/([37]day)\/(\d{1,2})\/(\d{1,8})\/(\d{1,8})\.png$/);
-    if (!m) return reply("Snowfall map tiles: /7day/{z}/{x}/{y}.png or /3day/{z}/{x}/{y}.png", 404, "text/plain");
+    const m = new URL(request.url).pathname.match(/^\/([a-z]*-?[37]day)\/(\d{1,2})\/(\d{1,8})\/(\d{1,8})\.png$/);
+    if (!m || !Object.hasOwn(LAYERS, m[1])) return reply("Snowfall map tiles: /{layer}/{z}/{x}/{y}.png where layer is " + Object.keys(LAYERS).join(", "), 404, "text/plain");
     const [z, x, y] = m.slice(2).map(Number);
     if (z > MAX_ZOOM || x >= 2 ** z || y >= 2 ** z) return reply("No such tile", 404, "text/plain");
 
@@ -145,17 +159,20 @@ export default {
       : `values/${m[1]}/${Math.floor(x / shift)}/${Math.floor(y / shift)}.bin`;
     let source;
     try {
-      source = await fetch(`${origin}/${path}`, { cf: { cacheEverything: true } });
+      const get = p => fetch(`${origin}/${p}`, { cf: { cacheEverything: true } });
+      source = await get(path);
+      // Nothing stored means no snow there, but only if this model made it into the latest update
+      if (source.status === 404 && !(await get(`values/${m[1]}/ok`)).ok) return reply("Forecast unavailable", 503, "text/plain");
     } catch { return reply("Forecast unavailable", 503, "text/plain"); }
-    if (source.status === 404) return reply(await solid(0));   // no snow there, or off the map
+    if (source.status === 404) return reply(await solid(0));
     if (!source.ok) return reply("Forecast unavailable", 503, "text/plain");
     if (z <= STORED_TO) return reply(source.body);
     const raw = await source.arrayBuffer();
     if (raw.byteLength !== SIDE * SIDE * 2) return reply("Forecast unavailable", 503, "text/plain");
     const values = new Uint16Array(raw);
     const drawn = draw(values, z, x, y);
-    const row = m[1] === "7day" ? 112 : 144;   // separate lines, so both layers can be on together
-    const label = z >= LABEL_FROM ? labelFor(values, z, x, y, m[1], row) : "";
+    const [name, row] = LAYERS[m[1]];
+    const label = z >= LABEL_FROM ? labelFor(values, z, x, y, name, row) : "";
     if (!label) return reply(typeof drawn === "number" ? await solid(drawn) : await png(drawn));
     const pixels = typeof drawn === "number" ? new Uint8Array(65536).fill(drawn) : drawn;
     print(pixels, label, row);
