@@ -24,6 +24,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
       - run: pip install -r requirements.txt pytest
       - run: PYTHONPATH=. python -m pytest -q
       - run: python build.py

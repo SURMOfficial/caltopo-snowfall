@@ -1,0 +1,116 @@
+// Cloudflare Worker: snowfall map tiles at any zoom.
+// Zooms 0-9 are passed through from GitHub Pages. Closer ones are drawn here
+// from the forecast numbers GitHub publishes (values/, see tiles.py).
+const ORIGIN = "https://surmofficial.github.io/caltopo-snowfall";
+const BASE = 7;          // zoom of the number grids
+const SIDE = 258;        // 256 values plus a 1-value border
+const STORED_TO = 9;     // deepest zoom passed through
+const MAX_ZOOM = 22;
+const BANDS = [0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36].map(v => v * 100); // hundredths of an inch
+const COLORS = [[190, 225, 250], [135, 195, 240], [80, 155, 225], [35, 110, 200], [15, 65, 160],
+                [95, 45, 160], [145, 45, 175], [195, 45, 160], [225, 60, 110], [250, 130, 70]];
+const ALPHA = 165;
+
+const CRC = new Uint32Array(256).map((_, n) => {
+  for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
+  return n;
+});
+
+function chunk(type, data) {
+  const out = new Uint8Array(data.length + 12), view = new DataView(out.buffer);
+  view.setUint32(0, data.length);
+  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+  out.set(data, 8);
+  let c = 0xffffffff;
+  for (let i = 4; i < data.length + 8; i++) c = CRC[(c ^ out[i]) & 255] ^ (c >>> 8);
+  view.setUint32(data.length + 8, (c ^ 0xffffffff) >>> 0);
+  return out;
+}
+
+async function png(pixels) {
+  const rows = new Uint8Array(256 * 129);      // 4 bits per pixel, one filter byte per row
+  for (let y = 0, p = 0; y < 256; y++)
+    for (let x = 0, o = y * 129 + 1; x < 128; x++, p += 2) rows[o + x] = pixels[p] << 4 | pixels[p + 1];
+  const packed = new Uint8Array(await new Response(
+    new Blob([rows]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
+  return new Blob([
+    new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", new Uint8Array([0, 0, 1, 0, 0, 0, 1, 0, 4, 3, 0, 0, 0])),
+    chunk("PLTE", new Uint8Array([0, 0, 0, ...COLORS.flat()])),
+    chunk("tRNS", new Uint8Array([0, ...COLORS.map(() => ALPHA)])),
+    chunk("IDAT", packed), chunk("IEND", new Uint8Array(0))], { type: "image/png" });
+}
+
+const bandOf = v => { let b = 0; while (b < 10 && v >= BANDS[b]) b++; return b; };
+
+// Up close most tiles are one color: draw each of those once and reuse it
+const solids = [];
+async function solid(band) {
+  solids[band] ??= await (await png(new Uint8Array(65536).fill(band))).arrayBuffer();
+  return solids[band];
+}
+
+// Smoothly enlarge the number grid and give each pixel its color band.
+// Returns a single band number when the whole tile is one color.
+function draw(values, z, x, y) {
+  const scale = 2 ** (z - BASE), pixels = new Uint8Array(65536);
+  const place = t => {
+    const cell = new Uint16Array(256), part = new Float64Array(256);
+    for (let i = 0; i < 256; i++) {
+      const v = ((t % scale) * 256 + i + 0.5) / scale + 0.5;   // +1 for the border, -0.5 for cell centers
+      cell[i] = Math.floor(v); part[i] = v - cell[i];
+    }
+    return [cell, part];
+  };
+  const [cx, px] = place(x), [cy, py] = place(y);
+  let low = 65535, high = 0;
+  for (let r = cy[0]; r <= cy[255] + 1; r++)
+    for (let c = cx[0]; c <= cx[255] + 1; c++) {
+      const v = values[r * SIDE + c];
+      if (v < low) low = v;
+      if (v > high) high = v;
+    }
+  if (bandOf(low) === bandOf(high)) return bandOf(low);
+  for (let j = 0, p = 0; j < 256; j++) {
+    const a = cy[j] * SIDE, b = a + SIDE, f = py[j];
+    for (let i = 0; i < 256; i++, p++) {
+      const c = cx[i], g = px[i];
+      const v = (values[a + c] * (1 - g) + values[a + c + 1] * g) * (1 - f)
+              + (values[b + c] * (1 - g) + values[b + c + 1] * g) * f;
+      pixels[p] = bandOf(v);
+    }
+  }
+  return pixels;
+}
+
+function reply(body, status = 200, type = "image/png") {
+  return new Response(body, { status, headers: {
+    "Content-Type": type, "Access-Control-Allow-Origin": "*",
+    "Cache-Control": status === 200 ? "public, max-age=600" : "no-store" } });
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = env?.ORIGIN ?? ORIGIN;
+    if (request.method !== "GET" && request.method !== "HEAD") return reply("Not allowed", 405, "text/plain");
+    const m = new URL(request.url).pathname.match(/^\/([37]day)\/(\d{1,2})\/(\d{1,8})\/(\d{1,8})\.png$/);
+    if (!m) return reply("Snowfall map tiles: /7day/{z}/{x}/{y}.png or /3day/{z}/{x}/{y}.png", 404, "text/plain");
+    const [z, x, y] = m.slice(2).map(Number);
+    if (z > MAX_ZOOM || x >= 2 ** z || y >= 2 ** z) return reply("No such tile", 404, "text/plain");
+
+    const shift = 2 ** Math.max(0, z - BASE);
+    const path = z <= STORED_TO ? `tiles/${m[1]}/${z}/${x}/${y}.png`
+      : `values/${m[1]}/${Math.floor(x / shift)}/${Math.floor(y / shift)}.bin`;
+    let source;
+    try {
+      source = await fetch(`${origin}/${path}`, { cf: { cacheEverything: true } });
+    } catch { return reply("Forecast unavailable", 503, "text/plain"); }
+    if (source.status === 404) return reply(await solid(0));   // no snow there, or off the map
+    if (!source.ok) return reply("Forecast unavailable", 503, "text/plain");
+    if (z <= STORED_TO) return reply(source.body);
+    const raw = await source.arrayBuffer();
+    if (raw.byteLength !== SIDE * SIDE * 2) return reply("Forecast unavailable", 503, "text/plain");
+    const drawn = draw(new Uint16Array(raw), z, x, y);
+    return reply(typeof drawn === "number" ? await solid(drawn) : await png(drawn));
+  },
+};

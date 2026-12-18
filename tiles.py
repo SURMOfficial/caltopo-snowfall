@@ -20,6 +20,7 @@ CLOSE = 10  # from here on, only draw tiles that have snow and touch the outline
 WEST, SOUTH, EAST, NORTH = -138.5, 24, -59, 57.2
 EDGE = 20037508.342789244
 BLOCK = 8  # tiles per side drawn together
+VALUES_ZOOM = 7  # detail of the number grids the Cloudflare Worker draws from
 # Rough outline of the lower 48 and southern Canada, slightly outside the coast.
 # The forecast data itself ends between about 53N and 57N.
 OUTLINE = [(-125.3, 48.3), (-128.8, 50.4), (-131.2, 51.6), (-133.6, 53.4), (-133.6, 57.3), (-92.0, 57.3),
@@ -157,3 +158,19 @@ def render(inches, crs, transform, out, zooms=ZOOMS):
         far = [pool.submit(draw, job) for z in zooms if z < CLOSE for job in blocks(z)]
         near = [pool.submit(draw_close, job) for job in (blocks(CLOSE - 1) if close else [])]
         return sum(f.result() for f in far + near)
+
+
+def write_values(inches, crs, transform, out):
+    """Forecast numbers for worker/worker.js: 258 x 258 little-endian uint16, hundredths of an inch."""
+    out = Path(out)
+    src = np.where(np.isfinite(inches), inches, -9999).astype("float32")
+    xs, ys = tile_range(VALUES_ZOOM)
+    count = 0
+    for x in xs:
+        for y in ys:
+            v = _warp(src, crs, transform, VALUES_ZOOM, x * 256 - 1, y * 256 - 1, 258, 258)
+            if v.max() >= BANDS[0]:
+                (out / str(x)).mkdir(parents=True, exist_ok=True)
+                (out / str(x) / f"{y}.bin").write_bytes(np.clip(np.rint(v * 100), 0, 65535).astype("<u2").tobytes())
+                count += 1
+    return count

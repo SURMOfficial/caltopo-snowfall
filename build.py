@@ -21,6 +21,7 @@ def main():
     SITE.mkdir()
     for days, inches in totals.items():
         count = tiles.render(inches, crs, transform, SITE / "tiles" / f"{days}day")
+        tiles.write_values(inches, crs, transform, SITE / "values" / f"{days}day")
         print(f"{days}-day: {count} tiles, most snow {np.nanmax(inches):.1f} in")
     info = {
         "start": run.isoformat(),

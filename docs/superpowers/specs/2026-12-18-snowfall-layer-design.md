@@ -18,3 +18,6 @@
 3. **Chosen by the user:** build totals from raw NBM data, hosted on GitHub.
 
 **Builder's calls:** Python with rasterio; pre-drawn 256 px tiles, zooms 3-12 (data cells are ~2.5 km, but CalTopo's Max Zoom menu starts at 12 and it only enlarges tiles past that). Zooms 10-12 skip blank tiles and open ocean. Zoom 13 would add over 2 million files, too many for GitHub Pages.
+
+**Addition: drawing tiles on request (chosen by the user)**
+CalTopo's server enlarges tiles past Max Zoom, and the closest zoom (21) appears to fail because 9 levels past zoom 12 is less than one source pixel. `worker/worker.js` is a Cloudflare Worker that passes zooms 0-9 through from GitHub Pages and draws the rest from `values/`, so Max Zoom can be 21. An outage returns an error, never a snow-free map.
