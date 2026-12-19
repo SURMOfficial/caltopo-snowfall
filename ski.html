@@ -85,7 +85,7 @@ details{margin:6px 0}summary{cursor:pointer;color:var(--best)}details h4{margin:
 <p class="soft">Open terrain comes from the resorts' own reports, checked about once an hour. The percentage is by area where the resort gives acres, otherwise by number of runs. Always check the resort's conditions page before you go.</p>
 <p class="soft">Snow depth now comes from automatic mountain gauges near each ski area, not from the resorts. Depth changes a lot over short distances, and these readings are automatic and unchecked.</p>
 <p class="soft">Base, middle and upper amounts are estimates from mapped heights, not measurements or resort reports. Not an official forecast, and not for judging avalanche conditions. Your list, including custom locations, is saved in this browser and in the page address, so you can bookmark or share it. With Sync on, an encrypted copy is also kept on Cloudflare until you delete it, and the address no longer shows your list.</p>
-<p class="soft"><a href="../">Map layers for CalTopo</a>. Ski areas: <a href="https://openskimap.org">OpenSkiMap</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Data, modified here: NOAA/NWS NBM, GFS and GEFS; ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); Environment and Climate Change Canada GDPS (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Snow depth: USDA NRCS. Heights you pick: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> on AWS. Terrain: CHELSA V2.1 and NOAA ETOPO 2022.</p>
+<p class="soft"><a href="../">Map layers for CalTopo</a>. Ski areas: <a href="https://openskimap.org">OpenSkiMap</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Data, modified here: NOAA/NWS NBM, GFS and GEFS; ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); Environment and Climate Change Canada GDPS (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Snow depth: USDA NRCS. State and province outlines: US Census Bureau; Statistics Canada, <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>. Heights you pick: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> on AWS. Terrain: CHELSA V2.1 and NOAA ETOPO 2022.</p>
 </main>
 <script src="point.js"></script>
 <script src="sync.js"></script>
@@ -93,7 +93,7 @@ details{margin:6px 0}summary{cursor:pointer;color:var(--best)}details h4{margin:
 const $=id=>document.getElementById(id),HOUR=3600e3,DAY=24*HOUR;
 const LEVELS=[['upper','Upper'],['middle','Middle'],['base','Base']];
 const LINES={best:'Best estimate',nbm:'NWS blend',ecmwf:'ECMWF',gfs:'GFS',gdps:'GDPS',gefs:'31-run average'};
-const REGIONS=Object.fromEntries('AL Alabama,AZ Arizona,CA California,CO Colorado,CT Connecticut,ID Idaho,IL Illinois,IN Indiana,IA Iowa,KS Kansas,KY Kentucky,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York,NC North Carolina,ND North Dakota,OH Ohio,OR Oregon,PA Pennsylvania,RI Rhode Island,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming,AB Alberta,BC British Columbia,MB Manitoba,NB New Brunswick,NL Newfoundland Labrador,NS Nova Scotia,ON Ontario,PE Prince Edward Island,QC Quebec,SK Saskatchewan'.split(',').map(r=>[r.slice(0,2),r.slice(3)]));
+const REGIONS=Object.fromEntries('AL Alabama,AR Arkansas,DC District of Columbia,DE Delaware,FL Florida,GA Georgia,LA Louisiana,MS Mississippi,OK Oklahoma,SC South Carolina,AZ Arizona,CA California,CO Colorado,CT Connecticut,ID Idaho,IL Illinois,IN Indiana,IA Iowa,KS Kansas,KY Kentucky,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York,NC North Carolina,ND North Dakota,OH Ohio,OR Oregon,PA Pennsylvania,RI Rhode Island,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming,AB Alberta,BC British Columbia,MB Manitoba,NB New Brunswick,NL Newfoundland and Labrador,NS Nova Scotia,ON Ontario,PE Prince Edward Island,QC Quebec,SK Saskatchewan'.split(',').map(r=>[r.slice(0,2),r.slice(3)]));
 // Homewood, Palisades Tahoe (Olympic Valley, Alpine Meadows), Eldora, Copper, Winter Park, Loveland Basin, Steamboat
 const STARTERS=['f3545b1a07','fa7bea0bfe','01fc91766c','a2909bf21b','0bab310285','eac3283b22','1dd2321e1d','5267096488'];
 const el=(tag,props={},...kids)=>{const e=document.createElement(tag);Object.assign(e,props);e.append(...kids);return e};
@@ -132,7 +132,20 @@ let backward=false;   // only when sorted by name
 // The page shows either the table or one place. Opening a place adds a step to the browser's history, so Back closes it.
 let mode='table';try{if(localStorage.getItem('ski-view')==='map')mode='map'}catch{}
 let grouped=false;try{grouped=localStorage.getItem('ski-group')==='region'}catch{}
-const CUSTOM='Custom locations',regionOf=id=>{const a=info(id);return a.points?CUSTOM:REGIONS[a.region]||a.region||'Other'};
+const CUSTOM='Custom locations',regionOf=id=>{const a=info(id),code=a.points?stateAt(a.lat,a.lon):a.region;return REGIONS[code]||code||CUSTOM};
+// Which state or province a custom location is in, worked out here from regions.json (made by regions.py). Null until it has loaded, or outside all of them
+let outlines=null,outlinesFile;const states={};
+function inside(rings,x,y){let is=false;
+  for(const r of rings){let a=0,b=0,n=r.length;for(let i=0;i<n;i+=2){a+=r[i];b+=r[i+1]}   // the last point, to start from
+    let px=a,py=b;a=b=0;
+    for(let i=0;i<n;i+=2){a+=r[i];b+=r[i+1];if((b>y)!==(py>y)&&x<(px-a)*(y-b)/(py-b)+a)is=!is;px=a;py=b}}
+  return is}
+function stateAt(lat,lon){
+  if(!outlines){outlinesFile??=fetch('regions.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(d=>{outlines=d;compare()}).catch(()=>{setTimeout(()=>{outlinesFile=null},30000)});return null}
+  const key=lat+','+lon;if(key in states)return states[key];
+  for(const [dy,dx] of [[0,0],[30,0],[-30,0],[0,30],[0,-30]])   // simplified borders can leave gaps of about 100 m
+    for(const s in outlines)if(inside(outlines[s],lon*1e4+dx,lat*1e4+dy))return states[key]=s;
+  return states[key]=null}
 let chosen=null,fresh=null,listTop=0;const failed={};
 function openPlace(id){fresh=null;listTop=scrollY;history.replaceState({list:1},'');history.pushState({place:id},'');chosen=id;compare();scrollTo(0,0);document.querySelector('#a-'+CSS.escape(id)+' .back').focus({preventScroll:true})}
 function closePlace(then){if(history.state?.place){addEventListener('popstate',()=>then?.(),{once:true});history.back()}else{chosen=null;compare();then?.()}}
