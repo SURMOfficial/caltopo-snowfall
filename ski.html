@@ -230,7 +230,7 @@ body.split #cards header{position:sticky;top:-2px;z-index:3;margin:0 -6px 12px;p
 <p class="soft" id="period" hidden></p>
 <p class="soft">Forecasts are inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts; measured snow often lands outside it. Unless you choose another model, days 1–7 use the model mix: half NWS blend, half ECMWF, GFS and Canada's GDPS adjusted for terrain. For the first 48 hours of a forecast, the NWS blend's hourly snowfall sets when the snow falls; then the graphs use 3-hour steps from the models that have them, and 6-hour steps after a week. After day 7 the line follows the average of 31 GFS ensemble runs, so it shows whether a snowy or dry stretch is likely rather than a dependable amount. Rain likely marks 6-hour periods when at least half of the models (after day 7, half of the 31 runs) have rain at the chosen elevation, alone or mixed with snow. Freezing rain counts as rain.</p>
 <p class="soft">Recent snow covers the 24, 48 and 72 hours up to now. In the lower 48 it comes from NOAA's National Snowfall Analysis, made from snowfall reports, gauges, radar and models in cells about 2.5 miles wide, so it can miss what a single slope got. In Canada and Alaska, and for the latest hours everywhere, it uses the first hours of each NWS blend forecast, so it is an estimate and not a measurement. These sources give one amount per map cell. The base, mid and upper mountain amounts are worked out from it, using how much wetter it gets with height nearby and what the GFS model had for rain, snow and temperature in those hours; custom locations use only the first. Against about 150 mountain gauges in one stormy period, this was only slightly better than using the cell's amount. The map's colors for past snow stop when the forecast starts, up to about a day ago.</p>
-<p class="soft">On the map, colors show the chosen model over each spot. Icons show new snow from now on at the elevation you choose, so they can differ from the color around them. Quick forecasts use the model mix whichever model you choose, and the part after 7 days is only a rough guide. The mix was tested against measured snow in the lower 48, not in Alaska. The forecast covers the lower 48 states, Alaska east of 180°, and Canada except the far north and northeast. The terrain map comes from USGS in the US when heights are in feet, and from OpenTopoMap otherwise, which has only meters. The satellite base map is not recent. Recent snow cover uses the newest mostly clear Sentinel-2 pictures, about 30 feet per dot, which can be days or weeks old and come from different days. Zoomed out, and where there is no clear one, it shows NASA's blurrier picture of the chosen day. Clouds look white too. Roads, trails, lifts and names over the pictures, and ski runs on every map, come from OpenStreetMap. Some are missing there, and a trail or road on the map may be closed or under snow.</p>
+<p class="soft">On the map, colors show the chosen model over each spot. Icons show new snow from now on at the elevation you choose, so they can differ from the color around them. Quick forecasts use the model mix whichever model you choose, and the part after 7 days is only a rough guide. The mix was tested against measured snow in the lower 48, not in Alaska. The forecast covers the lower 48 states, Alaska east of 180°, and Canada except the far north and northeast. The terrain map comes from OpenTopoMap, which has only meters. With heights in feet, zooming in shows USGS maps in the US, and in Canada a map drawn here from OpenStreetMap and public elevation data, so its contour lines are approximate. The satellite base map is not recent. Recent snow cover uses the newest mostly clear Sentinel-2 pictures, about 30 feet per dot, which can be days or weeks old and come from different days. Zoomed out, and where there is no clear one, it shows NASA's blurrier picture of the chosen day. Clouds look white too. Roads, trails, lifts and names over the pictures, and ski runs on every map, come from OpenStreetMap. Some are missing there, and a trail or road on the map may be closed or under snow.</p>
 <p class="soft">Temperature and wind use the NWS blend for 11 days, moved to each elevation by how the GFS model's air changes with height. After that, temperature follows the average of the 31 GFS runs and wind follows the GFS alone. Ridges and gullies can be much windier or calmer than shown. Measured readings come straight from National Weather Service and Environment Canada stations and are not all checked; to find them, the page sends those services the place's rounded location.</p>
 <p class="soft">Open terrain comes from the resorts' own reports, checked about once an hour. The percentage is by area where the resort gives acres, otherwise by number of runs. Always check the resort's conditions page before you go.</p>
 <p class="soft">Snow depth now comes from automatic mountain gauges near each ski area, not from the resorts. Depth changes a lot over short distances, and these readings are automatic and unchecked. The map's Depth view, the Depth column and the depth in quick forecasts are different: they come from NOAA's daily SNODAS estimate, a snow model corrected with gauge, aircraft and satellite readings, in cells about half a mile wide. The table and the icons use it too. Their base, mid and upper mountain depths are worked out from how the estimate changes with height in the cells within a few miles; custom locations use the cell at each of their spots. Against 74 gauges near ski areas, that missed by about 5.5 inches on average, instead of 6.6 for the cell alone, and it tended to be too low. It does not cover Alaska or Canada north of about Edmonton.</p>
@@ -925,7 +925,7 @@ async function pickSpot(id,first){endPick();editing=id||null;const old=id&&spot(
   $('picker').showModal();$('say').textContent='Loading the map…';
   try{await library()}catch{$('say').textContent='Could not load the map. Check your connection and try again.';return}
   if(!$('picker').open)return;
-  if(!map){map=L.map('map',{maxZoom:17,minZoom:3,zoomControl:false});corners(map);ground(map);map.on('moveend',()=>drawRuns(map).catch(()=>{}));
+  if(!map){map=L.map('map',{maxZoom:17,minZoom:3,zoomControl:false});corners(map);grounds(map);ground(map);map.on('moveend',()=>{drawRuns(map).catch(()=>{});canada(map)});
     map.on('click',e=>{const g=e.latlng.wrap();place(picking,g.lat,g.lng)})}
   host=map;map.invalidateSize();
   if(old){const {base,upper}=old.points;map.fitBounds([[base.lat,base.lon],[upper.lat,upper.lon]],{padding:[60,60],maxZoom:15});await Promise.all([place('base',base.lat,base.lon),place('top',upper.lat,upper.lon)])}
@@ -1112,12 +1112,25 @@ const passes=()=>({collections:['sentinel-2-l2a'],'filter-lang':'cql2-json',sort
   {op:'anyinteracts',args:[{property:'datetime'},{interval:[new Date(Date.parse(day.value)-45*DAY).toISOString().slice(0,10)+'T00:00:00Z',day.value+'T23:59:59Z']}]},{op:'<=',args:[{property:'eo:cloud_cover'},40]}]}});
 const sheet=(url,options)=>L.tileLayer(url,{zIndex:1,maxZoom:17,...options});
 // The gray topo map, here and in the window for picking a custom location
-const topo=()=>sheet('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{className:'gray',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'});
-// USGS maps have their heights in feet. They cover the US, so the topo map above stays below them, with its meters, for Canada
+const topo=()=>sheet('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{pane:'topo',className:'gray',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'});
+// With heights in feet: USGS maps for the US, over a map drawn by features.js for Canada, over the topo map above, which only has meters.
+// Each has a pane of its own below the snow colors, to keep that order
 const CANADA=new Set('AB BC MB NB NL NS ON PE QC SK YT NT'.split(' ')),NOTHING='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 function feetTopo(){const Tiles=L.TileLayer.extend({getTileUrl(c){const n=2**this._tileZoom,s=stateAt(Math.atan(Math.sinh(Math.PI*(1-2*(c.y+.5)/n)))*180/Math.PI,(c.x+.5)/n*360-180);return s&&!CANADA.has(s)?L.TileLayer.prototype.getTileUrl.call(this,c):NOTHING}});
-  const t=new Tiles('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',{zIndex:2,minZoom:10,maxZoom:17,maxNativeZoom:16,className:'gray',attribution:'USGS The National Map'});
+  const t=new Tiles('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',{pane:'us',minZoom:10,maxZoom:17,maxNativeZoom:16,className:'gray',attribution:'USGS The National Map'});
   if(!outlines){stateAt(0,0);outlinesFile?.then(()=>t._map&&t.redraw())}return t}
+const grounds=m=>['topo','canada','us'].forEach((name,i)=>{const p=m.createPane(name);p.style.zIndex=190+i;if(name==='canada')p.style.pointerEvents='none'});
+const feetOn=m=>units==='ft'&&m.getZoom()>=10&&(m!==big||kind==='terrain');
+function canadaIn(m){const b=m.getBounds();for(let i=0;i<=4;i++)for(let j=0;j<=4;j++){const s=stateAt(+(b.getSouth()+(b.getNorth()-b.getSouth())*i/4).toFixed(4),+(b.getWest()+(b.getEast()-b.getWest())*j/4).toFixed(4));if(s&&CANADA.has(s))return true}return false}
+const DRAWN='<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> | Heights: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>';
+// Shows the map for Canada while Canada is in view. Until it has loaded, or if it cannot, the topo map stays
+async function canada(m){try{
+  if(feetOn(m)&&!outlines){stateAt(0,0);await outlinesFile}
+  const show=()=>feetOn(m)&&canadaIn(m);
+  if(show()&&!m.feet){await drawing();const layer=await featureLayer.feet('canada');m.feet??=layer}
+  if(!m.feet)return;const on=m.hasLayer(m.feet);
+  if(show()&&!on){m.feet.addTo(m);m.attributionControl.addAttribution(DRAWN)}else if(!show()&&on){m.feet.remove();m.attributionControl.removeAttribution(DRAWN)}
+}catch{}}
 // The terrain map with heights in the chosen unit, on a map or in a group of layers
 function ground(target){target.ground?.forEach(x=>target.removeLayer(x));target.ground=[topo(),...(units==='ft'?[feetTopo()]:[])];target.ground.forEach(x=>target.addLayer(x));return target}
 const corners=m=>{L.control.zoom({position:'bottomright'}).addTo(m);L.control.scale({position:'bottomright'}).addTo(m)};
@@ -1152,7 +1165,7 @@ async function drawRuns(m){
   const layer=m.runs??await featureLayer.runs('runs');m.runs??=layer;if(!runsOn(m))return;
   if(!m.hasLayer(m.runs)){m.runs.keys=null;m.runs.addTo(m)}
   await featureLayer.fill(m.runs,m)}
-async function showRuns(){runKey.hidden=!runBox.checked;runNote.textContent=runBox.checked&&!runsOn(big)?'Zoom in to see them.':'';
+async function showRuns(){runKey.hidden=!runBox.checked;runNote.textContent='';
   try{await drawRuns(big)}catch{if(runsOn(big))runNote.textContent='Ski runs could not be loaded.'}}
 runBox.onchange=()=>{try{localStorage.setItem('ski-runs',runBox.checked?'':'off')}catch{}showRuns()};
 async function showFeatures(){
@@ -1165,18 +1178,18 @@ async function showFeatures(){
 const CREDIT='<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 featureBox.onchange=()=>{try{localStorage.setItem('ski-features',featureBox.checked?'':'off')}catch{}showFeatures()};
 // Feet or meters, for every height on the page
-const unitNote=el('p',{className:'soft'}),unitRow=el('div',{className:'day units'},el('div',{className:'row'},el('span',{textContent:'Heights'}),el('span',{className:'switch',role:'group',ariaLabel:'Unit for heights'},...[['ft','Feet'],['m','Meters']].map(([v,textContent])=>{const b=el('button',{textContent,onclick:()=>setUnits(v)});b.dataset.v=v;return b}))),unitNote);
+const unitRow=el('div',{className:'day units'},el('div',{className:'row'},el('span',{textContent:'Heights'}),el('span',{className:'switch',role:'group',ariaLabel:'Unit for heights'},...[['ft','Feet'],['m','Meters']].map(([v,textContent])=>{const b=el('button',{textContent,onclick:()=>setUnits(v)});b.dataset.v=v;return b}))));
 let terrainGroup;
-function showUnits(){for(const b of unitRow.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===units);unitNote.textContent=kind==='terrain'&&units==='ft'?'The terrain map stays in meters in Canada.':''}
+function showUnits(){for(const b of unitRow.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===units)}
 function setUnits(v){if(v===units)return;units=v;try{localStorage.setItem('ski-units',v)}catch{}
-  ground(terrainGroup);if(map)ground(map);if(drawn){if(big.hasLayer(drawn))big.attributionControl.removeAttribution(CREDIT);drawn.remove();drawn=null}showFeatures();showUnits();showPicks();big.closePopup();$('cards').replaceChildren();compare()}
+  ground(terrainGroup);canada(big);if(map){ground(map);canada(map)}if(drawn){if(big.hasLayer(drawn))big.attributionControl.removeAttribution(CREDIT);drawn.remove();drawn=null}showFeatures();showUnits();showPicks();big.closePopup();$('cards').replaceChildren();compare()}
 function background(){
   const terrain=ground(L.layerGroup()),
     photo=L.layerGroup([
       sheet('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',{maxNativeZoom:15,attribution:'<a href="https://cloudless.eox.at">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)'}),
       sheet('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',{zIndex:2,minZoom:10,maxNativeZoom:16,bounds:[[24,-125],[49.4,-66.5]],attribution:'USGS The National Map'})]),
     snow=L.layerGroup(),all_={terrain,photo,snow};terrainGroup=terrain;
-  const pick=()=>{dayBox.hidden=kind!=='snow';if(kind==='snow')snowPictures(snow);else snowAsk++;if(kind!=='snow')shot.hidden=true;fadeStart();showFeatures();showRuns();showUnits()};
+  const pick=()=>{dayBox.hidden=kind!=='snow';if(kind==='snow')snowPictures(snow);else snowAsk++;if(kind!=='snow')shot.hidden=true;fadeStart();showFeatures();showRuns();showUnits();canada(big)};
   const control=L.control.layers({'Terrain':terrain,'Satellite':photo,'Recent snow cover':snow},null,{position:innerWidth>760?'topright':'bottomright'}).addTo(big);
   const box=control.getContainer();box.querySelector('section').append(runRow,featureRow,dayBox,unitRow);const toggle=box.querySelector('.leaflet-control-layers-toggle');toggle.title='Base map';toggle.setAttribute('aria-label','Base map');
   // About and help, above the base map button
@@ -1200,7 +1213,7 @@ async function overview(){
   if($('mapview').hidden)return;
   if(!big){big=L.map('overmap',{maxZoom:17,minZoom:3,zoomControl:false});corners(big);
     new ResizeObserver(low).observe($('key'));
-    background();
+    grounds(big);background();big.on('moveend',()=>canada(big));
     const names=()=>{$('overmap').classList.toggle('named',big.getZoom()>=9);$('overmap').classList.toggle('near',big.getZoom()>=8)};big.on('zoomend',names);big.on('click',e=>{const g=e.latlng.wrap();if(onMap())place(picking,g.lat,g.lng)});big.on('contextmenu',e=>{const g=e.latlng.wrap();if(!onMap())quickSpot(g.lat,g.lng)});   // a long press on touch screens
     big.setView([43,-112],5);names();
     layerList().then(x=>{layers=x;setUpOverlay()}).catch(()=>{$('mapsay').textContent='Could not load the snowfall layers. Try refreshing the page.'})}
