@@ -80,7 +80,7 @@ def test_every_layer_has_its_own_label_line(tmp_path):
 
 def test_one_and_two_day_layers_are_drawn(tmp_path):
     flat = np.zeros((300, 600)); flat[90:110, 130:150] = 108
-    short = [m + d for m in ("", "ecmwf-", "gfs-", "gdps-", "mix-") for d in ("1day", "2day")]
+    short = [m + d for m in ("", "ecmwf-", "gfs-", "gdps-", "mix-", "past-") for d in ("1day", "2day")] + ["past-3day"]
     for d in short:
         tiles.write_values(flat, "EPSG:4326", TRANSFORM, tmp_path / "s" / "values" / d)
     x, y = (int(v) for v in tiles.lonlat_to_tile(-111, 40, 13))

@@ -11,6 +11,7 @@ import gauges
 import models
 import nbm
 import outlook
+import past
 import resorts
 import snodas
 import spots
@@ -132,6 +133,25 @@ def main():
     except Exception as e:
         missing("Snow depth map", e)
 
+    fallen, fell = None, {}   # snow in the 72 hours before the forecast starts
+    try:
+        steps, crs, transform, seen, reach = past.load(run)
+        parts = [(steps, crs, transform, seen)]
+        if north:
+            got = past.blend(run, "ak")
+            parts.append(([g[0] for g in got], *got[0][1:], np.zeros(got[0][0].shape, bool)))
+        sums = [past.totals(p[0]) for p in parts]
+        for d in past.DAYS:
+            publish(f"past-{d}day", (sums[0][d], crs, transform), alaska=(sums[1][d], *parts[1][1:3]) if north else None)
+        for code, (steps, crs, transform, seen) in zip(("co", "ak"), parts):
+            here = [p for p in places if (p["region"] in NORTHWEST) == (code == "ak")]
+            if here:
+                fell |= past.at(here, steps, seen, reach, resorts.cells(here, crs, transform, seen.shape))
+        fallen = {"end": run.isoformat(), "measured": reach and reach.isoformat(), "days": list(past.DAYS)}
+        print(f"Using snowfall measured to {reach:%Y-%m-%d %H}Z" if reach else "No measured snowfall")
+    except Exception as e:
+        missing("Past snowfall", e)
+
     readings = depths = None
     try:
         readings = gauges.current(now)
@@ -154,7 +174,7 @@ def main():
         except Exception as e:
             missing("Ski area dashboard" if a is south else "Ski areas in Alaska", e)
     if south in ready:
-        resorts.publish(data, [p for p, _ in done], run, now, [r for _, r in done], depths, places)
+        resorts.publish(data, [p for p, _ in done], run, now, [r for _, r in done], depths, places, fell)
         for f in ("sync.js", "features.js", "regions.json", "passes.json"):
             shutil.copy(f, SITE / "ski")
         shutil.copy("ski.html", SITE / "ski" / "index.html")
@@ -186,6 +206,7 @@ def main():
         "models": listed,
         "alaska": north is not None,
         "depth": ground,   # time of the snow depth map, or null
+        "past": fallen,    # snow before the forecast starts: {end, measured (how far the analysis reaches), days}, or null
         "bands": tiles.BANDS,
         "colors": ["#%02x%02x%02x" % c for c in tiles.COLORS],
     }

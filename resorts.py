@@ -177,17 +177,19 @@ def forecast(places, run, blend, ratios, land, crs, transform, weather, ensemble
     return result
 
 
-def publish(out, places, run, now, result, depths=None, listed=None):
+def publish(out, places, run, now, result, depths=None, listed=None, fell=None):
     """depths: {id: gauges} from gauges.py, or None when they could not be read
-    listed: every ski area, if some have no forecast in this update"""
+    listed: every ski area, if some have no forecast in this update
+    fell: {id: snow before the start} from past.py"""
+    fell = fell or {}
     out.mkdir(parents=True, exist_ok=True)
     for p, levels in zip(places, result):
-        (out / f"{p['id']}.json").write_text(json.dumps(p | {"start": run.isoformat(), "gauges": depths and depths[p["id"]], "levels": levels}, ensure_ascii=False,
+        (out / f"{p['id']}.json").write_text(json.dumps(p | {"start": run.isoformat(), "gauges": depths and depths[p["id"]], "past": fell.get(p["id"]), "levels": levels}, ensure_ascii=False,
                                                         separators=(",", ":")), encoding="utf8")
     # What the table of all ski areas needs: totals up to 15 days ahead
     when = lambda L, n: {"timing": {n: L["timing"][n]}} if "timing" in L else {}
     short = {p["id"]: {k: {n: L[n] for n in ("best", "low", "high")} | when(L, "best") for k, L in levels.items()} for p, levels in zip(places, result)}
-    (out / "table.json").write_text(json.dumps({"start": run.isoformat(), "areas": short}, separators=(",", ":")), encoding="utf8")
+    (out / "table.json").write_text(json.dumps({"start": run.isoformat(), "areas": short, "past": {i: v["in"] for i, v in fell.items() if i in short}}, separators=(",", ":")), encoding="utf8")
     # One file for each model's own line, for the map of all ski areas
     for n in sorted({n for levels in result for n in levels["base"]} - {"m", "best", "low", "high", "timing", "rain"}):
         lines = {p["id"]: {k: L[n] for k, L in levels.items()} for p, levels in zip(places, result) if n in levels["base"]}

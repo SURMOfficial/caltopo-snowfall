@@ -4,7 +4,7 @@ Forecast total snowfall (inches) for the next 7, 3, 2 and 1 days over the lower 
 
 ## Add it to CalTopo (Pro or higher)
 1. **+ Add Layer > Custom Source**
-2. Copy the URL template from this project's web page: `https://caltopo-snowfall.surmofficial.workers.dev/7day/{z}/{x}/{y}.png` (or `3day`, `2day`, `1day`, `ecmwf-7day`, `ecmwf-3day`, `gfs-7day`, `gfs-3day`, `gdps-7day`, `gdps-3day`, `mix-7day`, `mix-3day`, the same models with `2day` or `1day`, `gefs-15day`, or `depth` for the snow on the ground now)
+2. Copy the URL template from this project's web page: `https://caltopo-snowfall.surmofficial.workers.dev/7day/{z}/{x}/{y}.png` (or `3day`, `2day`, `1day`, `ecmwf-7day`, `ecmwf-3day`, `gfs-7day`, `gfs-3day`, `gdps-7day`, `gdps-3day`, `mix-7day`, `mix-3day`, the same models with `2day` or `1day`, `gefs-15day`, `past-1day`, `past-2day` or `past-3day` for snow that has already fallen, or `depth` for the snow on the ground now)
 3. Type **Tile**, max zoom **21**, and set it as a **transparent overlay**
 4. **Save to Account**
 
@@ -45,6 +45,8 @@ https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour, 7
 GitHub Actions builds the map images for zooms 3-9 and the forecast numbers (`values/`), and publishes them on GitHub Pages. The Cloudflare Worker in `worker/worker.js` passes through zooms 0-9 and draws closer ones from those numbers. It is deployed by hand: after changing it, paste it into the Worker's editor in the Cloudflare dashboard.
 
 The snow depth layer is NOAA's daily SNODAS analysis (`snodas.py`). Its glacier cells, where the analysis piles up snow for years, are filled from their surroundings.
+
+Past snowfall (`past.py`) is kept in 6-hour steps for the 72 hours before the forecast starts. In the lower 48 it is NOAA's National Snowfall Analysis (NOHRSC): the daily totals, with the 6-hour maps saying when the snow fell. Elsewhere, and for hours not analyzed yet, it is the first 6 hours of each NWS blend run. The ski page adds the forecast up to the present moment, so its totals end now, while the map's stop when the forecast starts.
 
 The model mix and the outlook adjust for terrain with `terrain.npz` and `terrain-ak.npz`. The `backtest` and `backtest-gefs` branches hold the code that made it and tested the methods against measured snow.
 

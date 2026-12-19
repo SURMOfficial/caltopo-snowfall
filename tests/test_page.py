@@ -48,3 +48,23 @@ def test_ski_passes_list_places_that_have_a_forecast():
         assert len(p["areas"]) >= 2 and len(set(p["areas"])) == len(p["areas"]), p["name"]
         assert set(p["areas"]) <= known, p["name"]
         assert p["web"].startswith("https://")
+
+
+@pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="needs Node; runs on GitHub")
+def test_past_snow_runs_up_to_now():
+    start = 1_797_000_000_000
+    hour = 3_600_000
+    place = {"start": start_iso(start), "past": {"in": [1] * 8 + [0, 0, 6, 0]}, "levels": {"middle": {"best": [0, 12, 12, 12, 12]}}}
+    cases = [[place, start, h] for h in (24, 48, 72)]                     # at the start of the forecast: only what fell before it
+    cases += [[place, start + 6 * hour, 24], [place, start + 3 * hour, 6], [place, start + 3 * hour, 12]]
+    cases += [[place, start + 30 * hour, 24]]                             # an old forecast: all of it from the forecast
+    cases += [[{k: v for k, v in place.items() if k != "past"}, start, 24]]
+    done = subprocess.run(["node", "tests/run_fell.mjs", "ski.html"], input=json.dumps(cases), capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    # the sixth: half of the 6 inches in the step 12 to 6 hours before the start, then half of the first 12 forecast
+    assert json.loads(done.stdout) == [6, 10, 14, 18, 6, 3 + 6, 0, None]
+
+
+def start_iso(ms):
+    from datetime import datetime, timezone
+    return datetime.fromtimestamp(ms / 1000, timezone.utc).isoformat()

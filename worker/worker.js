@@ -36,6 +36,9 @@ const LAYERS = {
   "mix-2day": ["MIX 2d", 158],
   "ecmwf-1day": ["EC 1d", 179],
   "ecmwf-2day": ["EC 2d", 200],
+  "past-1day": ["PAST 1d", 11],
+  "past-2day": ["PAST 2d", 32],
+  "past-3day": ["PAST 3d", 53],
 };
 const RANGE_BASE = 5;    // zoom of the low and high grids some layers have
 const HAS_RANGE = /^(mix|gefs)-/;
@@ -86,6 +89,8 @@ const NAME = {
   ")": [5, 5, "065 0373 0076 00571 00472 00472 00472 00571 0076 0373 065 021"],
   "-": [5, 11, "06773 0122"],
   " ": [4, 0, ""],
+  "A": [9, 6, "0000775 0002777 00057572 00076275 00375277 005777773 017622375 037300067 067100047 022000012"],
+  "T": [9, 6, "057777777 011147311 0000473 0000473 0000473 0000473 0000473 0000473 0000473 000012"],
 };
 // Colors of a tile with a label: the bands, each band under each strength of glow, then 7 shades of each ink
 const glow = (c, a, w) => { const out = w + a * (1 - w); return [...c.map(v => Math.round((255 * w + v * a * (1 - w)) / out)), Math.round(255 * out)] };

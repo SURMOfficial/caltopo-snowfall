@@ -18,4 +18,4 @@ def letters(size, weight, chars):
 
 if __name__ == "__main__":
     letters(18, .6, '0123456789"<')
-    letters(13, .35, "0123456789dECGFSMIXDP()- ")
+    letters(13, .35, "0123456789dECGFSMIXDPAT()- ")
