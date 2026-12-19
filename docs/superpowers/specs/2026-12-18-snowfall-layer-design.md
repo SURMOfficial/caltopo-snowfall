@@ -31,3 +31,6 @@ Outlook: mean of 31 GEFS runs to day 15 with the precipitation-slope factor; lab
 
 **Addition: ski area dashboard (asked for by the user)**
 Totals for 24, 48, 72 hours and 7 days at base, middle and upper elevation, and a zoomable 15-day cumulative graph. Days 1-7 are the model mix moved to each height: temperature by 6.5 K/km, precipitation by how normal winter precipitation grows with height nearby. At SNOTEL gauges 100+ m from their map cell this cut typical misses 3-4% below the cell, and removed most of the low bias above it without reducing misses. After day 7 the line adds the GEFS average; the range combines the spread between models with the 10-90% of the runs. The browser keeps the chosen areas; totals count from the time of viewing.
+
+**Addition: custom locations (asked for by the user)**
+A map window where the user picks a base and a top; middle is the height halfway between. The card then shows the same things as a ski area. Considered: making forecasts on the server for a list of saved spots (needs somewhere to send them, and a wait of up to 12 hours), and a third-party forecast service (different numbers from the ski areas). Chosen: publish the inputs cut into map squares, and compute in the browser. Nothing about a spot is sent to this site; the map and height images come from OpenTopoMap and AWS, which see the area viewed.

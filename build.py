@@ -11,6 +11,7 @@ import models
 import nbm
 import outlook
 import resorts
+import spots
 import terrain
 import tiles
 
@@ -74,9 +75,13 @@ def main():
         missing("Model mix", RuntimeError("fewer than two models"))
 
     try:
-        sample = resorts.sampler(places)
-        long_run, (amount, *low_high), at = outlook.load_totals(now, run, ratios, land, crs, transform, sample)
-        ensemble = long_run, at, outlook.temperatures(long_run, sample)
+        grids = {}
+
+        def keep(values, grid):
+            grids["gefs"] = grid
+            return values
+        long_run, (amount, *low_high), at = outlook.load_totals(now, run, ratios, land, crs, transform, keep)
+        ensemble = long_run, at, outlook.temperatures(long_run, keep), grids["gefs"]
         print(f"Using gefs run {long_run:%Y-%m-%d %H}Z")
         publish("gefs-15day", amount, crs, transform, low_high)
         listed.append(entry("gefs-", "15-day outlook (GEFS)", long_run, (outlook.DAYS,)))
@@ -85,17 +90,28 @@ def main():
 
     depths = None
     try:
-        depths = gauges.depths(places, now)
+        readings = gauges.current(now)
+        depths = {p["id"]: gauges.near(p, readings) for p in places}
         print(f"Snow depth near {sum(map(bool, depths.values()))} ski areas")
     except Exception as e:
         missing("Snow depth now", e)
     try:
+        steps = resorts.blend_steps(run)
         resorts.publish(SITE / "ski" / "data", places, run, now,
-                        resorts.forecast(places, run, ratios, land, crs, transform, weather, ensemble), depths)
+                        resorts.forecast(places, run, steps, ratios, land, crs, transform, weather, ensemble), depths)
         shutil.copy("ski.html", SITE / "ski" / "index.html")
         print(f"{len(places)} ski areas")
     except Exception as e:
         missing("Ski area dashboard", e)
+    else:
+        try:
+            count = spots.publish(SITE / "ski" / "data" / "any", run, steps, ratios, land, crs, transform, weather, ensemble)
+            (SITE / "ski" / "data" / "gauges.json").write_text(json.dumps(depths and readings), encoding="utf8")
+            shutil.copy("point.js", SITE / "ski")
+            shutil.copytree("leaflet", SITE / "ski" / "leaflet")
+            print(f"{count} map squares for custom locations")
+        except Exception as e:
+            missing("Custom locations", e)
 
     info = {
         "updated": now.isoformat(timespec="seconds"),

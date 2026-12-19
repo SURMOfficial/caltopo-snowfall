@@ -18,7 +18,6 @@ import terrain
 
 LEVELS = ("base", "middle", "upper")
 WEEK = 28   # six-hour steps the models are mixed for; the 31-run ensemble carries on from there
-NBM_HOURS = range(6, 265, 6)
 
 
 def load_list(path=Path(__file__).with_name("resorts.json")):
@@ -57,18 +56,13 @@ def wetter_with_height(precip, height, row, col, reach=7):
     return np.clip(out, 0, 0.001)
 
 
-def blend_steps(run, row, col):
-    """{hour: inches} from the NBM at the ski areas, as far as the run goes."""
+def blend_steps(run):
+    """{hour: inches} from the NBM for the first week, on its own grid."""
     def one(h):
-        try:
-            grid, _, _ = nbm.read_amount(run, h, nbm.find_record(nbm.fetch_idx(run, h), h))
-        except LookupError:
-            if h in nbm.HOURS:
-                raise
-            return None
-        return np.nan_to_num(grid[row, col]) * nbm.INCHES_PER_METER
+        grid, _, _ = nbm.read_amount(run, h, nbm.find_record(nbm.fetch_idx(run, h), h))
+        return np.nan_to_num(grid) * nbm.INCHES_PER_METER
     with ThreadPoolExecutor(8) as pool:
-        return {h: v for h, v in zip(NBM_HOURS, pool.map(one, NBM_HOURS)) if v is not None}
+        return dict(zip(nbm.HOURS, pool.map(one, nbm.HOURS)))
 
 
 def week(blend, water_here, water_there, ratio):
@@ -105,15 +99,15 @@ def extend(best, sources, runs):
     return [np.concatenate([zero, a]) for a in (first, np.minimum(low, first), np.maximum.accumulate(high, axis=0))]
 
 
-def forecast(places, run, ratios, land, crs, transform, weather, ensemble, blend=None):
+def forecast(places, run, blend, ratios, land, crs, transform, weather, ensemble):
     """[{level: series}] for each ski area.
 
-    weather: {model: (run, steps, grid)}; ensemble: (run, {hour: (snow, precip)}, {hour: K}) or None"""
+    weather: {model: (run, steps, grid)}; ensemble: (run, {hour: (snow grids, precip grids)},
+    {hour: K grid}, grid) or None"""
     precip, height = land
     row, col = cells(places, crs, transform, height.shape)
     sample, cell = sampler(places), height[row, col]
     growth = wetter_with_height(precip, height, row, col)
-    blend = blend or blend_steps(run, row, col)
     last = max(ratios)
     ratio = lambda s: ratios[models.ratio_hour(run + timedelta(hours=6 * s), run, last)][row, col]
     week_ratio = np.stack([ratio(s) for s in range(1, WEEK + 1)])
@@ -135,7 +129,7 @@ def forecast(places, run, ratios, land, crs, transform, weather, ensemble, blend
     here = {m: np.stack([water(m, *f, 0 * cell) for f in steps]) for m, steps in samples.items()}
     tops = {"base": [p["base"] for p in places], "upper": [p["top"] for p in places]}
     tops["middle"] = [(p["base"] + p["top"]) / 2 for p in places]
-    amount = np.stack([blend[6 * s] for s in range(1, WEEK + 1)])
+    amount = np.stack([blend[6 * s][row, col] for s in range(1, WEEK + 1)])
     result = [{} for _ in places]
     for level in LEVELS:
         rise = np.array(tops[level]) - cell
@@ -143,10 +137,11 @@ def forecast(places, run, ratios, land, crs, transform, weather, ensemble, blend
         best, sources = week(amount, here, there, week_ratio)
         runs = None
         if ensemble:
-            began, at, temps = ensemble
+            began, at, temps, grid = ensemble
+            pick = lambda grids: np.stack([sample(g, grid) for g in grids])
             late = int((run - began).total_seconds() // 3600)
             count = (outlook.LONG[-1] - late) // 6
-            runs = np.stack([water("gefs", np.stack(at[6 * s + late][0]), np.stack(at[6 * s + late][1]), temps[6 * s + late], rise)
+            runs = np.stack([water("gefs", pick(at[6 * s + late][0]), pick(at[6 * s + late][1]), sample(temps[6 * s + late], grid), rise)
                              * ratio(s) for s in range(1, count + 1)], axis=1)
         lines = dict(zip(("best", "low", "high"), extend(best, sources, runs)))
         for name, inches in sources.items():

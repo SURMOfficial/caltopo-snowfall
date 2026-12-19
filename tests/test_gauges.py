@@ -4,9 +4,6 @@ import gauges
 NOW = datetime(2026, 12, 18, 20, tzinfo=timezone.utc)   # noon at UTC-8
 PLACE = {"id": "a", "lat": 39, "lon": -120, "base": 2000, "top": 2500}
 
-def station(name, lat, ft):
-    return {"stationTriplet": name, "name": name, "latitude": lat, "longitude": -120, "elevation": ft, "dataTimeZone": -8}
-
 def hours(*values):
     return [{"date": f"2026-12-18 {6 + i:02d}:00", "value": v} for i, v in enumerate(values)]
 
@@ -18,10 +15,15 @@ def test_old_or_sparse_readings_are_not_used():
     assert gauges.latest(hours(40, 41), -8, NOW) is None
     assert gauges.latest([{"date": f"2026-12-10 {h:02d}:00", "value": 9} for h in range(8)], -8, NOW) is None
 
-def test_only_gauges_at_a_useful_height_and_distance(monkeypatch):
-    found = [station("far", 39.5, 7000), station("valley", 39.01, 4000), station("second", 39.1, 8000), station("first", 39.02, 7000), station("silent", 39.01, 7000)]
-    monkeypatch.setattr(gauges, "stations", lambda: found)
-    monkeypatch.setattr(gauges, "readings", lambda wanted, now: {t: (30, "x") for t in wanted if t != "silent"})
-    got = gauges.depths([PLACE, PLACE | {"id": "b", "lat": 45}], NOW)
-    assert [g["name"] for g in got["a"]] == ["first", "second"] and got["b"] == []
-    assert got["a"][0]["miles"] == 1.4
+def test_only_gauges_at_a_useful_height_and_distance():
+    gauge = lambda name, lat, ft: {"name": name, "lat": lat, "lon": -120, "ft": ft, "inches": 30, "time": "x"}
+    found = [gauge("far", 39.5, 7000), gauge("valley", 39.01, 4000), gauge("second", 39.1, 8000), gauge("first", 39.02, 7000), gauge("third", 39.12, 7000)]
+    got = gauges.near(PLACE, found)
+    assert [g["name"] for g in got] == ["first", "second"] and got[0]["miles"] == 1.4
+    assert gauges.near(PLACE | {"lat": 45}, found) == []
+
+def test_current_skips_alaska_and_silent_gauges(monkeypatch):
+    station = lambda t, state: {"stationTriplet": t, "name": t, "latitude": 39, "longitude": -120, "elevation": 7000.4, "stateCode": state}
+    monkeypatch.setattr(gauges, "stations", lambda: [station("a", "CA"), station("b", "AK"), station("c", "CO")])
+    monkeypatch.setattr(gauges, "readings", lambda wanted, now: {t: (30, "x") for t in wanted if t != "c"})
+    assert gauges.current(NOW) == [{"name": "a", "lat": 39, "lon": -120, "ft": 7000, "inches": 30, "time": "x"}]

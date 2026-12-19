@@ -22,16 +22,9 @@ def stations():
     return _get("stations?stationTriplets=*:*:SNTL,*:*:SNTLT,*:*:MSNT&elements=SNWD&activeOnly=true")
 
 
-def miles(place, station):
-    x = math.radians(station["longitude"] - place["lon"]) * math.cos(math.radians(place["lat"]))
-    return 3959 * math.hypot(x, math.radians(station["latitude"] - place["lat"]))
-
-
-def nearby(place, found):
-    """[(miles, station)] close to the ski area and near its range of heights, nearest first."""
-    low, high = place["base"] * FEET - MARGIN, place["top"] * FEET + MARGIN
-    near = [(miles(place, s), s) for s in found if low <= s["elevation"] <= high]
-    return sorted((n for n in near if n[0] <= MILES), key=lambda n: n[0])
+def miles(place, gauge):
+    x = math.radians(gauge["lon"] - place["lon"]) * math.cos(math.radians(place["lat"]))
+    return 3959 * math.hypot(x, math.radians(gauge["lat"] - place["lat"]))
 
 
 def latest(values, offset, now):
@@ -62,10 +55,15 @@ def readings(wanted, now):
     return out
 
 
-def depths(places, now):
-    """{ski area id: up to two gauges with a recent reading, nearest first}"""
-    found = stations()
-    near = {p["id"]: nearby(p, found)[:4] for p in places}
-    got = readings({s["stationTriplet"]: s for n in near.values() for _, s in n}, now)
-    return {i: [{"name": s["name"], "ft": round(s["elevation"]), "miles": round(m, 1), "inches": got[s["stationTriplet"]][0],
-                 "time": got[s["stationTriplet"]][1]} for m, s in n if s["stationTriplet"] in got][:2] for i, n in near.items()}
+def current(now):
+    """Every gauge outside Alaska with a recent reading."""
+    found = {s["stationTriplet"]: s for s in stations() if s["stateCode"] != "AK"}
+    return [{"name": found[t]["name"], "lat": found[t]["latitude"], "lon": found[t]["longitude"], "ft": round(found[t]["elevation"]),
+             "inches": inches, "time": time} for t, (inches, time) in readings(found, now).items()]
+
+
+def near(place, found):
+    """Up to two gauges close to the place and near its range of heights, nearest first. ski.html does the same."""
+    low, high = place["base"] * FEET - MARGIN, place["top"] * FEET + MARGIN
+    got = [g | {"miles": round(miles(place, g), 1)} for g in found if low <= g["ft"] <= high and miles(place, g) <= MILES]
+    return sorted(got, key=lambda g: g["miles"])[:2]

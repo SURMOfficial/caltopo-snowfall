@@ -17,7 +17,16 @@ button,input{font:inherit;color:inherit;background:var(--card);border:1px solid 
 button{cursor:pointer}button:hover{background:var(--hover)}button[aria-pressed=true]{border-color:var(--best);box-shadow:inset 0 0 0 1px var(--best)}
 :focus-visible{outline:2px solid var(--best);outline-offset:2px}
 #find{position:relative;margin:12px 0 16px}#q{width:100%;padding:10px 12px}
-#hits{position:absolute;z-index:5;left:0;right:0;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px #0003}
+#find{display:flex;gap:8px}#find #q{flex:1;min-width:0}#find>button{white-space:nowrap}
+dialog{width:min(900px,96vw);max-width:none;height:min(720px,94dvh);max-height:none;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#0008}
+dialog>div{padding:12px 14px}#map{flex:1;min-height:200px;padding:0;background:var(--page);cursor:crosshair;z-index:0}
+#picks{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#picks button span{color:var(--ink2);font-size:.8125rem}
+#foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#foot input{flex:1 1 160px;min-width:0}#save{background:var(--best);border-color:var(--best);color:#fff;font-weight:600}#save:disabled{opacity:.45;cursor:default}
+#say{margin:0;min-height:1.45em}.pin{width:auto!important;height:auto!important;transform-origin:0 0}
+.pin b{position:absolute;transform:translate(-50%,-100%);margin-top:-7px;padding:2px 8px;border-radius:6px;background:#191919;color:#fff;font:600 12px system-ui,sans-serif;white-space:nowrap}
+.pin::before{content:"";position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#257de0;border:2px solid #fff;box-shadow:0 0 3px #000}.pin.top::before{background:#f47230}
+#hits{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px #0003}
 #hits:empty{display:none}#hits button{display:block;width:100%;text-align:left;border:0}#hits button.on{background:var(--hover)}
 article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 16px}
 header{display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin-bottom:8px}
@@ -45,14 +54,21 @@ h3{font-size:.9375rem;font-weight:600;margin:14px 0 6px}
 <main>
 <h1>Ski area snow forecasts</h1>
 <p class="soft" id="when">Loading…</p><p class="warn" id="old" hidden>This forecast is out of date. The automatic update may have stopped.</p>
-<div id="find"><input id="q" type="search" autocomplete="off" placeholder="Add a ski area: type a name, state or province" aria-label="Add a ski area"><ul id="hits"></ul></div>
+<div id="find"><input id="q" type="search" autocomplete="off" placeholder="Add a ski area: type a name, state or province" aria-label="Add a ski area"><button id="custom">Add custom location</button><ul id="hits"></ul></div>
+<dialog id="picker" aria-labelledby="title">
+<div><h2 id="title">Add a custom location</h2><p class="soft" id="say" role="status"></p><div id="picks">
+<button data-pick="base">Base <span></span></button><button data-pick="top">Top <span></span></button><span class="soft" id="half"></span></div></div>
+<div id="map"></div>
+<div id="foot"><input id="name" maxlength="60" placeholder="Name this location" aria-label="Name this location"><button id="cancel">Cancel</button><button id="save" disabled>Save location</button></div>
+</dialog>
 <article id="compare" hidden></article>
 <div id="cards"></div>
 <p class="soft">Forecasts are inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts; measured snow often lands outside it. Days 1–7 use the model mix: half NWS blend, half ECMWF, GFS and Canada's GDPS adjusted for terrain. After that the line follows the average of 31 GFS ensemble runs, so it shows whether a snowy or dry stretch is likely rather than a dependable amount.</p>
 <p class="soft">Snow depth now comes from automatic mountain gauges near each ski area, not from the resorts. Depth changes a lot over short distances, and these readings are automatic and unchecked.</p>
-<p class="soft">Base, middle and upper amounts are estimates from each area's mapped height, not measurements or resort reports. Not an official forecast, and not for judging avalanche conditions. Your list is saved in this browser and in the page address, so you can bookmark or share it.</p>
-<p class="soft"><a href="../">Map layers for CalTopo</a>. Ski areas: <a href="https://openskimap.org">OpenSkiMap</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Data, modified here: NOAA/NWS NBM, GFS and GEFS; ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); Environment and Climate Change Canada GDPS (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Snow depth: USDA NRCS. Terrain: CHELSA V2.1 and NOAA ETOPO 2022.</p>
+<p class="soft">Base, middle and upper amounts are estimates from mapped heights, not measurements or resort reports. Not an official forecast, and not for judging avalanche conditions. Your list, including custom locations, is saved in this browser and in the page address, so you can bookmark or share it.</p>
+<p class="soft"><a href="../">Map layers for CalTopo</a>. Ski areas: <a href="https://openskimap.org">OpenSkiMap</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Data, modified here: NOAA/NWS NBM, GFS and GEFS; ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); Environment and Climate Change Canada GDPS (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Snow depth: USDA NRCS. Heights you pick: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> on AWS. Terrain: CHELSA V2.1 and NOAA ETOPO 2022.</p>
 </main>
+<script src="point.js"></script>
 <script>
 const $=id=>document.getElementById(id),HOUR=3600e3,DAY=24*HOUR;
 const LEVELS=[['upper','Upper'],['middle','Middle'],['base','Base']];
@@ -67,6 +83,24 @@ const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const at=(a,start,t)=>{const i=Math.max(0,Math.min(a.length-1,(t-start)/(6*HOUR))),j=Math.floor(i),k=Math.min(j+1,a.length-1);return a[j]+(a[k]-a[j])*(i-j)};
 const saved=()=>{try{return JSON.parse(localStorage.getItem('ski-areas'))}catch{return null}};
 const SPANS=[[24,'24 hours'],[48,'48 hours'],[72,'72 hours'],[168,'7 days']];
+// A custom location's id holds all of it, so it can live in the address: ~name~lat_lon_metres~lat_lon_metres (base, then top)
+const spotId=(name,b,t)=>'~'+encodeURIComponent(name.replaceAll('~','-'))+[b,t].map(p=>`~${p.lat.toFixed(5)}_${p.lon.toFixed(5)}_${Math.round(p.m)}`).join('');
+function spot(id){const m=/^~([^~]*)((?:~-?[\d.]+_-?[\d.]+_-?\d+){2})$/.exec(id);if(!m)return null;
+  const [base,top]=m[2].slice(1).split('~').map(p=>{const [lat,lon,h]=p.split('_').map(Number);return {lat,lon,m:h}});
+  if(![base,top].every(p=>Math.abs(p.lat)<85&&Math.abs(p.lon)<=180&&p.m<9000)||top.m<=base.m)return null;
+  let name;try{name=decodeURIComponent(m[1])}catch{name=m[1]}
+  const middle={lat:(base.lat+top.lat)/2,lon:(base.lon+top.lon)/2,m:(base.m+top.m)/2};
+  return {id,name:name.slice(0,60)||'Custom location',lat:middle.lat,lon:middle.lon,base:base.m,top:top.m,points:{base,middle,upper:top}}}
+const info=id=>spot(id)||areas.find(a=>a.id===id),label=a=>a.name+(a.region?', '+a.region:'');
+const point=createPoint(async url=>{const r=await fetch('data/any/'+url,url==='index.json'?{cache:'no-cache'}:{});if(!r.ok)throw Error(url+' '+r.status);return r.arrayBuffer()});
+// The same choice as near() in gauges.py
+async function gaugesNear(a){const list=await fetch('data/gauges.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),rad=Math.PI/180;
+  return list&&list.map(g=>({...g,miles:3959*Math.hypot((g.lon-a.lon)*rad*Math.cos(a.lat*rad),(g.lat-a.lat)*rad)}))
+    .filter(g=>g.miles<=15&&g.ft>=a.base*3.28084-1000&&g.ft<=a.top*3.28084+1000).sort((x,y)=>x.miles-y.miles).slice(0,2)}
+async function forecast(a){
+  if(!a.points){const r=await fetch(`data/${a.id}.json`,{cache:'no-cache'});if(!r.ok)throw Error(r.status);return r.json()}
+  const [ix,gauges,...L]=await Promise.all([point.ready(),gaugesNear(a),...LEVELS.map(([k])=>point.forecast(a.points[k].lat,a.points[k].lon,a.points[k].m))]);
+  return {id:a.id,name:a.name,start:ix.start,gauges,levels:Object.fromEntries(LEVELS.map(([k],i)=>[k,L[i]]))}}
 let areas=[],mine=[],now=Date.now(),loaded={},sorted=168,height='upper';
 
 // [best, low, high] inches from now until `hours` from now
@@ -80,7 +114,7 @@ function compare(){
   const heights=el('div',{className:'set'},...LEVELS.map(([k,name])=>{const b=el('button',{textContent:name,onclick(){height=k;compare()}});b.setAttribute('aria-pressed',k===height);return b}));
   const head=el('tr',{},el('th',{scope:'col'}),...SPANS.map(([h,name])=>{const on=h===sorted,th=el('th',{scope:'col'},el('button',{textContent:name+(on?' ▼':''),title:'Sort by '+name,onclick(){sorted=h;compare()}}));
     if(on)th.setAttribute('aria-sort','descending');return th}));
-  const body=rows.map(({id,d})=>el('tr',{},el('th',{scope:'row'},el('a',{href:'#',textContent:d.name+', '+d.region,onclick(e){e.preventDefault();document.getElementById('a-'+id).scrollIntoView({behavior:'smooth'})}})),...SPANS.map(([h])=>cell(total(d,height,h)))));
+  const body=rows.map(({id,d})=>el('tr',{},el('th',{scope:'row'},el('a',{href:'#',textContent:label(d),onclick(e){e.preventDefault();document.getElementById('a-'+id).scrollIntoView({behavior:'smooth'})}})),...SPANS.map(([h])=>cell(total(d,height,h)))));
   $('compare').replaceChildren(el('div',{className:'row'},el('h2',{textContent:'Who gets the most'}),heights),el('table',{},el('thead',{},head),el('tbody',{},...body)))}
 
 // New snow in the 24 hours up to 8 AM each morning; the first one counts from now.
@@ -100,11 +134,12 @@ function add(id){if(!mine.includes(id)){mine.unshift(id);keep();card(id,true)}
 
 async function card(id,first){
   const box=el('article',{id:'a-'+id});first?$('cards').prepend(box):$('cards').append(box);
-  const area=areas.find(a=>a.id===id),remove=el('button',{textContent:'Remove',onclick(){mine=mine.filter(x=>x!==id);keep();box.remove();compare()}});
+  const area=info(id),remove=el('button',{textContent:'Remove',onclick(){mine=mine.filter(x=>x!==id);keep();box.remove();compare()}});
   remove.setAttribute('aria-label','Remove '+area.name);
-  box.append(el('header',{},el('h2',{},area.name+', '+area.region),remove));
-  let d;try{const r=await fetch(`data/${id}.json`,{cache:'no-cache'});if(!r.ok)throw 0;d=await r.json()}
-  catch{box.append(el('p',{textContent:'Could not load this forecast. Try refreshing the page.'}));return}
+  box.append(el('header',{},el('h2',{},label(area)),el('div',{className:'set'},...(area.points?[el('button',{textContent:'Edit',onclick:()=>pickSpot(id)})]:[]),remove)));
+  let d;try{d=await forecast(area)}
+  catch(e){box.append(el('p',{textContent:e instanceof RangeError?'This spot is outside the area the forecast covers.':'Could not load this forecast. Try refreshing the page.'}));return}
+  if(!box.isConnected)return;
   loaded[id]=d;compare();
   const start=+new Date(d.start),body=el('tbody');
   for(const [k,name] of LEVELS){const L=d.levels[k],row=el('tr',{},el('th',{scope:'row'},name,el('span',{textContent:feet(L.m).toLocaleString()+' ft'})));
@@ -114,7 +149,7 @@ async function card(id,first){
   const when=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric'});
   box.append(el('h3',{textContent:'Snow depth now'}),...(d.gauges?.length?d.gauges.map(g=>el('p',{className:'depth'},el('b',{textContent:g.inches+'"'}),
     ` at ${g.name} `,el('span',{className:'soft',textContent:`${g.ft.toLocaleString()} ft, ${g.miles<1?'under 1 mile':g.miles<1.5?'1 mile':Math.round(g.miles)+' miles'} away, ${when(g.time)}`}))):
-    [el('p',{className:'soft',textContent:d.gauges?'No automatic snow gauge nearby. They are mostly in the western US.':'Snow gauge readings were not available at the last update.'})]));
+    [el('p',{className:'soft',textContent:d.gauges?'No automatic snow gauge nearby at a similar height. They are mostly in the western US.':'Snow gauge readings were not available at the last update.'})]));
   graph(box,d,start)}
 
 function graph(box,d,start){
@@ -184,17 +219,57 @@ function graph(box,d,start){
   s.onkeydown=e=>{const step={ArrowLeft:-1,ArrowRight:1}[e.key];if(!step)return;e.preventDefault();hover=snap((hover??view[0])+step*6*HOUR);draw()};
   new ResizeObserver(draw).observe(plot);draw()}
 
+// The map window
+const spots={};let map,picking='base',editing=null,leaflet;
+const library=()=>leaflet??=new Promise((done,fail)=>{document.head.append(el('link',{rel:'stylesheet',href:'leaflet/leaflet.css'}),el('script',{src:'leaflet/leaflet.js',onload:done,onerror(){leaflet=null;fail(Error('map library'))}}))});
+// Height from the public terrain tiles on AWS, which store metres as colours
+async function heightAt(lat,lon){const z=14,n=2**z,x=(lon+180)/360*n,y=(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n;
+  const r=await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${Math.floor(x)}/${Math.floor(y)}.png`);if(!r.ok)throw Error('height');
+  const image=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=el('canvas',{width:1,height:1}).getContext('2d',{willReadFrequently:true});
+  c.drawImage(image,-Math.floor(x%1*256),-Math.floor(y%1*256));const [R,G,B]=c.getImageData(0,0,1,1).data;return R*256+G+B/256-32768}
+function showPicks(){const {base,top}=spots,ok=p=>p&&p.m!=null&&!p.bad,both=ok(base)&&ok(top);
+  for(const b of document.querySelectorAll('[data-pick]')){const p=spots[b.dataset.pick];b.setAttribute('aria-pressed',b.dataset.pick===picking);
+    b.lastElementChild.textContent=!p?'not set':p.bad?'no height found':p.m==null?'…':feet(p.m).toLocaleString()+' ft'}
+  const order=both&&top.m<=base.m,out=[base,top].some(p=>p&&p.covered===false);
+  $('half').textContent=both&&!order?`Middle: ${feet((base.m+top.m)/2).toLocaleString()} ft, halfway between`:'';
+  $('save').disabled=!both||order||out||!(base.covered&&top.covered);
+  $('say').textContent=out?'That spot is outside the area the forecast covers. Pick another.':[base,top].some(p=>p?.bad)?'Could not get the height there. Check your connection and click again.':
+    order?'The top has to be higher than the base. Move one of them.':both?'Drag a marker to adjust it, then save.':picking==='base'?'Click the map where the base is.':'Now click where the top is.'}
+async function place(kind,lat,lon){spots[kind]?.marker.remove();
+  const marker=L.marker([lat,lon],{draggable:true,icon:L.divIcon({className:'pin '+kind,iconSize:null,html:`<b>${kind==='base'?'Base':'Top'}</b>`})}).addTo(map);
+  const p=spots[kind]={lat,lon,marker};marker.on('dragend',()=>{const g=marker.getLatLng().wrap();place(kind,g.lat,g.lng)});
+  if(kind==='base'&&!spots.top)picking='top';else if(kind==='top'&&!spots.base)picking='base';
+  showPicks();
+  await Promise.all([heightAt(lat,lon).then(m=>p.m=m,()=>p.bad=true),point.covered(lat,lon).then(c=>p.covered=c,()=>p.bad=true)]);
+  if(spots[kind]===p)showPicks()}
+async function pickSpot(id){editing=id||null;const old=id&&spot(id);
+  $('title').textContent=old?'Edit '+old.name:'Add a custom location';$('name').value=old?old.name:'';$('picker').showModal();$('say').textContent='Loading the map…';
+  for(const k in spots){spots[k].marker.remove();delete spots[k]}picking='base';$('save').disabled=true;
+  try{await library()}catch{$('say').textContent='Could not load the map. Check your connection and try again.';return}
+  if(!$('picker').open)return;
+  if(!map){map=L.map('map',{maxZoom:17});L.control.scale().addTo(map);
+    L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'}).addTo(map);
+    map.on('click',e=>{const g=e.latlng.wrap();place(picking,g.lat,g.lng)})}
+  map.invalidateSize();
+  if(old){const {base,upper}=old.points;map.fitBounds([[base.lat,base.lon],[upper.lat,upper.lon]],{padding:[60,60],maxZoom:15});await Promise.all([place('base',base.lat,base.lon),place('top',upper.lat,upper.lon)])}
+  else{const near=mine.map(info).find(Boolean);if(!map._loaded)near?map.setView([near.lat,near.lon],12):map.setView([43,-112],5);showPicks()}}
+for(const b of document.querySelectorAll('[data-pick]'))b.onclick=()=>{picking=b.dataset.pick;showPicks()};
+$('custom').onclick=()=>pickSpot();$('cancel').onclick=()=>$('picker').close();
+$('save').onclick=()=>{const id=spotId($('name').value.trim()||'Custom location',spots.base,spots.top);$('picker').close();
+  if(editing&&mine.includes(editing)&&id!==editing){mine=[...new Set(mine.map(x=>x===editing?id:x))];keep();show()}else if(!editing)add(id)};
+$('name').onkeydown=e=>{if(e.key==='Enter'&&!$('save').disabled)$('save').click()};
+
 let pick=0;
 function search(){const words=plain($('q').value).split(/[\s,]+/).filter(Boolean);pick=0;
   const hits=words.length?areas.filter(a=>words.every(w=>a.key.includes(w))).sort((a,b)=>(b.top-b.base)-(a.top-a.base)).slice(0,8):[];
   $('hits').replaceChildren(...hits.map((a,i)=>el('li',{},el('button',{className:i?'':'on',onclick:()=>add(a.id)},`${a.name}, ${a.region}`+(mine.includes(a.id)?' (added)':'')))));
-  if(words.length&&!hits.length)$('hits').append(el('li',{className:'soft',textContent:'No match. Some small areas, and Alaska, are not covered.'}))}
+  if(words.length&&!hits.length)$('hits').append(el('li',{className:'soft',textContent:'No match. Try Add custom location instead. Alaska is not covered.'}))}
 $('q').oninput=search;
 $('q').onkeydown=e=>{const b=[...$('hits').querySelectorAll('button')];if(e.key==='Escape')$('hits').replaceChildren();if(!b.length)return;
   if(e.key==='Enter'){e.preventDefault();b[pick].click()}
   const m={ArrowDown:1,ArrowUp:-1}[e.key];if(m){e.preventDefault();b[pick].className='';pick=(pick+m+b.length)%b.length;b[pick].className='on'}};
 document.addEventListener('click',e=>{if(!$('find').contains(e.target))$('hits').replaceChildren()});
-function show(){const linked=decodeURIComponent(location.hash.slice(1)).split(',').filter(Boolean),known=id=>areas.some(a=>a.id===id);
+function show(){const linked=location.hash.slice(1).split(/,|%2C(?=~|%7E|[0-9a-f]{10}(?:,|%2C|$))/i).filter(Boolean).map(id=>id.replace(/^%7E/i,'~')),known=id=>!!info(id);
   mine=(linked.length?linked:saved()??STARTERS).filter(known);mine=[...new Set(mine)];
   $('cards').replaceChildren();mine.forEach(id=>card(id))}
 addEventListener('hashchange',show);

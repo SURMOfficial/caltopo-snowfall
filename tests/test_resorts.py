@@ -46,10 +46,9 @@ def test_forecast_gives_more_snow_higher_up_when_the_base_is_rainy(late, tmp_pat
     places = [{"id": "x", "name": "X", "region": "UT", "lat": 42.5, "lon": -112.5, "base": 1000, "top": 2500}]
     step = {"snow": ones * 1.27, "precip": ones * 2.54, "temp": ones * 274.15}
     weather = {m: (RUN - timedelta(hours=late), {h: step for h in range(6, 193, 6)}, GRID) for m in ("gfs", "ecmwf")}
-    at = {h: ([np.array([1.27])] * 31, [np.array([2.54])] * 31) for h in outlook.LONG}
-    ensemble = RUN - timedelta(hours=late), at, {h: np.array([274.15]) for h in outlook.LONG}
-    result = resorts.forecast(places, RUN, {h: ones * 10 for h in range(6, 265, 6)}, land, "EPSG:4326", GRID, weather, ensemble,
-                              {h: np.array([.5]) for h in range(6, 265, 6)})
+    at = {h: ([ones * 1.27] * 31, [ones * 2.54] * 31) for h in outlook.LONG}
+    ensemble = RUN - timedelta(hours=late), at, {h: ones * 274.15 for h in outlook.LONG}, GRID
+    result = resorts.forecast(places, RUN, {h: ones * .5 for h in range(6, 169, 6)}, {h: ones * 10 for h in range(6, 265, 6)}, land, "EPSG:4326", GRID, weather, ensemble)
     base, middle, upper = (result[0][k] for k in resorts.LEVELS)
     assert base["best"][28] < middle["best"][28] < upper["best"][28]
     assert upper["best"][28] == pytest.approx(28, rel=.05)    # all of it falls as snow: 1 inch each step
