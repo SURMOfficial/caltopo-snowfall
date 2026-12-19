@@ -6,10 +6,10 @@ const BASE = 7;          // zoom of the number grids
 const SIDE = 258;        // 256 values plus a 1-value border
 const STORED_TO = 9;     // deepest zoom passed through
 const MAX_ZOOM = 22;
-const BANDS = [0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36, 48, 72, 100].map(v => v * 100); // hundredths of an inch
+const BANDS = [0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36, 48, 72, 100, 150].map(v => v * 100); // hundredths of an inch
 const COLORS = [[190, 225, 250], [135, 195, 240], [80, 155, 225], [35, 110, 200], [15, 65, 160],
                 [95, 45, 160], [145, 45, 175], [195, 45, 160], [225, 60, 110], [250, 130, 70],
-                [255, 190, 60], [255, 242, 140], [110, 20, 30]];   // the same as in tiles.py
+                [255, 190, 60], [255, 242, 140], [205, 232, 120], [120, 205, 130]];   // the same as in tiles.py
 const ALPHA = 165;
 // Each layer: how its label starts, and the pixel row it is printed on (so layers can be stacked). There is room for
 // 12 rows, so a model's 1 and 2-day labels share the rows of its 7 and 3-day ones

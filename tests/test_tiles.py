@@ -4,11 +4,11 @@ from rasterio.transform import from_bounds
 import tiles
 
 def test_classify_bands():
-    v = np.array([0, .09, .1, .99, 1, 2, 4, 6, 8, 12, 18, 24, 36, 48, 72, 100, 200, np.nan])
-    assert tiles.classify(v).tolist() == [0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 13, 0]
+    v = np.array([0, .09, .1, .99, 1, 2, 4, 6, 8, 12, 18, 24, 36, 48, 72, 100, 149, 150, 200, np.nan])
+    assert tiles.classify(v).tolist() == [0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 13, 14, 14, 0]
 
 def test_one_color_per_band():
-    assert len(tiles.COLORS) == len(tiles.BANDS) == 13
+    assert len(tiles.COLORS) == len(tiles.BANDS) == 14
 
 def test_tile_range_matches_known_tile():
     xs, ys = tiles.tile_range(5)
@@ -43,3 +43,14 @@ def test_alaska_fills_only_where_the_main_grid_has_nothing():
     x, y = tiles.lonlat_to_tile(-120, 50, 5)
     got = tiles._warp(tiles._sources(*both[0], both[1]), 5, int(x) * 256, int(y) * 256, 256, 512)
     assert got[0, 0] == 20 and got[-1, 0] == 5
+
+def test_the_worker_and_the_dashboard_use_the_same_colors():
+    import re
+    from pathlib import Path
+    root = Path(__file__).parent.parent
+    worker, page = ((root / f).read_text(encoding="utf8") for f in ("worker/worker.js", "ski.html"))
+    numbers = lambda text: [float(v) for v in re.findall(r"[\d.]+", text)]
+    assert numbers(re.search(r"const BANDS = \[(.*?)\]", worker)[1]) == tiles.BANDS
+    assert numbers(re.search(r"const COLORS = \[(.*?)\]\]", worker, re.S)[1]) == [v for c in tiles.COLORS for v in c]
+    assert numbers(re.search(r"const BANDS=\[(.*?)\]", page)[1]) == tiles.BANDS
+    assert re.findall(r"#\w{6}", re.search(r"COLORS=\[(.*?)\]", page)[1]) == ["#%02x%02x%02x" % c for c in tiles.COLORS]

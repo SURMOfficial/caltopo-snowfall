@@ -9,10 +9,10 @@ from PIL import Image
 from rasterio.transform import from_bounds
 from rasterio.warp import Resampling, reproject
 
-BANDS = [0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36, 48, 72, 100]  # inches, lower edge of each color; 13 is the most a 16-color tile can hold (worker.js needs 3 others)
+BANDS = [0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36, 48, 72, 100, 150]  # inches, lower edge of each color; a 16-color tile can hold 15 and the transparent one
 COLORS = [(190, 225, 250), (135, 195, 240), (80, 155, 225), (35, 110, 200), (15, 65, 160),
           (95, 45, 160), (145, 45, 175), (195, 45, 160), (225, 60, 110), (250, 130, 70),
-          (255, 190, 60), (255, 242, 140), (110, 20, 30)]
+          (255, 190, 60), (255, 242, 140), (205, 232, 120), (120, 205, 130)]
 ALPHA = 165
 ZOOMS = range(3, 10)  # worker/worker.js draws closer zooms from write_values
 WEST, SOUTH, EAST, NORTH = -138.5, 24, -59, 57.2
@@ -24,7 +24,7 @@ RANGE_ZOOM = 5  # detail of the low and high numbers, which are only printed
 
 
 def classify(inches):
-    """0 = transparent, 1..13 = color band."""
+    """0 = transparent, 1..14 = color band."""
     v = np.nan_to_num(np.asarray(inches, dtype="float64"), nan=0.0)
     return np.digitize(v, BANDS).astype("uint8")
 
