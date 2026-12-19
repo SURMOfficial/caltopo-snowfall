@@ -181,7 +181,7 @@ def publish(out, places, run, now, result, depths=None, listed=None, fell=None, 
     """depths: {id: gauges} from gauges.py, or None when they could not be read
     listed: every ski area, if some have no forecast in this update
     fell: {id: snow before the start} from past.py
-    deep: {id: inches on the ground} from snodas.py"""
+    deep: {id: {level: inches on the ground}} from snodas.py"""
     fell, deep = fell or {}, deep or {}
     out.mkdir(parents=True, exist_ok=True)
     for p, levels in zip(places, result):

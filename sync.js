@@ -102,3 +102,46 @@ globalThis.createSync = ({ url, storage, read, apply, report, send = (...a) => f
     async erase() { if (busy) await busy; const c = code(); if (c) { await call("DELETE", (await keys(c)).id); forget() } }
   };
 };
+
+// Several named lists kept as one plain array of texts, so that they sync and merge like a single list:
+// "id" is a place on the first list, "@key/id" one on another list, "@key=Name" a list's name ("@=Name" the first one's),
+// and "@-" says that the first list was deleted.
+globalThis.listBook = (() => {
+  const MAIN = "My list";
+  const of = text => { const m = /^@([a-z0-9]*)([=/-])([^]*)$/.exec(text); return m ? { key: m[1], kind: m[2], rest: m[3] } : { key: "", kind: "/", rest: text } };
+  const tag = (key, id) => key ? `@${key}/${id}` : id, belongs = key => x => of(x).key === key;
+  const clean = name => String(name).replace(/\s+/g, " ").trim().slice(0, 40);
+  function read(raw) {   // [{key, name, ids}], the first list first and the others by name
+    const all = new Map([["", { key: "", name: "", ids: [] }]]); let gone = false;
+    for (const x of raw) {
+      const { key, kind, rest } = of(x);
+      if (kind === "-") { gone = true; continue }
+      if (!all.has(key)) all.set(key, { key, name: "", ids: [] });
+      const list = all.get(key);
+      if (kind === "=") list.name ||= rest; else list.ids.push(rest);
+    }
+    const first = all.get(""), rest = [...all.values()].slice(1);
+    if (gone && !first.ids.length && rest.length) all.delete("");
+    for (const l of all.values()) l.name ||= l.key ? "Untitled list" : MAIN;
+    return [...(all.has("") ? [first] : []), ...rest.sort((a, b) => a.name.localeCompare(b.name) || (a.key < b.key ? -1 : 1))];
+  }
+  // A name that no other list has
+  const free = (raw, name, key) => { const taken = new Set(read(raw).filter(l => l.key !== key).map(l => l.name)), base = clean(name) || "New list"; let out = base; for (let n = 2; taken.has(out); n++) out = base + " " + n; return out };
+  // The places of one list become `ids`. Places this page does not know stay, as a newer version may have added them
+  const put = (raw, key, ids, known = () => true) => [...ids.map(id => tag(key, id)), ...raw.filter(x => { const e = of(x); return e.key !== key || e.kind !== "/" || !known(e.rest) })];
+  const rename = (raw, key, name) => [`@${key}=${free(raw, name, key)}`, ...raw.filter(x => { const e = of(x); return e.key !== key || e.kind !== "=" })];
+  function add(raw, name, ids) {
+    const used = new Set(raw.map(x => of(x).key)); let key;
+    do key = [...crypto.getRandomValues(new Uint8Array(6))].map(b => (b % 36).toString(36)).join(""); while (used.has(key));
+    return { key, raw: [`@${key}=${free(raw, name, key)}`, ...ids.map(id => tag(key, id)), ...raw] };
+  }
+  const drop = (raw, key) => [...(key ? [] : ["@-"]), ...raw.filter(x => !belongs(key)(x))];
+  function merge(raw, from, to, remove) {   // adds the places of one list to another
+    const lists = read(raw), a = lists.find(l => l.key === from), b = lists.find(l => l.key === to);
+    if (!a || !b || from === to) return raw;
+    const next = put(raw, to, [...new Set([...b.ids, ...a.ids])]);
+    return remove ? drop(next, from) : next;
+  }
+  const places = raw => [...new Set(raw.map(of).filter(e => e.kind === "/").map(e => e.rest))];
+  return { MAIN, of, tag, clean, read, free, put, rename, add, drop, merge, places };
+})();
