@@ -75,7 +75,7 @@ details{margin:6px 0}summary{cursor:pointer;color:var(--best)}details h4{margin:
 .depth{margin:0 0 4px}.depth b{font-size:1.2rem;font-weight:600}
 .warn{color:#ff8a80;font-weight:600}
 @media (max-width:560px){main{padding:10px}article{padding:12px}.sect{padding:14px 12px;margin-bottom:14px}#cards header h2{font-size:1.3rem}th,td{padding:7px 3px}td b{font-size:1.05rem}}
-main{position:relative}#sync{position:absolute;top:20px;right:16px;z-index:3;display:flex;align-items:center;gap:7px;padding:4px 11px;font-size:.8125rem;border-radius:99px}h1{padding-right:84px}
+main{position:relative}#sync{position:absolute;top:20px;right:16px;z-index:3;display:flex;align-items:center;gap:7px;padding:4px 11px;font-size:.8125rem;border-radius:99px}h1{padding-right:84px}#home{color:inherit;text-decoration:none}
 #sync::before{content:"";width:9px;height:9px;border-radius:50%;background:#8b9096}#sync.on::before{background:#22a559}#sync.failed::before{background:#e8850c}
 body.full #sync{position:fixed;top:12px;right:12px;background:var(--card);box-shadow:0 2px 8px #0004}
 /* Map buttons: the same see-through panels as the rest, and a small picture for each base map */
@@ -136,7 +136,7 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 </style>
 <main>
 <button id="sync">Sync</button>
-<div id="top"><h1>Snow Stake</h1>
+<div id="top"><h1><a id="home" href="./" title="Back to the map or table">Snow Stake</a></h1>
 <p class="warn" id="old" hidden>This forecast is out of date. The automatic update may have stopped.</p>
 <div id="find"><input id="q" type="search" autocomplete="off" placeholder="Add a place: type a name, state or province" aria-label="Add a place"><ul id="hits"></ul></div>
 <article id="viewing" hidden><span>You are looking at a list from a link. Changes here do not affect your synced list.</span><button id="own">Show my list</button></article>
@@ -832,6 +832,8 @@ async function overview(){
     const c=pins[id].getElement().classList;c.toggle('new',id===fresh);c.toggle('other',!listed);pins[id].setZIndexOffset(listed?2000:0)}
   colorPins();
   if(added.length&&!(big._fitted&&added.every(id=>big.getBounds().contains(pins[id].getLatLng())))){big._fitted=true;big.fitBounds(mine.map(id=>pins[id].getLatLng()),{paddingTopLeft:freeSpace()[0].map(x=>x+24),paddingBottomRight:freeSpace()[1].map(x=>x+24),maxZoom:10})}}
+// The title goes back to the map or the table, whichever was used last
+$('home').onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();if(chosen)closePlace();else{big?.closePopup();scrollTo(0,0)}};
 $('views').onclick=()=>{mode=mode==='map'?'table':'map';try{localStorage.setItem('ski-view',mode)}catch{}compare()};
 const fold=on=>{document.body.classList.toggle('folded',on);$('fold').title=on?'Show controls':'Hide controls';$('fold').setAttribute('aria-label',$('fold').title);$('fold').setAttribute('aria-expanded',!on)};
 $('fold').onclick=()=>fold(!document.body.classList.contains('folded'));fold(innerWidth<=760);
