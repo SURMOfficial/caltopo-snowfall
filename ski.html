@@ -90,10 +90,10 @@ body.full #sync{position:fixed;top:12px;right:12px;background:var(--card);box-sh
 @media (max-width:760px){:is(#overmap,#map) :is(.leaflet-control-layers-toggle,.leaflet-bar a){width:44px;height:44px;line-height:44px}#overmap .day label{display:flex;align-items:center;gap:6px;min-height:36px}}
 @media (min-width:761px){body.full #overmap .leaflet-top{top:42px}}
 /* Two-sided switches: table or map, my places or all */
-#views{align-items:center;gap:7px;min-height:38px;padding:5px 14px;border:1px solid var(--best);border-radius:99px;font-size:.875rem;font-weight:600;white-space:nowrap}#views svg{width:16px;height:16px;fill:none;stroke:var(--best);stroke-width:1.5;stroke-linejoin:round}body.full #views .tomap,body:not(.full) #views .totable{display:none}
+#views,#which{align-items:center;gap:7px;min-height:38px;padding:5px 14px;border:1px solid var(--best);border-radius:99px;font-size:.875rem;font-weight:600;white-space:nowrap}#which{border-color:var(--line);background:var(--hover)}#which::before{content:"";width:10px;height:10px;border:1.5px solid var(--ink2);border-radius:50%}#which[aria-pressed=true],body.full #top #which[aria-pressed=true]{background:var(--glow);color:#06121f;border-color:transparent}#which[aria-pressed=true]::before{width:9px;height:5px;margin:-4px 1px 1px;border:solid #06121f;border-width:0 0 2px 2px;border-radius:0;transform:rotate(-45deg)}#views svg{width:16px;height:16px;fill:none;stroke:var(--best);stroke-width:1.5;stroke-linejoin:round}body.full #views .tomap,body:not(.full) #views .totable{display:none}
 .switch{padding:3px;border:1px solid var(--line);border-radius:99px;background:var(--hover)}.switch button,body.full #top .switch button{border:0;border-radius:99px;background:none;box-shadow:none;padding:5px 14px;font-size:.875rem;color:var(--ink);white-space:nowrap}
 .switch button[aria-pressed=true],body.full #top .switch button[aria-pressed=true]{background:var(--glow);color:#06121f;font-weight:600;cursor:default}body.full .switch{background:color-mix(in srgb,var(--card) 45%,transparent);border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
-@media (max-width:760px){body.full #views{padding:5px 10px;font-size:.8125rem;gap:6px}body.full #top .switch button{font-size:.8125rem;padding:4px 8px}}
+@media (max-width:760px){body.full :is(#views,#which){padding:5px 10px;font-size:.8125rem;gap:6px}body.full #top .switch button{font-size:.8125rem;padding:4px 8px}}
 /* Map view: the map fills the window and everything else floats on it */
 body.full{overflow:hidden}body.full #mapview{position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;z-index:0}
 body.full #overmap{position:absolute;inset:0;height:auto;min-height:0;border-radius:0}
@@ -134,7 +134,7 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 <div id="find"><input id="q" type="search" autocomplete="off" placeholder="Add a place: type a name, state or province" aria-label="Add a place"><ul id="hits"></ul></div>
 <article id="viewing" hidden><span>You are looking at a list from a link. Changes here do not affect your synced list.</span><button id="own">Show my list</button></article>
 <button id="views" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path class="tomap" d="M1.5 3.5 6 1.8l4 1.7 4.5-1.7v10.7L10 14.2l-4-1.7-4.5 1.7zM6 1.8v10.7M10 3.5v10.7"/><path class="totable" d="M1.8 2.5h12.4v11H1.8zM1.8 6.2h12.4M1.8 9.8h12.4M6 6.2v7.3"/></svg><span></span></button>
-<div id="which" class="switch" role="group" aria-label="Places shown" hidden><button data-all="">My places</button><button data-all="1">All ski areas</button></div>
+<button id="which" aria-pressed="false" hidden>Show all resorts</button>
 <div class="row" id="mapbar" hidden><div id="pick"><p class="lab"><span id="spanlab">New snow over the next</span><b id="until"></b></p><div class="switch" id="span" role="group" aria-labelledby="spanlab"></div>
 <p class="lab" id="modellab">Forecast model</p><button id="model" aria-expanded="false" aria-controls="models" aria-describedby="modellab"></button><div id="models" role="group" aria-labelledby="modellab" hidden></div></div><span class="switch" id="heights" role="group" aria-label="Elevation of the amounts on the icons"></span>
 <label>Forecast Overlay <input id="fade" type="range" min="0" max="100" step="5" value="100"></label></div>
@@ -260,12 +260,12 @@ function compare(){
   if(chosen)ensureCard(chosen);   // a place that is not in the list can be looked at too
   for(const box of [...$('cards').children]){const id=box.id.slice(2);if(id!==chosen&&!mine.includes(id)){box.remove();continue}box.hidden=id!==chosen;box.update()}
   $('compare').hidden=!!chosen||mode==='map';$('mapview').hidden=!!chosen||mode!=='map';$('views').hidden=$('which').hidden=$('find').hidden=!!chosen;$('mapbar').hidden=$('mapview').hidden;document.body.classList.toggle('full',!$('mapview').hidden);
-  for(const b of $('which').children)b.setAttribute('aria-pressed',!!b.dataset.all===all);
+  $('which').setAttribute('aria-pressed',all);
   $('views').lastElementChild.textContent=mode==='map'?'Table view':'Map view';
   if(!$('mapview').hidden)overview();
   if($('compare').hidden)return;
   if(all&&!brief)loadBrief();
-  if(!mine.length&&!all){$('compare').replaceChildren(el('p',{textContent:'Your list is empty. Use the box above to add a ski area or a custom location, or choose All ski areas.'}));return}
+  if(!mine.length&&!all){$('compare').replaceChildren(el('p',{textContent:'Your list is empty. Use the box above to add a ski area or a custom location, or turn on Show all resorts.'}));return}
   const list=all&&brief?places():mine,data=id=>loaded[id]||all&&brief?.[id],waiting=list.filter(id=>!data(id)),collate=new Intl.Collator(undefined,{numeric:true});
   const rows=list.filter(data).map(id=>({id,d:data(id),name:label(info(id)),by:sorted==='name'?0:total(data(id),height,sorted)[0]??-1})).sort((a,b)=>sorted==='name'?collate.compare(a.name,b.name)*(backward?-1:1):b.by-a.by);
   const heights=el('div',{className:'switch'},...LEVELS.map(([k,name])=>{const b=el('button',{textContent:name,onclick(){height=k;compare()}});b.setAttribute('aria-pressed',k===height);return b}));
@@ -617,7 +617,7 @@ function colorPins(){if(!layers||!overlay)return;
 for(const [k,name] of LEVELS){const b=el('button',{textContent:name,onclick(){height=k;big?.closePopup();colorPins()}});b.dataset.k=k;$('heights').append(b)}
 function drawOverlay(){const m=layers.models[model],d=span,t=x=>new Date(x).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric'});
   overlay?.remove();let broken=false;$('period').hidden=false;$('mapsay').textContent='';
-  $('period').textContent=`The map colors show new snow in inches from ${t(m.start)} to ${t(m.end[d])}. Choose a place, or ${matchMedia('(pointer:coarse)').matches?'press and hold':'right-click'} any spot, for a quick forecast. With All ski areas on, smaller dots are ski areas that are not in your list.`;
+  $('period').textContent=`The map colors show new snow in inches from ${t(m.start)} to ${t(m.end[d])}. Choose a place, or ${matchMedia('(pointer:coarse)').matches?'press and hold':'right-click'} any spot, for a quick forecast. With Show all resorts on, smaller dots are ski areas that are not in your list.`;
   overlay=L.tileLayer(`${TILES}${m.prefix}${d}day/{z}/{x}/{y}.png?plain=1`,{zIndex:5,opacity:$('fade').value/100,minZoom:3,maxZoom:17,bounds:layers.alaska?[[24,-180],[72,-59]]:[[24,-138.5],[57.2,-59]]}).on('tileerror',()=>{if(!broken){broken=true;$('mapsay').textContent='Some of the snowfall layer could not be loaded. Try again in a moment.'}}).addTo(big);
   colorPins()}
 function setUpOverlay(){
@@ -819,7 +819,7 @@ $('views').onclick=()=>{mode=mode==='map'?'table':'map';try{localStorage.setItem
 const fold=on=>{document.body.classList.toggle('folded',on);$('fold').title=on?'Show controls':'Hide controls';$('fold').setAttribute('aria-label',$('fold').title);$('fold').setAttribute('aria-expanded',!on)};
 $('fold').onclick=()=>fold(!document.body.classList.contains('folded'));fold(innerWidth<=760);
 for(const b of document.querySelectorAll('.more'))b.onclick=()=>{$('about').showModal();$('about').scrollTop=0};$('aboutclose').onclick=()=>$('about').close();
-for(const b of $('which').children)b.onclick=()=>{all=!!b.dataset.all;try{localStorage.setItem('ski-all',all?'1':'')}catch{}compare()};
+$('which').onclick=()=>{all=!all;try{localStorage.setItem('ski-all',all?'1':'')}catch{}compare()};
 
 let pick=0;
 function search(){const words=plain($('q').value).split(/[\s,]+/).filter(Boolean);pick=0;
