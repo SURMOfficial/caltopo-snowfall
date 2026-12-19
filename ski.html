@@ -117,11 +117,11 @@ body.full #top{left:12px;top:12px;width:400px}#key{z-index:1;left:12px;bottom:12
 body.full h1{font-size:1.3rem}body.full #find{margin:10px 0 0}body.full #hits{max-height:45dvh;overflow:auto}@media (max-width:760px),(max-height:800px){body.full #hits{top:auto;bottom:100%;margin:0 0 4px;max-height:min(45dvh,290px)}}
 body.full #views,body.full #which{margin:0 8px 0 0}body.full #top>.switch button{padding:5px 11px;font-size:.8125rem}body.full #mapbar{margin:10px 0 0;gap:8px 12px}
 body.full #fold{display:flex;justify-content:center;align-items:center;width:100%;height:26px;margin:6px 0 -8px;padding:0;border:0;background:none}#fold::before{content:"";width:11px;height:11px;margin-top:6px;border:solid var(--best);border-width:2.5px 0 0 2.5px;transform:rotate(45deg)}body.folded #fold::before{margin-top:-6px;transform:rotate(225deg)}#fold:hover::before{border-color:var(--ink)}body.full #onmap{margin:10px 0 0}body.full #viewing{padding:10px;margin:0 0 10px}
-body.full.folded #top>:is(h1,#find,#mapbar){display:none}
+body.full.folded #top>:is(h1,#find){display:none}body.full.folded #mapbar>:not(#pick),body.full.folded #pick>:not(.lab){display:none!important}body.full.folded #pick .lab{margin:0}
 #app{padding:0!important;margin:0}#about{width:min(720px,96vw);height:fit-content;max-height:90dvh;overflow:auto;padding:16px}#about[open]{display:block}.more{border:0;background:none;padding:0;color:var(--best);font-size:inherit;text-decoration:underline}.more:hover{background:none}
 /* Timespan buttons and the model menu */
 #pick{width:100%;font-size:.8125rem}#pick .lab{display:flex;justify-content:space-between;margin:0 0 5px;font-size:.75rem;color:var(--ink2)}#pick .lab b{color:var(--ink);font-weight:600}
-#pick .lab{align-items:center}#era button{padding:5px 12px;font-size:.8125rem}#pickmodel{margin-bottom:0}#span{display:flex;margin-bottom:12px}body.full #top #span button{flex:1;padding:6px 0;font-size:.8125rem}
+#pick .lab{align-items:center}#era button{padding:5px 10px;font-size:.8125rem}#pickmodel{margin-bottom:0}#span{display:flex;margin-bottom:12px}body.full #top #span button{flex:1;padding:6px 0;font-size:.8125rem}
 #model,#models button{display:flex;align-items:center;gap:10px;width:100%;text-align:left}body.full #top #model{padding:8px 12px;border-color:#4cc9ff55;border-radius:12px;background:#0a1423cc}#model b{font-size:.9375rem}#pick small{display:block;color:var(--ink2);font-size:.71875rem;line-height:1.35}#model span,#models span{flex:1}
 #model::after{content:"";flex:none;width:8px;height:8px;margin:-4px 2px 0 0;border:solid var(--best);border-width:0 2px 2px 0;transform:rotate(45deg)}#model[aria-expanded=true]::after{margin-top:4px;transform:rotate(225deg)}
 #models{margin-top:6px;border:1px solid var(--line);border-radius:12px;background:#0a1423e6;overflow:hidden auto;max-height:max(150px,calc(100dvh - 500px))}#models[hidden]{display:none}body.full #top #models button{padding:7px 12px;border:0;border-radius:0;background:none;box-shadow:none}#models button+button{border-top:1px solid var(--line)!important}#models button:focus-visible{outline-offset:-2px}
@@ -132,7 +132,7 @@ body.full #top,#key{background:color-mix(in srgb,var(--card) var(--tint),transpa
 body.full :is(#top,#key) :is(.soft,#legend,#legend div){color:var(--ink)}body.full #top :is(#q,#onmap,button:not(#fold,#save,.switch button),select){background:color-mix(in srgb,var(--card) 45%,transparent)}body.full .more{color:var(--ink)!important;text-decoration:underline}
 body.full #top option{background:var(--card)}
 @media (max-width:760px){#overmap .leaflet-control-scale{display:none}body.full #top{left:8px;right:8px;top:8px;width:auto;padding:9px 10px}#key{left:8px;right:8px;bottom:8px;width:auto;padding:8px 10px}
-body.full #overmap .leaflet-bottom{bottom:calc(var(--low,90px) + 6px)}body.full #views,body.full #which{margin:0 6px 0 0}body.full #sync{top:15px;right:17px;box-shadow:none}body.full.folded #sync{top:82px}}
+body.full #overmap .leaflet-bottom{bottom:calc(var(--low,90px) + 6px)}body.full #views,body.full #which{margin:0 6px 0 0}body.full #sync{top:15px;right:17px;box-shadow:none}body.full.folded #sync{top:131px}body.full.folded #pick .lab{min-height:46px}}@media (max-width:760px) and (max-height:760px){body.full.popped #mapbar{display:none}body.full.popped.folded #sync{top:82px}}
 /* Phones: shorter table words, buttons a finger can hit, and room for a quick forecast */
 .long,.short{display:inline!important;font:inherit!important;color:inherit!important}.short{display:none!important}#sync::after{content:"";position:absolute;inset:-9px}
 @media (max-width:760px){.long{display:none!important}.short{display:inline!important}
@@ -977,7 +977,7 @@ async function pickPass(typed=''){const title=el('h2',{id:'passtitle',textConten
   const fill=()=>{const words=plain(q.value).split(/[\s,]+/).filter(Boolean),named=p=>words.every(w=>p.key.includes(w));
     const found=words.length?passList.filter(p=>words.every(w=>p.where.includes(w))).sort((a,b)=>named(b)-named(a)):passList.filter(p=>p.popular);
     rows.replaceChildren(...found.map(p=>el('button',{onclick:()=>onePass(p,q.value)},p.name,el('span',{textContent:countOf(p.areas.length)}))));
-    more.textContent=!words.length?`${passList.length-found.length} smaller passes, such as the Freedom Pass, come up when you search.`:found.length?'':'No pass found.';more.hidden=!more.textContent};
+    more.textContent=found.length?'':'No pass found.';more.hidden=!more.textContent};
   q.oninput=fill;q.onkeydown=e=>{if(e.key==='Enter'&&q.value.trim())rows.querySelector('button')?.click()};fill();
   passDialog(title,q,rows,more,el('div',{className:'set'},passClose()));if(typed||innerWidth>760)q.focus();else rows.querySelector('button')?.focus()}
 function onePass(p,typed){const fresh_=p.areas.filter(id=>!mine.includes(id)),n=p.areas.length,groups={};for(const id of p.areas)(groups[byId.get(id).region]??=[]).push(byId.get(id).name);
