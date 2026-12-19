@@ -553,16 +553,19 @@ function sunUp(lat,lon,t){const n=(t-Date.UTC(2000,0,1,12))/DAY,r=Math.PI/180,g=
   return Math.sin(lat*r)*Math.sin(dec)+Math.cos(lat*r)*Math.cos(dec)*Math.cos(turn)>-.0145}
 function skyWords(p,sun){const i=[6,31,56,87].findIndex(x=>p<=x);return (sun?['Sunny','Mostly sunny','Partly sunny','Mostly cloudy']:['Clear','Mostly clear','Partly cloudy','Mostly cloudy'])[i]??'Cloudy'}
 const calm=s=>/[a-z]/.test(s.replace(/^\S*\d\S* /,''))?s:s.toLowerCase().replace(/(^|[\s(-])\p{L}/gu,x=>x.toUpperCase());   // names that shout
+// A station's name without the codes around it: network numbers (DW9019), radio call signs (N7FEQ), road sensor and equipment tags. Highways (SR-224) stay
+const CODES=/^(?:[A-Z]{2,4}-?\d{4,}|\d{3}[NSEW]\d{5}\w*|(?:[AKNW][A-Z]?|V[AEOY])\d[A-Z]{1,3}(?:-\d+)?(?![\w-])|(?:N[EW]?|[EW])R-\d+P?(?!\w)|SCE(?= ))(?:\s+at\s+|[\s-]+|$|(?=[A-Z]))/,TAGS=/\s+(?:(?:CDA )?R?CS|RWIS|AWOS|ASOS|PM2\.5|- Pilot|\((?:AUT|AUTO|WINDS)\))$/;
+const placeName=s=>{const t=s.trim().replace(CODES,'').replace(TAGS,'').trim();return t?calm(t):'a nearby station'};
 // Stations near the place with a recent reading: [{name, ft, miles, time, temp (F), wind, gust (mph), sky}], nearest first
 async function stations(a){
   const rad=Math.PI/180,miles=([lon,lat])=>3959*Math.hypot((lon-a.lon)*rad*Math.cos(a.lat*rad),(lat-a.lat)*rad),get=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error(r.status);return r.json()};
   const fits=x=>x.miles<=25&&x.ft>=a.base*3.28084-1500&&x.ft<=a.top*3.28084+1000,f=c=>c==null?null:c*1.8+32,mph=k=>k==null?null:k/1.609344;
   const canada=async()=>{const t=Date.now(),box=[a.lon-.5,a.lat-.35,a.lon+.5,a.lat+.35].map(v=>v.toFixed(2)),iso=t=>new Date(t).toISOString().slice(0,19)+'Z';
     const list=(await get(`https://api.weather.gc.ca/collections/swob-realtime/items?f=json&bbox=${box}&datetime=${iso(t-75*6e4)}/${iso(t)}&limit=500&sortby=-date_tm-value`)).features,seen=new Map();
-    for(const {properties:p,geometry:g} of list){const n=p['stn_nam-value'];if(n&&!seen.has(n))seen.set(n,{name:calm(n),ft:(g.coordinates[2]??0)*3.28084,miles:miles(g.coordinates),lon:g.coordinates[0],lat:g.coordinates[1],time:+new Date(p['date_tm-value']),temp:f(p.air_temp),wind:mph(p.avg_wnd_spd_10m_pst10mts??p.avg_wnd_spd_10m_pst2mts),gust:mph(p.max_wnd_spd_10m_pst10mts)})}
+    for(const {properties:p,geometry:g} of list){const n=p['stn_nam-value'];if(n&&!seen.has(n))seen.set(n,{name:placeName(n),ft:(g.coordinates[2]??0)*3.28084,miles:miles(g.coordinates),lon:g.coordinates[0],lat:g.coordinates[1],time:+new Date(p['date_tm-value']),temp:f(p.air_temp),wind:mph(p.avg_wnd_spd_10m_pst10mts??p.avg_wnd_spd_10m_pst2mts),gust:mph(p.max_wnd_spd_10m_pst10mts)})}
     return [...seen.values()].filter(fits).sort((x,y)=>x.miles-y.miles)};
   let list;try{list=(await get(`https://api.weather.gov/points/${a.lat.toFixed(2)},${a.lon.toFixed(2)}/stations`)).features}catch(e){if(e.message!=='404')throw e;return canada()}
-  const near=list.map(({geometry:g,properties:p})=>({id:p.stationIdentifier,name:calm(p.name),ft:(p.elevation?.value??0)*3.28084,miles:miles(g.coordinates),lon:g.coordinates[0],lat:g.coordinates[1]})).sort((x,y)=>x.miles-y.miles);
+  const near=list.map(({geometry:g,properties:p})=>({id:p.stationIdentifier,name:placeName(p.name),ft:(p.elevation?.value??0)*3.28084,miles:miles(g.coordinates),lon:g.coordinates[0],lat:g.coordinates[1]})).sort((x,y)=>x.miles-y.miles);
   const airports=near.filter(x=>/^[KP]\w{3}$/.test(x.id)&&x.miles<=40).slice(0,2),pick=[...new Set([...near.filter(fits).slice(0,6),...airports])];
   const value=q=>q?.value==null||/^[XQB]$/.test(q.qualityControl)?null:q.value;
   return (await Promise.all(pick.map(x=>get(`https://api.weather.gov/stations/${x.id}/observations/latest`).then(({properties:p})=>({...x,time:+new Date(p.timestamp),...(fits(x)&&{temp:f(value(p.temperature)),wind:mph(value(p.windSpeed)),gust:mph(value(p.windGust))}),sky:p.textDescription||null})).catch(()=>null)))).filter(Boolean).filter(x=>Date.now()-x.time<2*HOUR).sort((x,y)=>x.miles-y.miles)}
