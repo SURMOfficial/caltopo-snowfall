@@ -51,7 +51,7 @@ td b{font-size:1.2rem;font-weight:600}.sum{position:relative;padding-bottom:14px
 :is(#overmap,#map) .gray{filter:grayscale(1) contrast(.85) brightness(1.1)}@media (max-width:560px){#overmap{height:56vh}}
 #legend{display:flex;margin:10px 0 4px;font-size:.75rem;color:var(--ink2)}#legend div{flex:1;min-width:0}#legend i{display:block;height:12px}#mapsay{margin:4px 0 0}#mapsay:empty{display:none}
 .quick section{min-height:150px;margin-top:8px}.quick .wx{min-height:44px;margin:0 0 8px}.quick .wx p{margin:0}.quick .nowline.nowline{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;color:var(--ink)}.quick .nowline>b{font-size:1.0625rem}.quick .nowline span{margin-left:auto;color:var(--ink)}.quick .wx svg.way{display:inline-block;width:15px;height:15px;margin-right:4px}.quick h4{margin:0;font-size:.8125rem}.quick.quick .read{margin:0 0 2px;color:var(--ink)}.quick svg{display:block;width:100%;cursor:crosshair;touch-action:none}.quick svg text{fill:var(--ink2);font-size:11px}
-.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card)!important;color:var(--ink)!important}.leaflet-popup-content-wrapper{border:1px solid #4cc9ff40;box-shadow:0 8px 30px #000a!important}.leaflet-popup-close-button{color:var(--ink2)!important}.quick{color:var(--ink);font:13px/1.4 Sora,system-ui,sans-serif}.quick h3{margin:0 20px 6px 0}.quick h3 span{color:var(--ink)}.quick h3 small{display:block;font-size:.8125rem;font-weight:400;color:var(--ink2)}.quick.quick p{margin:6px 0 0;color:var(--ink2)}.quick.quick .ask{color:var(--ink)}.quick th,.quick td{padding:4px 5px}.quick td{font-weight:600}.quick thead th{font-size:.75rem}.quick div{display:flex;gap:6px;align-items:center;margin-top:8px}.quick button{flex:1;padding:5px 8px;background:var(--hover)}.quick .act{color:var(--best);border-color:var(--best)}.quick span{color:var(--ink2)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card)!important;color:var(--ink)!important}.leaflet-popup-content-wrapper{border:1px solid #4cc9ff40;box-shadow:0 8px 30px #000a!important}.leaflet-popup-close-button{color:var(--ink2)!important}.quick{color:var(--ink);font:13px/1.4 Sora,system-ui,sans-serif}.quick h3{margin:0 20px 6px 0}.quick h3 span{color:var(--ink)}.quick h3 small{display:block;font-size:.8125rem;font-weight:400;color:var(--ink2)}.quick.quick p{margin:6px 0 0;color:var(--ink2)}.quick.quick .ask{color:var(--ink)}.quick th,.quick td{padding:4px 3px;white-space:nowrap}.quick tbody th{padding-left:0}.quick td{font-weight:600}.quick thead th{font-size:.75rem}.quick div{display:flex;gap:6px;align-items:center;margin-top:8px}.quick button{flex:1;padding:5px 8px;background:var(--hover)}.quick .act{color:var(--best);border-color:var(--best)}.quick span{color:var(--ink2)}
 #onmap{border:1px solid var(--best);border-radius:8px;padding:10px 12px;margin:0 0 10px}#onmap[hidden]{display:none}#onmap #foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#onmap #name{flex:1;min-width:160px}.picking,.picking .spot{cursor:crosshair}
 .spot{cursor:pointer}.spot i{position:absolute;inset:0;box-sizing:border-box;border-radius:50%;border:2px solid #070d18;box-shadow:0 0 0 2px #eaf3ff,0 0 14px #4cc9ff;background:#8a8a8a;color:#fff;font:700 11px/24px system-ui,sans-serif;text-align:center}.spot.new i{box-shadow:0 0 0 2px #ffd23e,0 0 14px #ffd23e}
 .spot b{display:none;position:absolute;left:32px;top:4px;padding:1px 7px;border-radius:6px;background:#191919e0;color:#fff;font:600 12px/18px system-ui,sans-serif;white-space:nowrap}.spot:hover{z-index:9999!important}.spot:hover b,.spot:focus-visible b,.named .spot b{display:block}
@@ -124,7 +124,7 @@ body.full #overmap .leaflet-bottom{bottom:calc(var(--low,90px) + 6px)}body.full 
 button:not(thead button,#sync,.more,.switch button),.button,select,input[type=search],#name,#code,summary{min-height:44px}.button,summary{display:inline-flex;align-items:center}
 summary::before{content:"▸ ";white-space:pre}[open]>summary::before{content:"▾ "}thead button,.more{min-height:36px}.switch button,body.full #top .switch button{min-height:38px}#compare .act button{min-width:44px;font-size:1.125rem}
 body.popped #key{display:none}
-td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .tools{flex-wrap:nowrap;gap:8px}#compare .tools>button{padding:4px 8px;white-space:nowrap}#compare .switch{display:flex}#compare .switch button{padding:5px 9px;font-size:.8125rem}#views,#which{margin-right:8px}#top>.switch button{padding:5px 10px;font-size:.8125rem}}
+td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .tools{flex-wrap:wrap;gap:8px}#cards .switch{display:inline-flex}.now :is(th,td){padding-left:3px;padding-right:3px}.now thead th{font-size:.75rem}#cards .switch button{padding:5px 10px;font-size:.8125rem}#compare .tools>button{padding:4px 8px;white-space:nowrap}#compare .switch{display:flex}#compare .switch button{padding:5px 9px;font-size:.8125rem}#views,#which{margin-right:8px}#top>.switch button{padding:5px 10px;font-size:.8125rem}}
 #compare thead td{border:0}
 </style>
 <main>
@@ -160,7 +160,7 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 <p class="soft">Temperature and wind use the NWS blend for 11 days, moved to each elevation by how the GFS model's air changes with height. After that, temperature follows the average of the 31 GFS runs and wind follows the GFS alone. Ridges and gullies can be much windier or calmer than shown. Measured readings come straight from National Weather Service and Environment Canada stations and are not all checked; to find them, the page sends those services the place's rounded location.</p>
 <p class="soft">Open terrain comes from the resorts' own reports, checked about once an hour. The percentage is by area where the resort gives acres, otherwise by number of runs. Always check the resort's conditions page before you go.</p>
 <p class="soft">Snow depth now comes from automatic mountain gauges near each ski area, not from the resorts. Depth changes a lot over short distances, and these readings are automatic and unchecked.</p>
-<p class="soft">Base, middle and upper amounts are estimates from mapped heights, not measurements or resort reports. Not an official forecast, and not for judging avalanche conditions. Your list, including custom locations, is saved in this browser and in the page address, so you can bookmark or share it. With Sync on, an encrypted copy is also kept on Cloudflare until you delete it, and the address no longer shows your list.</p>
+<p class="soft">Base, mid mountain and upper mountain amounts are estimates from mapped heights, not measurements or resort reports. Not an official forecast, and not for judging avalanche conditions. Your list, including custom locations, is saved in this browser and in the page address, so you can bookmark or share it. With Sync on, an encrypted copy is also kept on Cloudflare until you delete it, and the address no longer shows your list.</p>
 <p class="soft"><a href="../">Map layers for CalTopo</a>. Ski areas and runs: <a href="https://openskimap.org">OpenSkiMap</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Data, modified here: NOAA/NWS NBM, GFS and GEFS; ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); Environment and Climate Change Canada GDPS and weather stations (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Snow depth: USDA NRCS. Roads, trails and names: <a href="https://openfreemap.org">OpenFreeMap</a>, © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>. State and province outlines: US Census Bureau; Statistics Canada, <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>. Town and mountain names: <a href="https://www.geonames.org">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Heights you pick: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> on AWS. Terrain: CHELSA V2.1 and NOAA ETOPO 2022.</p>
 </dialog>
 <div id="notes"><p class="soft">Inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts. The 15-day column is only a rough guide. Not an official forecast, and not for judging avalanche conditions. <button class="more">About this forecast</button></p></div>
@@ -169,7 +169,7 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 <script src="sync.js"></script>
 <script>
 const $=id=>document.getElementById(id),HOUR=3600e3,DAY=24*HOUR;
-const LEVELS=[['upper','Upper'],['middle','Middle'],['base','Base']];
+const LEVELS=[['upper','Upper mountain'],['middle','Mid mountain'],['base','Base']],levelName=k=>LEVELS.find(([x])=>x===k)[1].toLowerCase();
 const LINES={best:'Best estimate',nbm:'NWS blend',ecmwf:'ECMWF',gfs:'GFS',gdps:'GDPS',gefs:'31-run average'};
 const REGIONS=Object.fromEntries('AL Alabama,AR Arkansas,DC District of Columbia,DE Delaware,FL Florida,GA Georgia,LA Louisiana,MS Mississippi,OK Oklahoma,SC South Carolina,AZ Arizona,CA California,CO Colorado,CT Connecticut,ID Idaho,IL Illinois,IN Indiana,IA Iowa,KS Kansas,KY Kentucky,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York,NC North Carolina,ND North Dakota,OH Ohio,OR Oregon,PA Pennsylvania,RI Rhode Island,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming,AB Alberta,BC British Columbia,MB Manitoba,NB New Brunswick,NL Newfoundland and Labrador,NS Nova Scotia,ON Ontario,PE Prince Edward Island,QC Quebec,SK Saskatchewan,AK Alaska,YT Yukon,NT Northwest Territories'.split(',').map(r=>[r.slice(0,2),r.slice(3)]));
 // Homewood, Palisades Tahoe (Olympic Valley, Alpine Meadows), Eldora, Copper, Winter Park, Loveland Basin, Steamboat
@@ -476,7 +476,7 @@ function graph(box,d,start,weather){
     tip.hidden=here.length<2||!!drag;
     if(!tip.hidden){tip.replaceChildren(el('div',{className:'soft',textContent:moment(hover)}),...here.map(k=>{const key=el('span',{className:'key'});key.style.borderColor=`var(--${k})`;return el('div',{},key,el('b',{textContent:since(k,hover).toFixed(1)+'"'}),LINES[k])}));
       const w=tip.offsetWidth,px=X(hover)/W*sum.plot.clientWidth;tip.style.left=Math.max(0,px+14+w>sum.plot.clientWidth?px-14-w:px+14)+'px'}
-    s.setAttribute('aria-label',`Total new snow at ${level} elevation of ${d.name}: about ${inches(since('best',full[1]))} inches by ${date(full[1])}. Arrow keys read values.`)}
+    s.setAttribute('aria-label',`Total new snow at the ${levelName(level)} of ${d.name}: about ${inches(since('best',full[1]))} inches by ${date(full[1])}. Arrow keys read values.`)}
   function drawAir(){if(!air)return;
     const A=air[level],end=A.start+A.hours.at(-1)*HOUR,e=Math.min(view[1],end),ts=[view[0],...A.hours.map(h=>A.start+h*HOUR).filter(t=>t>view[0]&&t<e),e],get=k=>t=>reading(air,level,k,t),temp=get('temp'),wind=get('wind'),gust=get('gust'),deg=v=>Math.round(v)+'°F',mph=v=>Math.round(v)+' mph';
     const all=ts.map(temp),low=Math.min(...all),high=Math.max(...all),Y=frame(warm,low,Math.max(high,low+10),3,'°'),s=warm.s,f=Y(32),id='c'+Math.random().toString(36).slice(2);
@@ -493,13 +493,13 @@ function graph(box,d,start,weather){
     if(hover!=null&&hover<=end){say(warm,deg(temp(hover)),' '+moment(hover));say(blow,`${mph(wind(hover))} from the ${compass(fromAt(air,level,hover))}`,`, gusts ${Math.round(gust(hover))}, ${moment(hover)}`);
       cross(warm,[[Y(temp(hover)),temp(hover)>32?'var(--nbm)':'var(--best)']]);cross(blow,[[V(wind(hover)),'var(--best)'],[V(gust(hover)),'var(--best)']])}
     else{say(warm,`${Math.round(low)}° to ${deg(high)}`,'');say(blow,`Strongest gusts: ${mph(gusts[top])}`,' '+moment(ts[top]))}
-    warm.s.setAttribute('aria-label',`Temperature at ${level} elevation, ${Math.round(low)} to ${Math.round(high)} degrees Fahrenheit. Arrow keys read values.`);
+    warm.s.setAttribute('aria-label',`Temperature, ${levelName(level)}, ${Math.round(low)} to ${Math.round(high)} degrees Fahrenheit. Arrow keys read values.`);
     blow.s.setAttribute('aria-label',`Wind at ${level} elevation in miles per hour, gusts up to ${Math.round(gusts[top])}. Arrow keys read values.`)}
   function draw(){
     W=Math.max(sum.plot.clientWidth,280);drawSnow();drawSum();drawAir();
     if(hover!=null)snow.s.append(svg('line',{x1:X(hover),x2:X(hover),y1:M.t,y2:snow.H-M.b,stroke:'var(--ink2)'}));
     if(drag&&Math.abs(drag.to-drag.from)>4)for(const p of [snow,sum,warm,blow])p.s.append(svg('rect',{x:Math.min(drag.from,drag.to),y:M.t,width:Math.abs(drag.to-drag.from),height:p.H-M.t-M.b,fill:'var(--ink2)',opacity:.2}));
-    snow.s.setAttribute('aria-label',`${snow.head.textContent} at ${level} elevation. ${snow.read.textContent}. Arrow keys read values.`);
+    snow.s.setAttribute('aria-label',`${snow.head.textContent}, ${levelName(level)}. ${snow.read.textContent}. Arrow keys read values.`);
     press(heights,level);press(range,String(view[0]===full[0]?[2,3,7,15].find(n=>Math.abs(Math.min(now+n*DAY,full[1])-view[1])<HOUR):null))}
   function listen(s){
     const px=e=>{const r=s.getBoundingClientRect();return Math.max(M.l,Math.min(W-M.r,(e.clientX-r.left)/r.width*W))};
@@ -561,7 +561,7 @@ function showPicks(){const {base,top}=spots,ok=p=>p&&p.m!=null&&!p.bad,both=ok(b
   for(const b of document.querySelectorAll('[data-pick]')){const p=spots[b.dataset.pick];b.setAttribute('aria-pressed',b.dataset.pick===picking);
     b.lastElementChild.textContent=!p?'not set':p.bad?'no height found':p.m==null?'…':feet(p.m).toLocaleString()+' ft'}
   const order=both&&top.m<=base.m,out=[base,top].some(p=>p&&p.covered===false);
-  $('half').textContent=both&&!order?`Middle: ${feet((base.m+top.m)/2).toLocaleString()} ft, halfway between`:'';
+  $('half').textContent=both&&!order?`Mid mountain: ${feet((base.m+top.m)/2).toLocaleString()} ft, halfway between`:'';
   $('save').disabled=!both||order||out||!(base.covered&&top.covered);
   $('say').textContent=out?'That spot is outside the area the forecast covers. Pick another.':[base,top].some(p=>p?.bad)?'Could not get the height there. Check your connection and click again.':
     order?'The top has to be higher than the base. Move one of them.':both?'Drag a marker to adjust it, then save.':picking==='base'?'Click the map where the base is.':'Now click where the top is.'}
@@ -662,8 +662,8 @@ function quickGraph(box,d,level,where){
   const move=e=>{const r=g.getBoundingClientRect(),x=now+((e.clientX-r.left)/r.width*W-l)/(W-l-right)*(end-now);let n=0;ts.forEach((t,i)=>{if(Math.abs(t-x)<Math.abs(ts[n]-x))n=i});show(n)};
   g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);move(e)};g.onpointermove=move;g.onpointerleave=g.onblur=()=>show(null);
   g.onkeydown=e=>{const by={ArrowLeft:-1,ArrowRight:1}[e.key];if(!by)return;e.preventDefault();e.stopPropagation();show(Math.max(0,Math.min(ts.length-1,(on??0)+by)))};
-  g.setAttribute('aria-label',`Total new snow${where} over 15 days: about ${inches(best.at(-1))} inches by ${day(end)}. Arrow keys read values.`);
-  show(null);box.replaceChildren(el('h4',{textContent:'Total new snow'+where}),read,g)}
+  g.setAttribute('aria-label',`New snow${where} over 15 days: about ${inches(best.at(-1))} inches by ${day(end)}. Arrow keys read values.`);
+  show(null);box.replaceChildren(el('h4',{textContent:'New snow'+where}),read,g)}
 // The weather now and over the next 24 hours, in two lines
 function quickWeather(box,A,lat,lon){const t=Math.max(Date.now(),now),at_=(k,x)=>reading({q:A},'q',k,x),v=k=>Math.round(at_(k,t)),day=[...Array(25).keys()].map(h=>t+h*HOUR),temps=day.map(x=>at_('temp',x)),sky=skyAt(A,t);
   const low=Math.round(Math.min(...temps)),high=Math.round(Math.max(...temps));
@@ -687,7 +687,7 @@ async function quickPlace(id){const body=el('div',{className:'quick'},el('h3',{t
   const buttons=el('div',{},el('button',{textContent:'Full forecast',onclick(){big.closePopup();openPlace(id)}}),mine.includes(id)?removeButton(id):addButton(id));
   try{const d=loaded[id]||brief?.[id]||await forecast(info(id));
     const plot=quickPlot(),sky=el('section',{className:'wx'},el('p',{textContent:'Loading the weather…'})),a=info(id);
-    (loaded[id]?Promise.resolve(loaded[id]):forecast(info(id))).then(all=>quickGraph(plot,all,height,`, ${height} elevation`)).catch(()=>plot.replaceChildren(el('p',{textContent:'Graph not available.'}))).then(()=>settle(p));   // the short list has no 15 days
+    (loaded[id]?Promise.resolve(loaded[id]):forecast(info(id))).then(all=>quickGraph(plot,all,height,`, ${levelName(height)}`)).catch(()=>plot.replaceChildren(el('p',{textContent:'Graph not available.'}))).then(()=>settle(p));   // the short list has no 15 days
     {const at_=a.points?.[height]??a,m={base:a.base,middle:(a.base+a.top)/2,upper:a.top}[height];point.air(at_.lat,at_.lon,{q:m}).then(g=>quickWeather(sky,airLevel(g,'q'),at_.lat,at_.lon)).catch(noWeather(sky)).then(()=>settle(p))}
     body.lastChild.replaceWith(sky,quickTable(d,LEVELS),plot,...(open_?.runs?[el('p',{textContent:(open_.open?'':'Reported closed, ')+open_.percent+`% of ${open_.by==='area'?'terrain':'runs'} open`})]:[]),buttons)}
   catch{body.lastChild.replaceWith(el('p',{textContent:'Forecast not available.'}),buttons)}

@@ -13,7 +13,7 @@ From zoom 10 in (on fewer tiles from zoom 14), labels such as `7d 14"` show the 
 The web page has the legend, the forecast period and the last update time.
 
 ## Snow Stake, the ski area dashboard
-https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour, 7-day and 15-day totals at base, middle and upper elevation, and a zoomable 15-day graph, for any listed ski area. A table compares your areas, each area shows new snow by 8 AM each morning, and `gauges.py` adds snow depth now from nearby USDA NRCS mountain gauges (mostly western US).
+https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour, 7-day and 15-day totals at base, mid and upper mountain, and a zoomable 15-day graph, for any listed ski area. A table compares your areas, each area shows new snow by 8 AM each morning, and `gauges.py` adds snow depth now from nearby USDA NRCS mountain gauges (mostly western US).
 
 **Regions:** `regions.json` (state and province outlines, made once by `regions.py`) lets the page put custom locations in the right group without sending them anywhere.
 
