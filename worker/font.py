@@ -1,6 +1,6 @@
 """Prints the letter shapes in worker.js, drawn from Aileron (public domain, comes with Pillow).
 
-Each letter: its width, then 18 rows of darkness 0-7 per pixel, top to bottom, with the baseline under row 14."""
+Each letter: its width, its first row of 18 (the baseline is under row 14), then darkness 0-7 of each pixel, row by row."""
 from PIL import Image, ImageDraw, ImageFont
 
 def letters(size, weight, chars):
@@ -10,8 +10,10 @@ def letters(size, weight, chars):
         w = round(font.getlength(c) + 2 * weight)
         big = Image.new("L", (w, 18))
         ImageDraw.Draw(big).text((weight, 15), c, fill=255, font=font, anchor="ls", stroke_width=weight)
-        shades = "".join(str(round(p / 255 * 7)) for p in big.tobytes())
-        print(f"  {c!r}: [{w}, \"{shades.rstrip('0')}\"],")
+        rows = ["".join(str(round(p / 255 * 7)) for p in big.crop((0, y, w, y + 1)).tobytes()).rstrip("0") for y in range(18)]
+        top = next((y for y, row in enumerate(rows) if row), 0)
+        key = '"\\""' if c == '"' else f'"{c}"'
+        print(f"  {key}: [{w}, {top}, \"{' '.join(rows[top:]).rstrip()}\"],")
     print("};")
 
 if __name__ == "__main__":

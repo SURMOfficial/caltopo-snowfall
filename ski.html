@@ -76,6 +76,10 @@ body.full #sync{position:fixed;top:12px;right:12px;background:var(--card);box-sh
 .leaflet-control-layers-toggle{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5'/%3E%3C/svg%3E") center/22px no-repeat!important}
 #overmap .leaflet-control-layers{color:#222;font-size:.875rem;color-scheme:light}#overmap .leaflet-control-layers label{padding:3px 0;font-size:.875rem}#overmap .day{border-top:1px solid #ddd;margin-top:5px;padding-top:5px;width:200px}#overmap .day select{background:#fff;color:#222;border:1px solid #bbb;padding:3px 6px}#overmap .day p{margin:3px 0 0;color:#555;font-size:.8125rem}
 @media (min-width:761px){body.full #overmap .leaflet-top{top:42px}}
+/* Two-sided switches: table or map, my places or all */
+.switch{padding:3px;border:1px solid var(--line);border-radius:99px;background:var(--hover)}.switch button,body.full #top .switch button{border:0;border-radius:99px;background:none;box-shadow:none;padding:5px 14px;font-size:.875rem;color:var(--ink);white-space:nowrap}
+.switch button[aria-pressed=true],body.full #top .switch button[aria-pressed=true]{background:var(--ink);color:var(--card);font-weight:600;cursor:default}body.full .switch{background:color-mix(in srgb,var(--card) 45%,transparent);border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+@media (max-width:760px){body.full #top .switch button{font-size:.8125rem;padding:4px 8px}}
 /* Map view: the map fills the window and everything else floats on it */
 body.full{overflow:hidden}body.full #mapview{position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;z-index:0}
 body.full #overmap{position:absolute;inset:0;height:auto;min-height:0;border-radius:0}
@@ -83,17 +87,17 @@ body.full #top,#key{position:fixed;z-index:2;background:var(--card);border:1px s
 body.full #top{left:12px;top:12px;width:400px}#key{z-index:1;left:12px;bottom:12px;width:480px;padding:10px 14px}#key #legend{margin-top:0}#key p{margin:0 0 4px;font-size:.8125rem}
 #key button{border:0;background:none;padding:0;color:var(--best);font-size:.8125rem;text-decoration:underline}
 body.full h1{font-size:1.2rem}body.full #when{margin:0}body.full #find{flex-wrap:wrap;margin:10px 0}body.full #find #q{flex:1 0 100%}body.full #custom{display:none}
-body.full #views,body.full #which{margin:0 10px 0 0}body.full #views button,body.full #which button{padding:4px 8px}body.full #mapbar{margin:10px 0 0;gap:8px 12px}
+body.full #views,body.full #which{margin:0 10px 0 0}body.full #mapbar{margin:10px 0 0;gap:8px 12px}
 body.full #fold{display:block;margin:10px 0 0;padding:0;border:0;background:none;color:var(--best);font-size:.875rem}body.full #onmap{margin:10px 0 0}body.full #viewing{padding:10px;margin:0 0 10px}
 body.full.folded #top>:is(h1,#when,#find,#mapbar){display:none}
 #about{width:min(720px,96vw);height:fit-content;max-height:90dvh;overflow:auto;padding:16px}#about[open]{display:block}#about button{margin-bottom:12px}
 /* See-through panels: the blur and the tint keep the words readable over any map */
 body.full{--dim:brightness(1.35);--tint:50%}@media (prefers-color-scheme:dark){body.full{--dim:brightness(.6);--tint:38%}}body.full #q::placeholder{color:var(--ink);opacity:.75}
 body.full #top,#key{background:color-mix(in srgb,var(--card) var(--tint),transparent);-webkit-backdrop-filter:blur(4px) var(--dim);backdrop-filter:blur(4px) var(--dim)}
-body.full :is(#top,#key) :is(.soft,#legend,#legend div){color:var(--ink)}body.full #top :is(#q,#onmap,button:not(#fold,#save),select){background:color-mix(in srgb,var(--card) 45%,transparent)}body.full :is(#fold,#more){color:var(--ink)!important;text-decoration:underline}
+body.full :is(#top,#key) :is(.soft,#legend,#legend div){color:var(--ink)}body.full #top :is(#q,#onmap,button:not(#fold,#save,.switch button),select){background:color-mix(in srgb,var(--card) 45%,transparent)}body.full :is(#fold,#more){color:var(--ink)!important;text-decoration:underline}
 body.full #top option{background:var(--card)}
 @media (max-width:760px){#overmap .leaflet-control-scale{display:none}body.full #top{left:8px;right:8px;top:8px;width:auto;padding:9px 10px}#key{left:8px;right:8px;bottom:8px;width:auto;padding:8px 10px}
-body.full #overmap .leaflet-bottom{bottom:calc(var(--low,90px) + 6px)}body.full #views,body.full #which{margin:0 6px 0 0}body.full #views button,body.full #which button{font-size:.8125rem;padding:4px 7px}body.full #when{display:none}body.full #sync{top:15px;right:17px;box-shadow:none}}
+body.full #overmap .leaflet-bottom{bottom:calc(var(--low,90px) + 6px)}body.full #views,body.full #which{margin:0 6px 0 0}body.full #when{display:none}body.full #sync{top:15px;right:17px;box-shadow:none}body.full.folded #sync{top:55px}}
 </style>
 <main>
 <button id="sync">Sync</button>
@@ -101,8 +105,8 @@ body.full #overmap .leaflet-bottom{bottom:calc(var(--low,90px) + 6px)}body.full 
 <p class="soft" id="when">Loading…</p><p class="warn" id="old" hidden>This forecast is out of date. The automatic update may have stopped.</p>
 <div id="find"><input id="q" type="search" autocomplete="off" placeholder="Add a ski area: type a name, state or province" aria-label="Add a ski area"><button id="custom">Add custom location</button><ul id="hits"></ul></div>
 <article id="viewing" hidden><span>You are looking at a list from a link. Changes here do not affect your synced list.</span><button id="own">Show my list</button></article>
-<div id="views" class="set" role="group" aria-label="View" hidden><button data-view="table">Table</button><button data-view="map">Map</button></div>
-<div id="which" class="set" role="group" aria-label="Places shown" hidden><button data-all="">My places</button><button data-all="1">All ski areas</button></div>
+<div id="views" class="switch" role="group" aria-label="View" hidden><button data-view="table">Table</button><button data-view="map">Map</button></div>
+<div id="which" class="switch" role="group" aria-label="Places shown" hidden><button data-all="">My places</button><button data-all="1">All ski areas</button></div>
 <button id="fold" aria-expanded="true">Hide controls</button>
 <div class="row" id="mapbar" hidden><label>Timespan <select id="span"></select></label><label>Model <select id="model"></select></label><span class="set" id="heights" role="group" aria-label="Elevation of the amounts on the icons"></span>
 <label>Forecast Overlay <input id="fade" type="range" min="0" max="100" step="5" value="100"></label></div>
