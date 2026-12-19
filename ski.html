@@ -173,7 +173,10 @@ const LEVELS=[['upper','Upper mountain'],['middle','Mid mountain'],['base','Base
 const LINES={best:'Best estimate',nbm:'NWS blend',ecmwf:'ECMWF',gfs:'GFS',gdps:'GDPS',gefs:'31-run average'};
 const REGIONS=Object.fromEntries('AL Alabama,AR Arkansas,DC District of Columbia,DE Delaware,FL Florida,GA Georgia,LA Louisiana,MS Mississippi,OK Oklahoma,SC South Carolina,AZ Arizona,CA California,CO Colorado,CT Connecticut,ID Idaho,IL Illinois,IN Indiana,IA Iowa,KS Kansas,KY Kentucky,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York,NC North Carolina,ND North Dakota,OH Ohio,OR Oregon,PA Pennsylvania,RI Rhode Island,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming,AB Alberta,BC British Columbia,MB Manitoba,NB New Brunswick,NL Newfoundland and Labrador,NS Nova Scotia,ON Ontario,PE Prince Edward Island,QC Quebec,SK Saskatchewan,AK Alaska,YT Yukon,NT Northwest Territories'.split(',').map(r=>[r.slice(0,2),r.slice(3)]));
 // Homewood, Palisades Tahoe (Olympic Valley, Alpine Meadows), Eldora, Copper, Winter Park, Loveland Basin, Steamboat
-const STARTERS=['f3545b1a07','fa7bea0bfe','01fc91766c','a2909bf21b','0bab310285','eac3283b22','1dd2321e1d','5267096488'];
+// The list of someone who has not made their own: about the 20 most visited ski areas, from published skier visits (many are old or rounded).
+// Whistler Blackcomb, Vail, Breckenridge, Keystone, Park City, Mammoth, Winter Park, Steamboat, Copper, Snowmass,
+// Beaver Creek, Heavenly, Palisades Tahoe, Northstar, Deer Valley, Big Sky, Jackson Hole, Killington, Tremblant, Okemo
+const STARTERS='19291bcc85 88a22ba234 27206747b0 7d855b81e1 3dad9d62b1 ba4944ecd2 eac3283b22 5267096488 0bab310285 03b56bd47b 1185f0916c 3f61859b47 fa7bea0bfe 717fe0e81e b7a200210f d4086b2e9d 2b81205530 ac774efde2 b7cad93e85 d4448911ef'.split(' ');
 const el=(tag,props={},...kids)=>{const e=document.createElement(tag);Object.assign(e,props);e.append(...kids);return e};
 const svg=(tag,attrs={},text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e};
 const inches=v=>v<.1?'0':v<1?'<1':String(Math.round(v)),feet=m=>Math.round(m*3.28084/10)*10+0;
@@ -285,7 +288,7 @@ function compare(){
   if(groups.has(CUSTOM))names.push(...names.splice(names.indexOf(CUSTOM),1));
   const bodies=names.map(g=>el('tbody',{},...(g?[el('tr',{className:'region'},el('th',{scope:'rowgroup',colSpan:SPANS.length+1+all,textContent:g}))]:[]),...groups.get(g)));
   const byRegion=el('button',{textContent:'Group by region',onclick(){grouped=!grouped;try{localStorage.setItem('ski-group',grouped?'region':'')}catch{}compare()}});byRegion.setAttribute('aria-pressed',grouped);
-  $('compare').replaceChildren(el('div',{className:'row'},el('h2',{textContent:'Forecast totals'}),el('div',{className:'row tools'},byRegion,heights)),el('table',{},el('thead',{},head),...bodies),...(all&&!brief?[el('p',{className:'soft',textContent:briefFailed?'Could not load all ski areas. Try refreshing the page.':'Loading all ski areas…'})]:[]),el('p',{className:'soft',textContent:(all&&brief?`All ${byId.size} ski areas and your custom locations. `:'')+'Choose a place for its graphs of snow, temperature and wind, plus conditions there now.'}))}
+  $('compare').replaceChildren(el('div',{className:'row'},el('h2',{textContent:'Forecast totals'}),el('div',{className:'row tools'},byRegion,...(all?[]:[el('button',{textContent:'Clear list',onclick:clearList})]),heights)),el('table',{},el('thead',{},head),...bodies),...(all&&!brief?[el('p',{className:'soft',textContent:briefFailed?'Could not load all ski areas. Try refreshing the page.':'Loading all ski areas…'})]:[]),el('p',{className:'soft',textContent:(all&&brief?`All ${byId.size} ski areas and your custom locations. `:'')+'Choose a place for its graphs of snow, temperature and wind, plus conditions there now.'}))}
 
 const bare=()=>history.replaceState(history.state,'',location.pathname+location.search);
 let viewing=false;   // with sync on, a list that came from a link stays apart from the synced one
@@ -678,11 +681,14 @@ const popup=(at,body)=>{if(innerWidth<=760){fold(true);document.body.classList.a
 const settle=p=>{p.update();setTimeout(()=>p.isOpen()&&p.update(),450)};   // an update during a move does not move the map
 const addButton=id=>{const done=()=>el('span',{textContent:'✓ Added'});if(mine.includes(id))return done();
   const b=el('button',{className:'act',textContent:'+ Add',onclick(e){e.stopPropagation();quickAdd(id);b.replaceWith(done())}});b.setAttribute('aria-label',`Add ${label(info(id))} to my list`);return b};
-// Taking a place off the list from the map asks first
-const removeButton=id=>el('button',{textContent:'Remove',onclick(e){e.stopPropagation();const name=label(info(id));
-  $('removetitle').textContent=`Remove ${name}?`;$('removenote').textContent=info(id).points?'This custom location will leave your list. To get it back, you would have to pick its spots again.':'It will leave your list. You can add it back any time.';
-  $('removeyes').onclick=()=>{$('remover').close();big.closePopup();mine=mine.filter(x=>x!==id);document.getElementById('a-'+id)?.remove();keep();compare()};$('removeno').onclick=()=>$('remover').close();
-  $('remover').showModal();$('removeno').focus()}});
+// Asks before taking places off the list
+function askRemove(title,note,yes,then){$('removetitle').textContent=title;$('removenote').textContent=note;$('removeyes').textContent=yes;
+  $('removeyes').onclick=()=>{$('remover').close();then()};$('removeno').onclick=()=>$('remover').close();$('remover').showModal();$('removeno').focus()}
+const removeButton=id=>el('button',{textContent:'Remove',onclick(e){e.stopPropagation();
+  askRemove(`Remove ${label(info(id))}?`,info(id).points?'This custom location will leave your list. To get it back, you would have to pick its spots again.':'It will leave your list. You can add it back any time.','Remove',
+    ()=>{big.closePopup();mine=mine.filter(x=>x!==id);document.getElementById('a-'+id)?.remove();keep();compare()})}});
+function clearList(){const n=mine.length,own=mine.filter(id=>info(id)?.points).length;
+  askRemove('Clear your whole list?',`${n===1?'The 1 place':`All ${n} places`} will leave your list${syncer.code()&&!viewing?' on every device you sync':''}. `+(own?`That includes ${own===1?'1 custom location':own+' custom locations'}, whose spots you would have to pick again.`:'You can add ski areas back any time.'),'Clear list',()=>{setList([]);keep()})}
 async function quickPlace(id){const body=el('div',{className:'quick'},el('h3',{textContent:label(info(id))}),el('p',{textContent:'Loading…'})),open_=open[id],p=popup(pins[id].getLatLng(),body);
   const buttons=el('div',{},el('button',{textContent:'Full forecast',onclick(){big.closePopup();openPlace(id)}}),mine.includes(id)?removeButton(id):addButton(id));
   try{const d=loaded[id]||brief?.[id]||await forecast(info(id));

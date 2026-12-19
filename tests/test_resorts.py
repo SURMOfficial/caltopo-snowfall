@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timedelta, timezone
 import json
 import numpy as np
@@ -73,6 +74,7 @@ def test_forecast_gives_more_snow_higher_up_when_the_base_is_rainy(late, tmp_pat
     assert not (tmp_path / "lines-best.json").exists()
 
 def test_the_areas_the_page_opens_with_are_listed():
-    import re
-    starters = re.search(r"const STARTERS=\[(.*?)\]", open("ski.html", encoding="utf8").read())[1].replace("'", "").split(",")
-    assert len(starters) == 8 and set(starters) <= {a["id"] for a in resorts.load_list()}
+    page = open("ski.html", encoding="utf8").read()
+    ids = re.search(r"const STARTERS='([^']+)'", page).group(1).split()
+    assert len(set(ids)) == len(ids) == 20
+    assert set(ids) <= {a["id"] for a in resorts.load_list()}
