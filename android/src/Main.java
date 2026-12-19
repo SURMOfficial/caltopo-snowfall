@@ -7,7 +7,10 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
@@ -30,6 +33,7 @@ public class Main extends Activity {
     String saving;                  // the text of a file the page asked to save
     ValueCallback<Uri[]> choosing;  // the page waiting for a file
     boolean failed;
+    volatile int top;               // room the camera needs at the top, in the page's pixels
 
     static boolean ours(Uri to) {
         return "https".equals(to.getScheme()) && "surmofficial.github.io".equals(to.getHost())
@@ -52,18 +56,52 @@ public class Main extends Activity {
         page.setWebChromeClient(new Chrome());
         FrameLayout frame = new FrameLayout(this);
         frame.addView(page);
-        // Keep clear of the status bar, the navigation bar, camera cutouts and the keyboard
+        // The page fills the screen. It keeps its own buttons clear of the camera at the top, see room();
+        // the other sides, the keyboard and any bar that is showing (as in split screen) are kept clear here
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams w = getWindow().getAttributes();
+            w.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30 ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(w);
+        }
         frame.setOnApplyWindowInsetsListener((v, in) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(i.left, i.top, i.right, i.bottom);
+                v.setPadding(i.left, 0, i.right, i.bottom);
+                room(i.top);
                 return WindowInsets.CONSUMED;
             }
-            v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+            int camera = Build.VERSION.SDK_INT >= 28 && in.getDisplayCutout() != null ? in.getDisplayCutout().getSafeInsetTop() : 0;
+            v.setPadding(in.getSystemWindowInsetLeft(), 0, in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+            room(Math.max(camera, in.getSystemWindowInsetTop()));
             return in.consumeSystemWindowInsets();
         });
         setContentView(frame);
+        hideBars();
         if (state == null || page.restoreState(state) == null) page.loadUrl(HOME);
+    }
+
+    /** Hides the status and navigation bars. A swipe from the edge shows them for a moment. */
+    void hideBars() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            WindowInsetsController bars = getWindow().getInsetsController();
+            if (bars == null) return;
+            bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            bars.hide(WindowInsets.Type.systemBars());
+        } else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    }
+
+    /** They can come back with the keyboard or another window */
+    @Override public void onWindowFocusChanged(boolean here) { super.onWindowFocusChanged(here); if (here) hideBars(); }
+
+    void room(int pixels) {
+        int now = (int) Math.ceil(pixels / getResources().getDisplayMetrics().density);
+        if (now == top) return;
+        top = now;
+        page.evaluateJavascript("globalThis.cameraRoom?.(" + now + ")", null);
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -126,6 +164,8 @@ public class Main extends Activity {
 
     /** What the page can ask of the app. Only the page itself is ever shown here, see ours(). */
     class Bridge {
+        @JavascriptInterface public int top() { return top; }
+
         @JavascriptInterface public void save(String name, String type, String text) {
             runOnUiThread(() -> {
                 saving = text;
