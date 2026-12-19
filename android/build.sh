@@ -2,8 +2,8 @@
 # Builds the Android app with the Android SDK's own tools: build.sh <out.apk> <version code> <keystore> <alias> [debug]
 # The keystore's password is in KEY_PASSWORD. "debug" lets the tests look inside the page.
 set -euo pipefail
-cd "$(dirname "$0")"
 out=$(realpath -m "$1") code=$2 store=$(realpath "$3") alias=$4
+cd "$(dirname "$0")"
 tools=$(ls -d "$ANDROID_HOME"/build-tools/3[5-9]* | grep -v -- -rc | sort -V | tail -1)
 jar=$(ls "$ANDROID_HOME"/platforms/android-3[5-9]*/android.jar | sort -V | head -1)
 work=$(mktemp -d); mkdir "$work/gen" "$work/classes"
