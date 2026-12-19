@@ -389,7 +389,7 @@ async function mountain(box,area){const all=await statuses,s=all?.[area.id],name
       for(const g of s.groups)list.append(el('h4',{textContent:`${g.name}: ${g.runs.filter(r=>r[1]!=='closed').length} of ${g.runs.length} open`}),
         el('ul',{className:'runs'},...[...g.runs].sort((a,b)=>order[a[1]]-order[b[1]]||a[0].localeCompare(b[0])).map(([n,v])=>el('li',{},n,el('b',{className:STATE[v][1],textContent:STATE[v][0]})))))};
     box.append(list)}
-  else box.append(el('p',{className:'soft',textContent:all?'This ski area does not share its run status in a form this page can read.':'Run status could not be loaded.'}));
+  else box.append(el('p',{className:'soft',textContent:all?'Terrain status not available':'Run status could not be loaded.'}));
   const links=[[page!==site&&page,'Resort conditions'],[site,'Resort website']].filter(([u])=>u).map(([href,textContent])=>{
     const a=el('a',{className:'button',href,target:'_blank',rel:'noopener',textContent});a.setAttribute('aria-label',`${textContent}, ${name}, opens in a new tab`);return a});
   if(links.length)box.append(el('div',{className:'set links'},...links))}
