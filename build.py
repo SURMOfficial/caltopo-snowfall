@@ -144,10 +144,16 @@ def main():
         sums = [past.totals(p[0]) for p in parts]
         for d in past.DAYS:
             publish(f"past-{d}day", (sums[0][d], crs, transform), alaska=(sums[1][d], *parts[1][1:3]) if north else None)
+        try:
+            skies = past.weather(run)
+        except Exception as e:   # then every elevation gets the amount of the cell
+            skies = None
+            missing("Past snowfall by elevation", e)
         for code, (steps, crs, transform, seen) in zip(("co", "ak"), parts):
             here = [p for p in places if (p["region"] in NORTHWEST) == (code == "ak")]
             if here:
-                fell |= past.at(here, steps, seen, reach, resorts.cells(here, crs, transform, seen.shape))
+                lifts = skies and past.lift(here, skies, (north if code == "ak" else south).land, crs, transform)
+                fell |= past.at(here, steps, seen, reach, resorts.cells(here, crs, transform, seen.shape), lifts)
         fallen = {"end": run.isoformat(), "measured": reach and reach.isoformat(), "days": list(past.DAYS)}
         print(f"Using snowfall measured to {reach:%Y-%m-%d %H}Z" if reach else "No measured snowfall")
     except Exception as e:

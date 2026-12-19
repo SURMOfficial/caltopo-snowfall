@@ -153,6 +153,11 @@ globalThis.createPoint = load => {
     }));
     return { start: ix.start, hours, levels, sky: near.slice(0, T.sky.shape[0]).map((_, i) => here("sky", i)) };
   }
+  // How much more it snows or rains at a height than at the height of the map's cell there
+  async function lift(lat, lon, metres) {
+    const ix = await ready(), [r, c] = cell(ix, lat, lon), T = await file(tileOf(ix, r, c), ix.start), o = (r % ix.tile) * ix.tile + c % ix.tile, here = k => T[k].data[o] * T[k].scale;
+    return clip(Math.exp(here("growth") * (metres - here("height"))), .5, 2);
+  }
   const square = async (lat, lon) => cell(await ready(), lat, lon).join();   // for the tests
-  return { ready, covered, forecast, air, square };
+  return { ready, covered, forecast, air, lift, square };
 };

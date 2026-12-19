@@ -46,7 +46,7 @@ GitHub Actions builds the map images for zooms 3-9 and the forecast numbers (`va
 
 The snow depth layer is NOAA's daily SNODAS analysis (`snodas.py`). Its glacier cells, where the analysis piles up snow for years, are filled from their surroundings.
 
-Past snowfall (`past.py`) is kept in 6-hour steps for the 72 hours before the forecast starts. In the lower 48 it is NOAA's National Snowfall Analysis (NOHRSC): the daily totals, with the 6-hour maps saying when the snow fell. Elsewhere, and for hours not analyzed yet, it is the first 6 hours of each NWS blend run. The ski page adds the forecast up to the present moment, so its totals end now, while the map's stop when the forecast starts.
+Past snowfall (`past.py`) is kept in 6-hour steps for the 72 hours before the forecast starts. In the lower 48 it is NOAA's National Snowfall Analysis (NOHRSC): the daily totals, with the 6-hour maps saying when the snow fell. Elsewhere, and for hours not analyzed yet, it is the first 6 hours of each NWS blend run. For each ski area `past.lift` moves the amount of the cell to base, mid and upper mountain, with the same method as the forecast and the GFS fields of those hours. The ski page adds the forecast up to the present moment, so its totals end now, while the map's stop when the forecast starts.
 
 The model mix and the outlook adjust for terrain with `terrain.npz` and `terrain-ak.npz`. The `backtest` and `backtest-gefs` branches hold the code that made it and tested the methods against measured snow.
 

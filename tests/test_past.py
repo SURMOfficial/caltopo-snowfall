@@ -67,3 +67,33 @@ def test_amounts_at_places():
     seen = np.array([[True, False], [True, True]])
     got = past.at([{"id": "a"}, {"id": "b"}], steps, seen, MEASURED, (np.array([0, 0]), np.array([0, 1])))
     assert got["a"] == {"in": [0.1] * 12, "to": MEASURED.isoformat()} and got["b"]["to"] is None
+
+
+def test_more_snow_higher_up_and_rain_at_the_base():
+    # One mild and one cold step, on flat ground at 1000 m that gets wetter with height
+    land = np.full((60, 60), 100.0), np.full((60, 60), 1000.0)
+    grid = from_origin(-112, 41, 0.25, 0.25)
+    field = lambda v: np.full((20, 20), float(v), "float32")
+    steps = [{"snow": field(5), "precip": field(10), "temp": field(274.15)}, {"snow": field(10), "precip": field(10), "temp": field(260)}]
+    places = [{"id": "a", "lat": 40.5, "lon": -111.5, "base": 400, "top": 1600}]
+    got = past.lift(places, (steps, grid), land, "EPSG:4326", from_origin(-112, 41, 0.025, 0.025))
+    mild, cold = ([got[k][s, 0] for k in ("base", "middle", "upper")] for s in (0, 1))
+    assert mild[0] < 0.3 and mild[1] == pytest.approx(1) and mild[2] > 1.7
+    assert cold == pytest.approx([1, 1, 1], abs=0.01)
+    amounts = [np.array([[4.0]]), np.array([[2.0]])]
+    out = past.at(places, amounts, np.array([[True]]), MEASURED, (np.array([0]), np.array([0])), got)["a"]["in"]
+    assert out["middle"] == [4, 2] and out["base"][0] < 1.2 and out["upper"][1] == 2
+
+
+def test_the_weather_of_past_steps_comes_from_the_run_before_each():
+    asked = []
+
+    def gfs(run, hour):
+        asked.append((run, hour))
+        if run == RUN - timedelta(hours=6):
+            raise LookupError("late")
+        return {"temp": np.array([270.0 + hour]), "snow": np.array([1.0]), "precip": np.array([2.0])}, "grid"
+    steps, grid = past.weather(RUN, gfs)
+    assert len(steps) == 12 and grid == "grid"
+    assert steps[0]["temp"][0] == 273 and (ENDS[0] - timedelta(hours=6), 0) in asked
+    assert steps[-1]["temp"][0] == 279 and (RUN - timedelta(hours=12), 12) in asked   # its own run is missing

@@ -58,11 +58,12 @@ def test_past_snow_runs_up_to_now():
     cases = [[place, start, h] for h in (24, 48, 72)]                     # at the start of the forecast: only what fell before it
     cases += [[place, start + 6 * hour, 24], [place, start + 3 * hour, 6], [place, start + 3 * hour, 12]]
     cases += [[place, start + 30 * hour, 24]]                             # an old forecast: all of it from the forecast
+    cases += [[place | {"past": {"in": {"base": [0] * 12, "middle": [2] * 12}}}, start, 24]]   # one list for each elevation
     cases += [[{k: v for k, v in place.items() if k != "past"}, start, 24]]
     done = subprocess.run(["node", "tests/run_fell.mjs", "ski.html"], input=json.dumps(cases), capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
     # the sixth: half of the 6 inches in the step 12 to 6 hours before the start, then half of the first 12 forecast
-    assert json.loads(done.stdout) == [6, 10, 14, 18, 6, 3 + 6, 0, None]
+    assert json.loads(done.stdout) == [6, 10, 14, 18, 6, 3 + 6, 0, 8, None]
 
 
 def start_iso(ms):
