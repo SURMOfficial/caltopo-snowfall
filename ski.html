@@ -196,7 +196,7 @@ const at=(a,start,t,curves)=>{const i=Math.max(0,Math.min(a.length-1,(t-start)/(
 const curvesOf=(L,k)=>L.timing?.[k==='low'||k==='high'?'best':k];
 // Times with data between two moments: hourly for 48 hours after the run, then every 3 hours, and every 6 after a week
 function ticks(start,from,to){const out=[];let h=Math.floor((from-start)/HOUR);for(;;){const by=h<48?1:h<168?3:6;h=(Math.floor(h/by)+1)*by;const t=start+h*HOUR;if(t>=to)return out;if(t>from)out.push(t)}}
-const saved=()=>{try{return JSON.parse(localStorage.getItem('ski-areas'))}catch{return null}};
+const saved=()=>{try{const list=JSON.parse(localStorage.getItem('ski-areas'));return Array.isArray(list)?list:null}catch{return null}};
 const SPANS=[[24,'24 hours'],[48,'48 hours'],[72,'72 hours'],[168,'7 days'],[360,'15 days']];   // the last one is a rough guide, and shown fainter
 const brief_=name=>[el('span',{className:'long',textContent:name}),el('span',{className:'short',textContent:name.replace(/ (\w).*/,'$1')})];   // 24h on phones
 // A custom location's id holds all of it, so it can live in the address: ~name~lat_lon_metres~lat_lon_metres (base, then top)
@@ -300,7 +300,8 @@ function compare(){
 
 const bare=()=>history.replaceState(history.state,'',location.pathname+location.search);
 let viewing=false;   // with sync on, a list that came from a link stays apart from the synced one
-function keep(){if(!viewing){try{localStorage.setItem('ski-areas',JSON.stringify(mine))}catch{}
+// Places this page does not know, such as ones a newer version added, stay saved so that sync does not remove them elsewhere
+function keep(){if(!viewing){try{localStorage.setItem('ski-areas',JSON.stringify([...mine,...(saved()??[]).filter(id=>!info(id))]))}catch{}
     if(syncer.code()){bare();syncer.sync();return}}
   history.replaceState(history.state,'','#'+mine.join(','))}
 function setList(list){mine=[...new Set(list)].filter(id=>info(id));
@@ -315,7 +316,7 @@ let synced=null;
 function syncLight(failed){const on=!!syncer.code(),text=!on?'Sync is off':failed?'Sync is on, but your last change is not saved yet':'Sync is on';
   $('sync').className=!on?'':failed?'failed':'on';$('sync').title=text;$('sync').setAttribute('aria-label',text)}
 const store={getItem:k=>{try{return localStorage.getItem(k)}catch{return null}},setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>{try{localStorage.removeItem(k)}catch{}}};
-const syncer=createSync({url:'https://caltopo-snowfall-sync.surmofficial.workers.dev/',storage:store,read:()=>saved()??[],
+const syncer=createSync({url:'https://caltopo-snowfall-sync.surmofficial.workers.dev/',storage:store,read:saved,
   apply(list){store.setItem('ski-areas',JSON.stringify(list));if(!viewing)setList(list)},
   report(state,error){if(state==='done')synced=new Date();
     syncLight(state==='failed');
@@ -327,12 +328,14 @@ const codeLink=()=>location.origin+location.pathname+'#sync='+syncer.code();
 async function copy(text,what){try{await navigator.clipboard.writeText(text);say(what+' copied.')}catch{say('Could not copy. Select the code and copy it yourself.')}}
 async function during(work){const all=[...$('syncbody').querySelectorAll('button')];all.forEach(b=>b.disabled=true);
   try{await work()}catch{say('Could not reach the sync service. Try again in a moment.')}all.forEach(b=>b.disabled=false)}
+// Before sync starts: with a list from a link open, this device's own places are kept too
+function gather(){if(!viewing&&!syncer.code()){mine=[...new Set([...mine,...(saved()??[]).filter(id=>info(id))])];keep()}}
 function syncPanel(offered){const body=$('syncbody'),code=syncer.code(),button=(textContent,onclick)=>el('button',{textContent,onclick});
   syncLight();
   const input=el('input',{id:'code',value:offered||code||'',readOnly:!!code&&!offered,autocomplete:'off',spellcheck:false,placeholder:'Code from your other device'});
   input.setAttribute('aria-label','Sync code');if(input.readOnly)input.onfocus=()=>input.select();
   const join=button('Use this code',()=>during(async()=>{if(!syncer.tidy(input.value)){say('That is not a complete code. It has 26 letters and numbers.');return}
-    say('Looking for that list…');if(location.hash.length>1&&!code&&!viewing)keep();
+    say('Looking for that list…');if(location.hash.length>1)gather();
     if(await syncer.join(input.value)){viewing=false;bare();show();syncPanel()}else say('No list has that code. Check it against your other device.')}));
   input.onkeydown=e=>{if(e.key==='Enter'&&!input.readOnly)join.click()};
   if(offered)body.replaceChildren(el('p',{textContent:(code?'This device already syncs with another code and would switch to this one. ':'')+'Use this code only if it is yours or from someone you trust. Your places will be added to its list, and everyone with the code can see and change them.'}),input,
@@ -344,8 +347,8 @@ function syncPanel(offered){const body=$('syncbody'),code=syncer.code(),button=(
       el('p',{className:'soft',textContent:'Keep it private: anyone with it can see and change your list. It cannot be recovered, so save it somewhere safe.'}),
       el('div',{className:'set'},button('Stop syncing this device',()=>{syncer.stop();viewing=false;mine=saved()??mine;keep();show();syncPanel();say('Sync is off on this device. Your list is still here.')}),erase))}
   else body.replaceChildren(el('p',{textContent:'Keep the same list on all your devices, with no account. Your list is encrypted with your code before it is saved, so only someone with the code can read it.'}),
-      el('div',{className:'set'},button('Create a sync code',()=>during(async()=>{keep();await syncer.create();viewing=false;bare();syncPanel()}))),
-      el('p',{textContent:'Already have a code?'}),input,el('div',{className:'set'},join))}
+      el('div',{className:'set'},button('Create a sync code',()=>during(async()=>{gather();await syncer.create();viewing=false;bare();syncPanel()}))),
+      el('p',{textContent:'Already have a code? The places on this device are added to that list, and nothing is removed from it.'}),input,el('div',{className:'set'},join))}
 $('sync').onclick=()=>{syncPanel();say(syncer.code()&&synced?'Synced '+synced.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.':'');$('syncer').showModal()};
 $('syncclose').onclick=()=>$('syncer').close();
 $('own').onclick=()=>{viewing=false;bare();show()};

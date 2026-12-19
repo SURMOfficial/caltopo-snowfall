@@ -30,6 +30,11 @@ for (const d of [a, b, c]) assert.deepEqual([...d.list].sort(), ["mine", "new", 
 // offline changes are kept and sent later
 down = true; a.list = a.list.filter(x => x !== "y"); await a.sync.sync(); assert.equal(a.seen.at(-1), "failed"); down = false;
 await b.sync.sync(); await a.sync.sync(); await b.sync.sync(); assert.deepEqual([...b.list].sort(), ["mine", "new"]);
+// a device that lost its list but kept the code and the base gets the list back, and removes nothing
+a.list = null; await a.sync.sync(); await b.sync.sync();
+for (const d of [a, b]) assert.deepEqual([...d.list].sort(), ["mine", "new"]);
+// new devices with nothing saved, an empty list, or the same code again remove nothing either
+for (const d of [device(null), device([]), b]) { await d.sync.join(code); await d.sync.sync(); await a.sync.sync(); for (const e of [d, a]) assert.deepEqual([...e.list].sort(), ["mine", "new"]); }
 // an emptied list is a real change
 b.list = []; await b.sync.sync(); await a.sync.sync(); assert.deepEqual(a.list, []);
 a.list = ["secret place"]; await a.sync.sync();

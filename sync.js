@@ -49,8 +49,9 @@ globalThis.createSync = ({ url, storage, read, apply, report, send = (...a) => f
       if (got.status === 404 && old) { forget(); report("gone"); return }
       const remote = got.body ? await unlock(key, got.body.data) : [], version = got.body ? got.body.version : 0;
       if (code() !== c) return;
-      const local = read(), next = got.body ? merge(old, local, remote) : local;   // nothing may wait between here and apply
-      if (!same(next, local)) apply(next);
+      // Nothing may wait between here and apply. No list at all (null) is not an emptied one: it removes nothing
+      const saved = read(), local = saved ?? [], next = got.body ? merge(saved && old, local, remote) : local;
+      if (!saved || !same(next, local)) apply(next);
       if (got.body && same(next, remote)) { storage.setItem(BASE, JSON.stringify(next)); report("done"); return }
       const put = await call("PUT", id, { version, data: await lock(key, next) });
       if (put.status === 200) { if (code() === c) { storage.setItem(BASE, JSON.stringify(next)); report("done") } return }
