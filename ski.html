@@ -94,10 +94,10 @@ body.full{overflow:hidden}body.full #mapview{position:fixed;inset:0;margin:0;pad
 body.full #overmap{position:absolute;inset:0;height:auto;min-height:0;border-radius:0}
 body.full #top,#key{position:fixed;z-index:2;background:var(--card);border:1px solid #4cc9ff40;border-radius:16px;box-shadow:0 4px 18px #0005;padding:12px 14px}
 body.full #top{left:12px;top:12px;width:400px}#key{z-index:1;left:12px;bottom:12px;width:480px;padding:10px 14px}#key #legend{margin-top:0}#key p{margin:0 0 4px;font-size:.8125rem}
-body.full h1{font-size:1.3rem}body.full #when{margin:0}body.full #find{margin:10px 0}
+body.full h1{font-size:1.3rem}body.full #find{margin:10px 0}
 body.full #views,body.full #which{margin:0 8px 0 0}body.full #top>.switch button{padding:5px 11px;font-size:.8125rem}body.full #mapbar{margin:10px 0 0;gap:8px 12px}
 body.full #fold{display:block;margin:10px 0 0;padding:0;border:0;background:none;color:var(--best);font-size:.875rem}body.full #onmap{margin:10px 0 0}body.full #viewing{padding:10px;margin:0 0 10px}
-body.full.folded #top>:is(h1,#when,#find,#mapbar){display:none}
+body.full.folded #top>:is(h1,#find,#mapbar){display:none}
 #about{width:min(720px,96vw);height:fit-content;max-height:90dvh;overflow:auto;padding:16px}#about[open]{display:block}.more{border:0;background:none;padding:0;color:var(--best);font-size:inherit;text-decoration:underline}.more:hover{background:none}
 /* See-through panels: the blur and the tint keep the words readable over any map */
 body.full{--dim:brightness(.6);--tint:66%}body.full #q::placeholder{color:var(--ink);opacity:.75}
@@ -105,7 +105,7 @@ body.full #top,#key{background:color-mix(in srgb,var(--card) var(--tint),transpa
 body.full :is(#top,#key) :is(.soft,#legend,#legend div){color:var(--ink)}body.full #top :is(#q,#onmap,button:not(#fold,#save,.switch button),select){background:color-mix(in srgb,var(--card) 45%,transparent)}body.full :is(#fold,.more){color:var(--ink)!important;text-decoration:underline}
 body.full #top option{background:var(--card)}
 @media (max-width:760px){#overmap .leaflet-control-scale{display:none}body.full #top{left:8px;right:8px;top:8px;width:auto;padding:9px 10px}#key{left:8px;right:8px;bottom:8px;width:auto;padding:8px 10px}
-body.full #overmap .leaflet-bottom{bottom:calc(var(--low,90px) + 6px)}body.full #views,body.full #which{margin:0 6px 0 0}body.full #when{display:none}body.full #sync{top:15px;right:17px;box-shadow:none}body.full.folded #sync{top:82px}}
+body.full #overmap .leaflet-bottom{bottom:calc(var(--low,90px) + 6px)}body.full #views,body.full #which{margin:0 6px 0 0}body.full #sync{top:15px;right:17px;box-shadow:none}body.full.folded #sync{top:82px}}
 /* Phones: shorter table words, buttons a finger can hit, and room for a quick forecast */
 .long,.short{display:inline!important;font:inherit!important;color:inherit!important}.short{display:none!important}#sync::after{content:"";position:absolute;inset:-9px}
 @media (max-width:760px){.long{display:none!important}.short{display:inline!important}
@@ -118,7 +118,7 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 <main>
 <button id="sync">Sync</button>
 <div id="top"><h1>Snowstake</h1>
-<p class="soft" id="when">Loading…</p><p class="warn" id="old" hidden>This forecast is out of date. The automatic update may have stopped.</p>
+<p class="warn" id="old" hidden>This forecast is out of date. The automatic update may have stopped.</p>
 <div id="find"><input id="q" type="search" autocomplete="off" placeholder="Add a place: type a name, state or province" aria-label="Add a place"><ul id="hits"></ul></div>
 <article id="viewing" hidden><span>You are looking at a list from a link. Changes here do not affect your synced list.</span><button id="own">Show my list</button></article>
 <div id="views" class="switch" role="group" aria-label="View" hidden><button data-view="table">Table</button><button data-view="map">Map</button></div>
@@ -148,7 +148,7 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 <p class="soft">Base, middle and upper amounts are estimates from mapped heights, not measurements or resort reports. Not an official forecast, and not for judging avalanche conditions. Your list, including custom locations, is saved in this browser and in the page address, so you can bookmark or share it. With Sync on, an encrypted copy is also kept on Cloudflare until you delete it, and the address no longer shows your list.</p>
 <p class="soft"><a href="../">Map layers for CalTopo</a>. Ski areas: <a href="https://openskimap.org">OpenSkiMap</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Data, modified here: NOAA/NWS NBM, GFS and GEFS; ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); Environment and Climate Change Canada GDPS and weather stations (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Snow depth: USDA NRCS. Roads, trails and names: <a href="https://openfreemap.org">OpenFreeMap</a>, © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>. State and province outlines: US Census Bureau; Statistics Canada, <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>. Heights you pick: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> on AWS. Terrain: CHELSA V2.1 and NOAA ETOPO 2022.</p>
 </dialog>
-<div id="notes"><p class="soft">Inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts. The 15-day column is only a rough guide. Not an official forecast, and not for judging avalanche conditions. <button class="more">About this forecast</button></p></div>
+<div id="notes"><p class="soft" id="when">Loading…</p><p class="soft">Inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts. The 15-day column is only a rough guide. Not an official forecast, and not for judging avalanche conditions. <button class="more">About this forecast</button></p></div>
 </main>
 <script src="point.js"></script>
 <script src="sync.js"></script>
@@ -242,6 +242,7 @@ function compare(){
   if(chosen)ensureCard(chosen);   // a place that is not in the list can be looked at too
   for(const box of [...$('cards').children]){const id=box.id.slice(2);if(id!==chosen&&!mine.includes(id)){box.remove();continue}box.hidden=id!==chosen;box.update()}
   $('compare').hidden=!!chosen||mode==='map';$('mapview').hidden=!!chosen||mode!=='map';$('views').hidden=$('which').hidden=$('find').hidden=!!chosen;$('mapall').hidden=!all;$('mapbar').hidden=$('mapview').hidden;document.body.classList.toggle('full',!$('mapview').hidden);
+  if($('mapview').hidden)$('notes').prepend($('when'));else $('mapall').after($('when'));
   for(const b of $('which').children)b.setAttribute('aria-pressed',!!b.dataset.all===all);
   for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.view===mode);
   if(!$('mapview').hidden)overview();
