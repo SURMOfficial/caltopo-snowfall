@@ -3,6 +3,7 @@
 terrain.npz, on the NBM's grid: normal December-February precipitation (CHELSA V2.1,
 0.1 mm a month) and height (NOAA ETOPO 2022, m). Made by backtest/static.py on the
 "backtest" branch, which also holds the test against measured snow.
+terrain-ak.npz is the same for the NBM's Alaska grid, between 180 and 115 degrees west.
 """
 from pathlib import Path
 
@@ -10,7 +11,7 @@ import numpy as np
 from affine import Affine
 from rasterio.warp import Resampling, reproject
 
-AREA = (-145, 15, -50, 62)
+AREA = (-180, 15, -50, 78)   # west, south, east, north
 
 
 def _as_model_sees(field, crs, transform, step):

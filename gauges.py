@@ -60,8 +60,8 @@ def readings(wanted, now):
 
 
 def current(now):
-    """Every gauge outside Alaska with a recent reading."""
-    found = {s["stationTriplet"]: s for s in stations() if s["stateCode"] != "AK"}
+    """Every gauge with a recent reading."""
+    found = {s["stationTriplet"]: s for s in stations()}
     got = readings(found, now)
     if found and not got:
         raise RuntimeError("no gauge could be read")

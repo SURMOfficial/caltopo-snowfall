@@ -38,14 +38,14 @@ def half(first, whole):
     return curve([amount(first)], amount(whole), 0.1)[0]
 
 
-def _amount(run, hour):
+def _amount(run, hour, area="co"):
     """Snowfall (m) in the hour ending at `hour`, missing as 0."""
-    lines = nbm.fetch_idx(run, hour).strip().splitlines()
+    lines = nbm.fetch_idx(run, hour, area).strip().splitlines()
     at = next((i for i, l in enumerate(lines) if l.strip().endswith(f":ASNOW:surface:{hour - 1}-{hour} hour acc fcst:")), None)
     if at is None:
         raise LookupError(f"no hourly snowfall for hour {hour}")
     end = int(lines[at + 1].split(":")[1]) - 1 if at + 1 < len(lines) else None
-    with MemoryFile(nbm._get(nbm._url(run, hour), (int(lines[at].split(":")[1]), end))) as mem, mem.open() as ds:
+    with MemoryFile(nbm._get(nbm._url(run, hour, area), (int(lines[at].split(":")[1]), end))) as mem, mem.open() as ds:
         tags = ds.tags(1)
         if (tags["GRIB_ELEMENT"], tags["GRIB_UNIT"]) != ("SnowAmt01", "[m]") \
                 or int(tags["GRIB_VALID_TIME"].split()[0]) != int((run + timedelta(hours=hour)).timestamp()):

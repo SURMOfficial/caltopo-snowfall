@@ -1,6 +1,6 @@
 # Snowfall forecast layer for CalTopo
 
-Forecast total snowfall (inches) for the next 7, 3, 2 and 1 days over the lower 48 and southern Canada (to about 53-57N, not Newfoundland), from the NWS National Blend of Models, plus ECMWF, GFS and Canada's GDPS for comparison, a mix of all four, and a 15-day outlook from the 31-run GEFS ensemble. GitHub Actions rebuilds it twice a day.
+Forecast total snowfall (inches) for the next 7, 3, 2 and 1 days over the lower 48, Alaska (east of 180°), the Yukon and southern Canada (not Newfoundland), from the NWS National Blend of Models, plus ECMWF, GFS and Canada's GDPS for comparison, a mix of all four, and a 15-day outlook from the 31-run GEFS ensemble. GitHub Actions rebuilds it twice a day.
 
 ## Add it to CalTopo (Pro or higher)
 1. **+ Add Layer > Custom Source**
@@ -12,14 +12,14 @@ From zoom 10 in (on fewer tiles from zoom 14), labels such as `7d 14"` show the 
 
 The web page has the legend, the forecast period and the last update time.
 
-## Snowstake, the ski area dashboard
+## Snow Stake, the ski area dashboard
 https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour, 7-day and 15-day totals at base, middle and upper elevation, and a zoomable 15-day graph, for any listed ski area. A table compares your areas, each area shows new snow by 8 AM each morning, and `gauges.py` adds snow depth now from nearby USDA NRCS mountain gauges (mostly western US).
 
 **Regions:** `regions.json` (state and province outlines, made once by `regions.py`) lets the page put custom locations in the right group without sending them anywhere.
 
-**Map view:** the ski page can show the list on a map over the same snowfall layers as CalTopo, read from the tile Worker and `info.json`. The icons use the same forecasts as the table, at the chosen elevation. Choosing a place, or right-clicking (long press on touch) any spot, shows a quick forecast with a 15-day graph, and custom locations can be added there. It asks the Worker for tiles with `?plain=1`, which have no numbers on them. The map fills the window, over OpenTopoMap, satellite photos (USGS in the US, EOxCloudless 2016 elsewhere) or NASA GIBS daily pictures.
+**Map view:** the ski page can show the list on a map over the same snowfall layers as CalTopo, read from the tile Worker and `info.json`. The icons use the same forecasts as the table, at the chosen elevation. Choosing a place, or right-clicking (long press on touch) any spot, shows a quick forecast with a 15-day graph, and custom locations can be added there. It asks the Worker for tiles with `?plain=1`, which have no numbers on them. The quick forecast also shows the weather now, and names a spot by its nearest landmark ("3 mi SW of Truckee"). The map fills the window, over OpenTopoMap, satellite photos (USGS in the US, EOxCloudless 2016 elsewhere) or NASA GIBS daily pictures.
 
-**All ski areas:** both views can show every listed area. `data/table.json` (totals to day 15) and `data/lines-{model}.json` (each model's own line, for the icons) hold them all, so the page does not load 758 files.
+**All ski areas:** both views can show every listed area. `data/table.json` (totals to day 15) and `data/lines-{model}.json` (each model's own line, for the icons) hold them all, so the page does not load hundreds of files.
 
 **Sync code:** optional, keeps a list the same on several devices without accounts. `sync.js` encrypts the list in the browser with a random 130-bit code and merges changes; `worker/sync.js` is a separate Cloudflare Worker (`caltopo-snowfall-sync`, D1 database bound as `DB`) that stores only the encrypted list under an id derived from the code.
 
@@ -31,6 +31,14 @@ https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour, 7
 
 **Temperature and wind:** `air.py` publishes the NWS blend's temperature, wind, gusts and cloud cover, plus the GFS's open air at fixed heights, in small files. `point.js` turns them into values at each elevation, including the direction the wind comes from. Readings from nearby stations come straight from api.weather.gov and api.weather.gc.ca.
 
+**Alaska:** the NBM has a separate Alaska grid, which also covers the Yukon and northwestern Canada. `build.py` runs every step on both grids (`Area`) and the maps use Alaska's only where the main one has nothing. The page reads its data from `data/any/ak/`. Snow depth now (SNODAS) does not cover Alaska, though its gauges are used. The model mix was only tested against measured snow in the lower 48.
+
+**Ski runs:** `runs/` holds the downhill runs of the US and Canada from OpenSkiMap / OpenStreetMap (ODbL), made by `runs.py`. `features.js` draws them by difficulty over every base map from zoom 11.
+
+**Landmarks:** `landmarks/` holds towns and mountains from GeoNames (CC BY 4.0), made once by `landmarks.py`, so spots can be named without sending them anywhere.
+
+**App:** `app/` makes the page installable on phones and computers: a manifest, icons, and `sw.js`, which always asks the network first and keeps the last forecasts for when there is no connection.
+
 **Map details:** `features.js` draws roads, trails, lifts and names over the satellite pictures, with MapLibre GL JS (BSD-3-Clause, loaded from jsDelivr) and OpenFreeMap's OpenStreetMap data.
 
 ## How it works
@@ -38,7 +46,7 @@ GitHub Actions builds the map images for zooms 3-9 and the forecast numbers (`va
 
 The snow depth layer is NOAA's daily SNODAS analysis (`snodas.py`). Its glacier cells, where the analysis piles up snow for years, are filled from their surroundings.
 
-The model mix and the outlook adjust for terrain with `terrain.npz`. The `backtest` and `backtest-gefs` branches hold the code that made it and tested the methods against measured snow.
+The model mix and the outlook adjust for terrain with `terrain.npz` and `terrain-ak.npz`. The `backtest` and `backtest-gefs` branches hold the code that made it and tested the methods against measured snow.
 
 ## Run it yourself
 `pip install -r requirements.txt`, then `python build.py`. Output goes to `site/`.

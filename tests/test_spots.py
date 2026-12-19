@@ -67,3 +67,20 @@ def test_browser_and_python_agree(ensemble_on, models_on, tmp_path):
             assert len(curves) == len(got["timing"][k]) == 28
             for s, (a, b) in enumerate(zip(got["timing"][k], curves)):
                 assert np.allclose(full(a, s), full(b, s), atol=4), (p["id"], level, k, s)
+
+def test_alaska_map_square_matches_the_grid(tmp_path):
+    from rasterio.warp import transform as project
+    from rasterio.crs import CRS as Crs
+    crs = Crs.from_proj4("+proj=stere +lat_0=90 +lat_ts=60 +lon_0=210 +R=6371200 +units=m")
+    t = Affine(2976.56, 0, -2620872.33, 0, -2976.56, -1522470.84)
+    script = "const fs=require('fs');(0,eval)(fs.readFileSync('point.js','utf8'));const ix=JSON.parse(process.argv[1]);" \
+             "const p=createPoint(async()=>new TextEncoder().encode(JSON.stringify(ix)).buffer);" \
+             "(async()=>{for(const a of process.argv.slice(2))console.log(await p.square(...a.split(',').map(Number)))})()"
+    index = {"projection": spots.projection(crs), "transform": list(t)[:6], "shape": [1105, 1649], "tile": 64, "tiles": []}
+    places = [(61, -149.1), (58.27, -134.51), (64.05, -139.4), (53.9, -166.5), (69.5, -125)]
+    out = subprocess.run(["node", "-e", script, json.dumps(index), *(f"{a},{o}" for a, o in places)], capture_output=True, text=True, check=True).stdout.split()
+    xs, ys = project("EPSG:4326", crs, [o for _, o in places], [a for a, _ in places])
+    assert out == [f"{int((y - t.f) / t.e)},{int((x - t.c) / t.a)}" for x, y in zip(xs, ys)]
+
+def test_squares_past_the_date_line_are_left_out():
+    assert spots.outside((175, 51, -178, 53)) and spots.outside((-180.5, 51, -178, 53)) and not spots.outside((-150, 60, -147, 62))

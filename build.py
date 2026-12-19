@@ -21,12 +21,35 @@ import timing
 SITE = Path("site")
 
 
-def publish(layer, inches, crs, transform, low_high=()):
-    count = tiles.render(inches, crs, transform, SITE / "tiles" / layer)
-    grids = tiles.write_values(inches, crs, transform, SITE / "values" / layer)
-    for name, v in zip(("low", "high"), low_high):
-        tiles.write_values(v, crs, transform, SITE / "values" / f"{layer}-{name}", tiles.RANGE_ZOOM)
-    print(f"{layer}: {count} tiles, {grids} grids, most snow {np.nanmax(inches):.1f} in", flush=True)
+NORTHWEST = {"AK", "YT", "NT"}   # ski areas forecast from the Alaska grid
+
+
+class Area:
+    """One of the NWS blend's grids, with what is worked out on it."""
+    def __init__(self, code, run, ranges=None):
+        self.code = code
+        self.land = terrain.load(*([Path("terrain-ak.npz")] if code == "ak" else []))
+        self.blend, self.crs, self.transform = nbm.load_totals(run, ranges, code)
+        self.ratios = models.load_ratios(run, range(174, 265, 6), code)
+        self.adjusted = []
+
+    def on(self, inches):
+        return inches, self.crs, self.transform
+
+    @property
+    def grid(self):
+        return self.land, self.crs, self.transform
+
+
+def publish(layer, main, low_high=(), alaska=None, alaska_low_high=()):
+    """main, alaska: (inches, crs, transform)"""
+    grids = tiles.write_values(*main, SITE / "values" / layer, alaska=alaska)
+    count = tiles.render(*main, SITE / "tiles" / layer, alaska=alaska)
+    for i, name in enumerate(("low", "high")[:len(low_high)]):
+        more = alaska and (alaska_low_high[i], *alaska[1:])
+        tiles.write_values(low_high[i], *main[1:], SITE / "values" / f"{layer}-{name}", tiles.RANGE_ZOOM, more)
+    print(f"{layer}: {count} tiles, {grids} grids, most snow {np.nanmax(main[0]):.1f} in"
+          + (f", Alaska {np.nanmax(alaska[0]):.1f} in" if alaska else ""), flush=True)
 
 
 def entry(prefix, name, run, days=nbm.DAYS):
@@ -42,37 +65,44 @@ def main():
     now = datetime.now(timezone.utc)
     run, ranges = nbm.pick_run(now)
     print(f"Using NBM run {run:%Y-%m-%d %H}Z")
-    blend, crs, transform = nbm.load_totals(run, ranges)
+    south, north = Area("co", run, ranges), None
+    try:   # Alaska being late must not hold up the rest
+        north = Area("ak", run)
+    except Exception as e:
+        missing("Alaska", e)
+    areas = [a for a in (south, north) if a]
     shutil.rmtree(SITE, ignore_errors=True)
     SITE.mkdir()
     for d in nbm.DAYS:
-        publish(f"{d}day", blend[d], crs, transform)
+        publish(f"{d}day", south.on(south.blend[d]), alaska=north and north.on(north.blend[d]))
     listed = [entry("", "NWS blend (NBM)", run)]
 
-    ratios = models.load_ratios(run, range(174, 265, 6))
-    land = terrain.load()
     places = resorts.load_list()
-    adjusted, used, weather, ensemble = [], [], {}, None
+    used, weather, ensemble = [], {}, None
     for model, name in models.NAMES.items():
         # One model being down must not stop the others. Its layers then return
         # an error rather than a map that looks snow-free.
         try:
-            model_run, start, plain, better, steps, grid = models.load_totals(model, now, run, ratios, land, crs, transform)
+            loaded = models.newest(model, now)
+            got = [models.load_totals(model, now, run, a.ratios, *a.grid, loaded) for a in areas]
         except Exception as e:
             missing(name, e)
             continue
+        model_run, start, _, _, steps, grid = got[0]
         print(f"Using {model} run {model_run:%Y-%m-%d %H}Z")
+        plain = [g[2] for g in got]
         for d in nbm.DAYS:
-            publish(f"{model}-{d}day", plain[d], crs, transform)
+            publish(f"{model}-{d}day", south.on(plain[0][d]), alaska=north and north.on(plain[1][d]))
         listed.append(entry(f"{model}-", name, start))
-        adjusted.append(better)
+        for a, g in zip(areas, got):
+            a.adjusted.append(g[3])
         weather[model] = model_run, steps, grid
         used.append(name)
 
-    if len(adjusted) >= 2:
+    if len(used) >= 2:
         for d in nbm.DAYS:
-            amount, *low_high = models.mix(blend[d], [a[d] for a in adjusted])
-            publish(f"mix-{d}day", amount, crs, transform, low_high)
+            mixed = [models.mix(a.blend[d], [m[d] for m in a.adjusted]) for a in areas]
+            publish(f"mix-{d}day", south.on(mixed[0][0]), mixed[0][1:], north and north.on(mixed[1][0]), north and mixed[1][1:])
         listed.insert(1, entry("mix-", "Model mix", run) | {"uses": ["NWS blend (NBM)"] + used})
     else:
         missing("Model mix", RuntimeError("fewer than two models"))
@@ -83,10 +113,12 @@ def main():
         def keep(values, grid):
             grids["gefs"] = grid
             return values
-        long_run, (amount, *low_high), at = outlook.load_totals(now, run, ratios, land, crs, transform, keep)
-        ensemble = long_run, at, outlook.temperatures(long_run, keep), grids["gefs"]
+        loaded = outlook.newest(now, lambda r: outlook.load_runs(r, sample=keep))
+        long_run = loaded[0]
+        got = [outlook.load_totals(run, loaded, a.ratios, *a.grid) for a in areas]
+        ensemble = long_run, loaded[4], outlook.temperatures(long_run, keep), grids["gefs"]
         print(f"Using gefs run {long_run:%Y-%m-%d %H}Z")
-        publish("gefs-15day", amount, crs, transform, low_high)
+        publish("gefs-15day", south.on(got[0][0]), got[0][1:], north and north.on(got[1][0]), north and got[1][1:])
         listed.append(entry("gefs-", "15-day outlook (GEFS)", long_run, (outlook.DAYS,)))
     except Exception as e:
         missing("15-day outlook", e)
@@ -94,51 +126,65 @@ def main():
     ground = None
     try:
         depth, at, measured = snodas.load(now)
-        publish("depth", depth, "EPSG:4326", at)
+        publish("depth", (depth, "EPSG:4326", at))
         ground = measured.isoformat()
         print(f"Using snow depth of {measured:%Y-%m-%d %H}Z")
     except Exception as e:
         missing("Snow depth map", e)
 
-    depths = None
+    readings = depths = None
     try:
         readings = gauges.current(now)
         depths = {p["id"]: gauges.near(p, readings) for p in places}
         print(f"Snow depth near {sum(map(bool, depths.values()))} ski areas")
     except Exception as e:
         missing("Snow depth now", e)
-    try:
-        steps = resorts.blend_steps(run)
-        clock = timing.load(run)
-        print(f"Hour-by-hour timing for {len(clock)} of 8 steps, 3-hour from "
-              + (", ".join(f"{m} ({sum('half' in s for s in steps_.values())} steps)" for m, (_, steps_, _) in weather.items()) or "no model"))
-        resorts.publish(SITE / "ski" / "data", places, run, now,
-                        resorts.forecast(places, run, steps, ratios, land, crs, transform, weather, ensemble, clock), depths)
+    data = SITE / "ski" / "data"
+    ready = []   # areas whose ski area forecasts worked
+    done = []
+    for a in areas:
+        try:
+            a.steps = resorts.blend_steps(run, a.code)
+            a.clock = timing.load(run, lambda r, h: timing._amount(r, h, a.code))
+            print(f"Hour-by-hour timing for {len(a.clock)} of 8 steps, 3-hour from "
+                  + (", ".join(f"{m} ({sum('half' in s for s in steps_.values())} steps)" for m, (_, steps_, _) in weather.items()) or "no model"))
+            here = [p for p in places if (p["region"] in NORTHWEST) == (a.code == "ak")]
+            done += zip(here, resorts.forecast(here, run, a.steps, a.ratios, *a.grid, weather, ensemble, a.clock)) if here else []
+            ready.append(a)
+        except Exception as e:
+            missing("Ski area dashboard" if a is south else "Ski areas in Alaska", e)
+    if south in ready:
+        resorts.publish(data, [p for p, _ in done], run, now, [r for _, r in done], depths, places)
+        for f in ("sync.js", "features.js", "regions.json"):
+            shutil.copy(f, SITE / "ski")
         shutil.copy("ski.html", SITE / "ski" / "index.html")
-        shutil.copy("sync.js", SITE / "ski")
-        shutil.copy("features.js", SITE / "ski")
-        shutil.copy("regions.json", SITE / "ski")
-        print(f"{len(places)} ski areas")
-    except Exception as e:
-        missing("Ski area dashboard", e)
-    else:
-        try:
-            count = spots.publish(SITE / "ski" / "data" / "any", run, steps, ratios, land, crs, transform, weather, ensemble, clock)
-            (SITE / "ski" / "data" / "gauges.json").write_text(json.dumps(depths and readings), encoding="utf8")
-            shutil.copy("point.js", SITE / "ski")
-            shutil.copytree("leaflet", SITE / "ski" / "leaflet")
-            print(f"{count} map squares for custom locations")
-        except Exception as e:
-            missing("Custom locations", e)
-        try:
-            count = air.publish(SITE / "ski" / "data" / "any" / "air", run, land[1], crs, transform, air.load_surface(run), air.load_free(run))
-            print(f"{count} map squares with temperature and wind")
-        except Exception as e:
-            missing("Temperature and wind", e)
+        shutil.copy("point.js", SITE / "ski")
+        shutil.copytree("leaflet", SITE / "ski" / "leaflet")
+        shutil.copytree("app", SITE / "ski", dirs_exist_ok=True)   # icons and what makes the page installable
+        for folder in ("landmarks", "runs"):
+            shutil.copytree(folder, SITE / "ski" / folder)
+        (data / "gauges.json").write_text(json.dumps(depths and readings), encoding="utf8")
+        print(f"{len(done)} ski areas")
+        free = None
+        for a in ready:
+            any_ = data / "any" / ("ak" if a is north else "")
+            try:
+                count = spots.publish(any_, run, a.steps, a.ratios, *a.grid, weather, ensemble, a.clock)
+                print(f"{count} map squares for custom locations")
+            except Exception as e:
+                missing(f"Custom locations ({a.code})", e)
+            try:
+                free = free or air.load_free(run)
+                count = air.publish(any_ / "air", run, a.land[1], a.crs, a.transform,
+                                    air.load_surface(run, lambda r, h: air.surface(r, h, a.code)), free)
+                print(f"{count} map squares with temperature and wind")
+            except Exception as e:
+                missing(f"Temperature and wind ({a.code})", e)
 
     info = {
         "updated": now.isoformat(timespec="seconds"),
         "models": listed,
+        "alaska": north is not None,
         "depth": ground,   # time of the snow depth map, or null
         "bands": tiles.BANDS,
         "colors": ["#%02x%02x%02x" % c for c in tiles.COLORS],

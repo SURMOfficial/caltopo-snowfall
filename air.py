@@ -38,9 +38,9 @@ def celsius(a):
     return a - 273.15 if np.nanmax(a) > 150 else a
 
 
-def surface(run, hour):
+def surface(run, hour, area="co"):
     """{field: whole numbers on the coarse grid} from the NBM"""
-    lines, raw, got = nbm.fetch_idx(run, hour).strip().splitlines(), {}, {}
+    lines, raw, got = nbm.fetch_idx(run, hour, area).strip().splitlines(), {}, {}
     for name, record in RECORDS.items():
         if name == "sky" and hour > SKY:
             continue
@@ -48,9 +48,9 @@ def surface(run, hour):
         if at is None:
             raise LookupError(f"no {record} for hour {hour}")
         end = int(lines[at + 1].split(":")[1]) - 1 if at + 1 < len(lines) else None
-        with MemoryFile(nbm._get(nbm._url(run, hour), (int(lines[at].split(":")[1]), end))) as mem, mem.open() as ds:
+        with MemoryFile(nbm._get(nbm._url(run, hour, area), (int(lines[at].split(":")[1]), end))) as mem, mem.open() as ds:
             a = ds.read(1, masked=True).astype("float32")
-        if a.mask.any():
+        if np.ma.getmaskarray(a).any():
             a = a.filled(a.mean())
         raw[name] = a = np.asarray(a)
         if name == "from":
@@ -137,6 +137,8 @@ def publish(out, run, height, crs, transform, near, free):
             return None
         x, y = transform.c + c * COARSE * transform.a, transform.f + r * COARSE * transform.e
         bounds = transform_bounds(crs, "EPSG:4326", x, y + size * transform.e, x + size * transform.a, y, densify_pts=64)
+        if spots.outside(bounds):
+            return None
         part, corner = spots.patch(grid, bounds)
         parts = {k: (cut(a, r, c), scale) for k, (a, scale) in arrays.items()}
         # time by height by place, as one leading axis for the page

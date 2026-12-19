@@ -12,7 +12,10 @@ GRID = from_bounds(-115, 40, -110, 45, 200, 200)
 def test_list_is_usable():
     areas = resorts.load_list()
     assert len(areas) > 700 and len({a["id"] for a in areas}) == len(areas)
-    assert all(a["top"] >= a["base"] and 24 < a["lat"] < 57 and -139 < a["lon"] < -59 for a in areas)
+    north = [a for a in areas if a["region"] in ("AK", "YT", "NT")]
+    assert len(north) > 10 and all(50 < a["lat"] < 72 and -179 < a["lon"] < -120 for a in north)
+    assert all(a["top"] >= a["base"] for a in areas)
+    assert all(24 < a["lat"] < 57 and -139 < a["lon"] < -59 for a in areas if a not in north)
 
 def test_sampler_reads_the_right_place():
     lon = np.linspace(-114.9875, -110.0125, 200); lat = np.linspace(44.9875, 40.0125, 200)

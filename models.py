@@ -210,10 +210,10 @@ def newest(model, now, load=_load):
     raise RuntimeError(f"no complete {model} run")
 
 
-def load_ratios(nbm_run, beyond=()):
+def load_ratios(nbm_run, beyond=(), area="co"):
     """{hour: snow ratio} for a week, plus whichever hours in `beyond` the run has."""
     def one(h):
-        url = nbm._url(nbm_run, h)
+        url = nbm._url(nbm_run, h, area)
         try:
             rng = _record(nbm._get(url + ".idx").decode(), f":SNOWLR:surface:{h} hour fcst:$")
             blob = nbm._get(url, rng)
@@ -261,9 +261,9 @@ def depth_totals(steps, ratios, place, wetter, higher, late=0):
     return plain, adjusted
 
 
-def load_totals(model, now, nbm_run, ratios, land, crs, transform):
-    """(run, start of the totals, {days: inches}, {days: inches adjusted for terrain}, steps, their grid); inches on the NBM's grid."""
-    run, steps, source = newest(model, now)
+def load_totals(model, now, nbm_run, ratios, land, crs, transform, loaded=None):
+    """loaded: what `newest` gave, to use it for a second area. Returns (run, start of the totals, {days: inches}, {days: inches adjusted for terrain}, steps, their grid); inches on the NBM's grid."""
+    run, steps, source = loaded or newest(model, now)
     shape = ratios[HOURS[0]].shape
     matched = {h: ratios[ratio_hour(run + timedelta(hours=h), nbm_run)] for h in steps}
     late = skip(run, nbm_run, max(steps))

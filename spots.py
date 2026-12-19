@@ -59,6 +59,8 @@ def growth(precip, height, reach=7):
 
 def projection(crs):
     d = crs.to_dict()
+    if d.get("proj") == "stere" and d["lat_0"] == 90 and "R" in d and "lat_ts" in d:   # Alaska
+        return {"polar": d["lat_ts"], "lon0": d["lon_0"], "r": d["R"], "x0": d.get("x_0", 0), "y0": d.get("y_0", 0)}
     if d.get("proj") != "lcc" or d["lat_1"] != d.get("lat_2", d["lat_1"]) or "R" not in d:
         raise RuntimeError(f"unexpected map projection: {d}")
     return {"lat": d["lat_1"], "lat0": d["lat_0"], "lon0": d["lon_0"], "r": d["R"], "x0": d.get("x_0", 0), "y0": d.get("y_0", 0)}
@@ -69,6 +71,12 @@ def square(a, r, c):
     got = a[..., r:r + TILE, c:c + TILE]
     short = [(0, 0)] * (a.ndim - 2) + [(0, TILE - got.shape[-2]), (0, TILE - got.shape[-1])]
     return np.pad(got, short) if any(s[1] for s in short) else got
+
+
+def outside(bounds):
+    """Whether a file would reach past 180 degrees west, where the models' grids are cut, or past their other edges."""
+    west, south, east, north = bounds
+    return west > east or west < terrain.AREA[0] + 1 or south < terrain.AREA[1] + 1 or east > terrain.AREA[2] - 1 or north > terrain.AREA[3] - 1
 
 
 def patch(grid, bounds):
@@ -114,6 +122,8 @@ def publish(out, run, blend, ratios, land, crs, transform, weather, ensemble, cl
             return None
         x, y = transform.c + c * transform.a, transform.f + r * transform.e
         bounds = transform_bounds(crs, "EPSG:4326", x, y + TILE * transform.e, x + TILE * transform.a, y, densify_pts=64)
+        if outside(bounds):
+            return None
         arrays, grids = {k: (square(a, r, c), scale) for k, (a, scale) in on_map.items()}, {}
         for m, (grid, fields) in stored.items():
             part, grids[m] = patch(grid, bounds)

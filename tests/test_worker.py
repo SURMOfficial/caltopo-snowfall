@@ -35,7 +35,7 @@ def test_matches_drawing_directly_from_the_data(z, snow, site, tmp_path):
     assert run(site, tmp_path / "o", *[f"/7day/{z}/{x}/{y}.png" for x, y in spots]) == [200] * 3
     for i, (x, y) in enumerate(spots):
         got = np.asarray(Image.open(tmp_path / "o" / f"{i}.png").convert("RGBA"))
-        want = tiles.classify(tiles._warp(snow.astype("float32"), "EPSG:4326", TRANSFORM, z, x * 256, y * 256, 256, 256))
+        want = tiles.classify(tiles._warp([(snow.astype("float32"), "EPSG:4326", TRANSFORM)], z, x * 256, y * 256, 256, 256))
         palette = np.array([(0, 0, 0, 0)] + [(*c, tiles.ALPHA) for c in tiles.COLORS])
         label = np.zeros((256, 256), bool); label[81:110, 80:176] = True
         assert ((got != palette[want]).any(axis=2) & ~label).mean() < 0.05

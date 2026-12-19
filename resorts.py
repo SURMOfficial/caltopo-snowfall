@@ -57,10 +57,10 @@ def wetter_with_height(precip, height, row, col, reach=7):
     return np.clip(out, 0, 0.001)
 
 
-def blend_steps(run):
+def blend_steps(run, area="co"):
     """{hour: inches} from the NBM for the first week, on its own grid."""
     def one(h):
-        grid, _, _ = nbm.read_amount(run, h, nbm.find_record(nbm.fetch_idx(run, h), h))
+        grid, _, _ = nbm.read_amount(run, h, nbm.find_record(nbm.fetch_idx(run, h, area), h), area)
         return np.nan_to_num(grid) * nbm.INCHES_PER_METER
     with ThreadPoolExecutor(8) as pool:
         return dict(zip(nbm.HOURS, pool.map(one, nbm.HOURS)))
@@ -167,8 +167,9 @@ def forecast(places, run, blend, ratios, land, crs, transform, weather, ensemble
     return result
 
 
-def publish(out, places, run, now, result, depths=None):
-    """depths: {id: gauges} from gauges.py, or None when they could not be read"""
+def publish(out, places, run, now, result, depths=None, listed=None):
+    """depths: {id: gauges} from gauges.py, or None when they could not be read
+    listed: every ski area, if some have no forecast in this update"""
     out.mkdir(parents=True, exist_ok=True)
     for p, levels in zip(places, result):
         (out / f"{p['id']}.json").write_text(json.dumps(p | {"start": run.isoformat(), "gauges": depths and depths[p["id"]], "levels": levels}, ensure_ascii=False,
@@ -182,5 +183,5 @@ def publish(out, places, run, now, result, depths=None):
         lines = {p["id"]: {k: L[n] for k, L in levels.items()} for p, levels in zip(places, result) if n in levels["base"]}
         clocks = {p["id"]: levels["base"]["timing"][n] for p, levels in zip(places, result) if n in levels["base"].get("timing", {})}
         (out / f"lines-{n}.json").write_text(json.dumps({"start": run.isoformat(), "areas": lines, "timing": clocks}, separators=(",", ":")), encoding="utf8")
-    (out / "list.json").write_text(json.dumps({"updated": now.isoformat(timespec="seconds"), "start": run.isoformat(), "areas": places},
+    (out / "list.json").write_text(json.dumps({"updated": now.isoformat(timespec="seconds"), "start": run.isoformat(), "areas": listed or places},
                                               ensure_ascii=False, separators=(",", ":")), encoding="utf8")

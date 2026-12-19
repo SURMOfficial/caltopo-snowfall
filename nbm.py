@@ -15,8 +15,10 @@ DAYS = (1, 2, 3, 7)
 INCHES_PER_METER = 1 / 0.0254
 
 
-def _url(run, hour):
-    return f"{BASE}/blend.{run:%Y%m%d}/{run:%H}/core/blend.t{run:%H}z.core.f{hour:03d}.co.grib2"
+# The blend comes in separate files for each part of the country: "co" for the lower 48 and southern Canada,
+# "ak" for Alaska and northwestern Canada
+def _url(run, hour, area="co"):
+    return f"{BASE}/blend.{run:%Y%m%d}/{run:%H}/core/blend.t{run:%H}z.core.f{hour:03d}.{area}.grib2"
 
 
 def _get(url, byte_range=None):
@@ -41,8 +43,8 @@ def _get(url, byte_range=None):
         time.sleep(2 ** attempt)
 
 
-def fetch_idx(run, hour):
-    return _get(_url(run, hour) + ".idx").decode()
+def fetch_idx(run, hour, area="co"):
+    return _get(_url(run, hour, area) + ".idx").decode()
 
 
 def find_record(idx, hour):
@@ -75,9 +77,9 @@ def sum_inches(grids):
     return {d: sum(grids[h] for h in HOURS if h <= d * 24) * INCHES_PER_METER for d in DAYS}
 
 
-def read_amount(run, hour, byte_range):
+def read_amount(run, hour, byte_range, area="co"):
     """Snowfall (m) in the 6 hours ending at `hour`, and its grid."""
-    blob = _get(_url(run, hour), byte_range)
+    blob = _get(_url(run, hour, area), byte_range)
     if blob[:4] != b"GRIB" or blob[-4:] != b"7777":
         raise RuntimeError(f"damaged data for hour {hour}")
     with MemoryFile(blob) as mem, mem.open() as ds:
@@ -89,8 +91,10 @@ def read_amount(run, hour, byte_range):
         return ds.read(1, masked=True).astype("float32").filled(np.nan), ds.crs, ds.transform
 
 
-def load_totals(run, ranges):
+def load_totals(run, ranges=None, area="co"):
+    def one(h):
+        return read_amount(run, h, ranges[h] if ranges else find_record(fetch_idx(run, h, area), h), area)
     with ThreadPoolExecutor(8) as pool:
-        got = dict(zip(HOURS, pool.map(lambda h: read_amount(run, h, ranges[h]), HOURS)))
+        got = dict(zip(HOURS, pool.map(one, HOURS)))
     _, crs, transform = got[HOURS[0]]
     return sum_inches({h: g[0] for h, g in got.items()}), crs, transform

@@ -57,6 +57,37 @@ globalThis.featureLayer = (() => {
     await Promise.all([add("link", CSS, href => ({ rel: "stylesheet", href })), (async () => { for (const f of FILES) await add("script", f, src => ({ src })) })()]);
   })().catch(e => { files = null; throw e });
 
+  const over = async (pane, style) => { await load(); return L.maplibreGL({ style, pane, interactive: false, attributionControl: false }) };
+
+  // Downhill ski runs from runs/ (made by runs.py), colored by difficulty: easy, intermediate, advanced, expert, not given
+  const RUNS = ["#22b45c", "#2f7bff", "#101418", "#101418", "#8b93a1"], byLevel = values => ["match", ["get", "level"], ...values.flatMap((v, i) => i < 4 ? [i, v] : [v])];
+  const runWidth = [10, 1.2, 13, 2.4, 16, 4.5], lineOnly = ["==", ["get", "area"], 0], areaOnly = ["==", ["get", "area"], 1];
+  const runStyle = { version: 8, glyphs: style.glyphs, sources: { runs: { type: "geojson", data: { type: "FeatureCollection", features: [] } } }, layers: [
+    { id: "area", type: "fill", source: "runs", filter: areaOnly, paint: { "fill-color": byLevel(RUNS), "fill-opacity": .18 } },
+    { id: "edge", type: "line", source: "runs", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "rgba(255,255,255,.9)", "line-width": size(...wider(runWidth, 2)) } },
+    { id: "run", type: "line", source: "runs", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": byLevel(RUNS), "line-width": size(...runWidth) } },
+    { id: "name", type: "symbol", source: "runs", minzoom: 13, filter: ["all", lineOnly, ["!=", ["get", "name"], ""]], layout: { ...along, "symbol-spacing": 260, "text-field": ["concat", byLevel(["", "", "\u25c6 ", "\u25c6\u25c6 ", ""]), ["get", "name"]], "text-font": ["Noto Sans Bold"], "text-size": size(13, 10.5, 16, 13.5) },
+      paint: { "text-color": WHITE, "text-halo-color": byLevel(["#0d5c2c", "#123f94", "#101418", "#101418", "#3c4350"]), "text-halo-width": 1.6 } },
+    { id: "area-name", type: "symbol", source: "runs", minzoom: 13, filter: ["all", areaOnly, ["!=", ["get", "name"], ""]], layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 11, "text-max-width": 8 }, paint: { "text-color": WHITE, "text-halo-color": "#101418", "text-halo-width": 1.6 } }] };
+  const SIDE = .5, cells = {};
+  let index;
+  const json = async path => { const r = await fetch(path); if (!r.ok) throw Error(path + " " + r.status); return r.json() };
+  const cell = key => cells[key] ??= json(`runs/${key}.json`).then(list => list.map(([name, level, area, flat]) => {
+    const line = []; let x = 0, y = 0;
+    for (let i = 0; i < flat.length; i += 2) line.push([(x += flat[i]) / 1e5, (y += flat[i + 1]) / 1e5]);
+    return { type: "Feature", properties: { name, level, area }, geometry: area ? { type: "Polygon", coordinates: [line] } : { type: "LineString", coordinates: line } };
+  })).catch(e => { delete cells[key]; throw e });
+  async function fill(layer, map) {   // the runs of the part of the map in view
+    const b = map.getBounds().pad(.2), ask = layer.ask = {}, keys = [];
+    const list = await (index ??= json("runs/index.json").then(l => new Set(l)).catch(e => { index = null; throw e }));
+    for (let j = Math.floor((b.getSouth() - .05) / SIDE); j <= (b.getNorth() + .05) / SIDE; j++) for (let i = Math.floor((b.getWest() - .05) / SIDE); i <= (b.getEast() + .05) / SIDE; i++) if (list.has(`${j}_${i}`)) keys.push(`${j}_${i}`);
+    if (keys.join() === layer.keys) return;
+    const features = (await Promise.all(keys.map(cell))).flat(), gl = layer.getMaplibreMap();
+    if (layer.ask !== ask || !gl) return;
+    const put = () => gl.getSource("runs")?.setData({ type: "FeatureCollection", features });
+    layer.keys = keys.join();
+    gl.getSource("runs") ? put() : gl.once("load", put);
+  }
   // A Leaflet layer, once the drawing library has loaded. `pane` is the map pane it is drawn in
-  return async pane => { await load(); return L.maplibreGL({ style, pane, interactive: false, attributionControl: false }) };
+  return Object.assign(pane => over(pane, style), { runs: pane => over(pane, runStyle), fill, RUNS });
 })();

@@ -20,12 +20,26 @@ def test_render_puts_snow_in_the_right_place(tmp_path):
     a = np.zeros((300, 600)); lons = -125 + (np.arange(600) + .5) * .1; lats = 50 - (np.arange(300) + .5) * .1
     a[np.ix_((lats > 40) & (lats < 41), (lons > -112) & (lons < -111))] = 10
     n = tiles.render(a, "EPSG:4326", from_bounds(-125, 20, -65, 50, 600, 300), tmp_path, zooms=[8])
-    xs, ys = tiles.tile_range(8)
-    assert n == len(xs) * len(ys) == len(list(tmp_path.rglob("*.png")))
+    assert 0 < n == len(list(tmp_path.rglob("*.png"))) < 10    # tiles without snow are left out
     def pixel(lon, lat):
         x, y = tiles.lonlat_to_tile(lon, lat, 8)
         im = Image.open(tmp_path / "8" / str(int(x)) / f"{int(y)}.png").convert("RGBA")
         return im.getpixel((int(x % 1 * 256), int(y % 1 * 256)))
     hit = pixel(-111.5, 40.5)
     assert hit[:3] == tiles.COLORS[5] and hit[3] > 0    # 8-12 inch band
-    assert pixel(-113, 40.5)[3] == 0 and pixel(-111.5, 42)[3] == 0
+    assert pixel(-111.1, 40.95)[3] > 0 and pixel(-110.9, 40.5)[3] == 0
+
+def test_ranges_cover_alaska_without_repeating_a_tile():
+    for z in tiles.ZOOMS:
+        every = [(x, y) for xs, ys in tiles.ranges(z, True) for x in xs for y in ys]
+        assert len(every) == len(set(every))
+        for lon, lat in [(-149.1, 61), (-134.5, 58.3), (-135, 60.6), (-166.5, 53.9), (-120.2, 39.3), (-130.3, 54.4)]:
+            x, y = tiles.lonlat_to_tile(lon, lat, z)
+            assert (int(x), int(y)) in every
+
+def test_alaska_fills_only_where_the_main_grid_has_nothing():
+    main = np.full((300, 600), 5.); main[:150] = np.nan       # nothing north of 50
+    both = [(main, "EPSG:4326", from_bounds(-150, 40, -90, 60, 600, 300)), (np.full((300, 600), 20.), "EPSG:4326", from_bounds(-150, 40, -90, 60, 600, 300))]
+    x, y = tiles.lonlat_to_tile(-120, 50, 5)
+    got = tiles._warp(tiles._sources(*both[0], both[1]), 5, int(x) * 256, int(y) * 256, 256, 512)
+    assert got[0, 0] == 20 and got[-1, 0] == 5

@@ -91,9 +91,10 @@ def outlook(totals, steps, ratio_at, place, wetter):
     return [place(a) * wetter * ratio / 25.4 for a in (totals.mean(axis=0).astype("float32"), low, high)]
 
 
-def load_totals(now, nbm_run, ratios, land, crs, transform, sample=None):
-    run, totals, steps, source, places = newest(now, lambda r: load_runs(r, sample=sample))
+def load_totals(nbm_run, loaded, ratios, land, crs, transform):
+    """loaded: from `newest`. Returns the [average, 10th, 90th percentile] in inches."""
+    run, totals, steps, source, _ = loaded
     shape, last = ratios[6].shape, max(ratios)
     at = lambda h: ratios[models.ratio_hour(run + timedelta(hours=h), nbm_run, last)]
     wetter, _ = terrain.differences(*land, crs, transform, STEP)
-    return run, outlook(totals, steps, at, lambda f: models._place(f, source, shape, crs, transform), wetter), places
+    return outlook(totals, steps, at, lambda f: models._place(f, source, shape, crs, transform), wetter)

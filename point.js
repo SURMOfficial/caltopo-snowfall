@@ -20,7 +20,12 @@ globalThis.createPoint = load => {
     return cache.get(key);
   }
 
-  function cell(ix, lat, lon) {   // row and column on the NBM's Lambert conformal map
+  function cell(ix, lat, lon) {   // row and column on the NBM's map: Lambert conformal, except in Alaska
+    if (ix.projection.polar) {   // Alaska: polar stereographic
+      const P = ix.projection, rad = Math.PI / 180, rho = P.r * (1 + Math.sin(P.polar * rad)) * Math.tan(Math.PI / 4 - lat * rad / 2);
+      const turn = (lon - P.lon0) * rad, [a, , c, , e, f] = ix.transform;
+      return [Math.floor((P.y0 - rho * Math.cos(turn) - f) / e), Math.floor((P.x0 + rho * Math.sin(turn) - c) / a)];
+    }
     const P = ix.projection, rad = Math.PI / 180, n = Math.sin(P.lat * rad), t = a => Math.tan(Math.PI / 4 + a * rad / 2) ** n;
     const F = P.r * Math.cos(P.lat * rad) * t(P.lat) / n, rho = F / t(lat), rho0 = F / t(P.lat0);
     const turn = n * (((lon - P.lon0 + 540) % 360) - 180) * rad, [a, , c, , e, f] = ix.transform;
@@ -143,5 +148,6 @@ globalThis.createPoint = load => {
     }));
     return { start: ix.start, hours, levels, sky: near.slice(0, T.sky.shape[0]).map((_, i) => here("sky", i)) };
   }
-  return { ready, covered, forecast, air };
+  const square = async (lat, lon) => cell(await ready(), lat, lon).join();   // for the tests
+  return { ready, covered, forecast, air, square };
 };
