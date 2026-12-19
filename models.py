@@ -16,9 +16,11 @@ from rasterio.io import MemoryFile
 from rasterio.warp import Resampling, reproject
 
 import nbm
+import terrain
 
 HOURS = nbm.HOURS
-AREA = (-145, 15, -50, 62)  # west, south, east, north: plenty around the map
+STEP = {"ecmwf": 0.1, "gfs": 0.25, "gdps": 0.15}  # grid, degrees
+AREA = terrain.AREA  # west, south, east, north: plenty around the map
 NAMES = {"ecmwf": "ECMWF (Euro)", "gfs": "GFS", "gdps": "GDPS (Canada)"}
 
 
@@ -31,20 +33,9 @@ def snow_ratio(slr):
     return np.where(slr <= 0, 10, np.clip(slr, 5, 25)).astype("float32")
 
 
-def ratio_hour(valid, nbm_run):
+def ratio_hour(valid, nbm_run, last=HOURS[-1]):
     """NBM forecast hour covering a 6-hour step that ends at `valid`."""
-    return int(min(max((valid - nbm_run).total_seconds() // 3600, HOURS[0]), HOURS[-1]))
-
-
-def total_inches(steps, ratios):
-    """steps: {hour: mm of water in that 6 hours}; ratios: {hour: snow ratio}."""
-    totals = {d: 0 for d in nbm.DAYS}
-    for h in HOURS:
-        depth = np.maximum(steps[h], 0) * ratios[h] / 25.4
-        for d in nbm.DAYS:
-            if h <= d * 24:
-                totals[d] = totals[d] + depth
-    return totals
+    return int(min(max((valid - nbm_run).total_seconds() // 3600, HOURS[0]), last))
 
 
 def _crop(grid, west, north, step):
@@ -75,62 +66,99 @@ def _record(idx, pattern):
     raise LookupError(f"no record matching {pattern}")
 
 
+# Each of these returns {"snow", "precip": mm of water in the 6 hours, "temp": K at the end} and the grid.
+# Hour 0 has only a temperature.
+
 def _gfs(run, hour):
     url = (f"https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{run:%Y%m%d}/{run:%H}/atmos/"
            f"gfs.t{run:%H}z.pgrb2.0p25.f{hour:03d}")
     idx = nbm._get(url + ".idx").decode()
-    span = f"{hour - 6}-{hour} hour"
-    rain, transform = _read(nbm._get(url, _record(idx, f":APCP:surface:{span} acc fcst:")), hour)
-    share, _ = _read(nbm._get(url, _record(idx, f":CSNOW:surface:{span} ave fcst:")), hour)
-    return rain * share, transform
+    read = lambda pattern: _read(nbm._get(url, _record(idx, pattern)), hour)
+    temp, transform = read(":TMP:2 m above ground:")
+    if temp.max() < 150:   # the reader gives Celsius
+        temp = temp + 273.15
+    got = {"temp": temp}
+    if hour:
+        span = f"{hour - 6}-{hour} hour"
+        got["precip"] = read(f":APCP:surface:{span} acc fcst:")[0]
+        got["snow"] = got["precip"] * read(f":CSNOW:surface:{span} ave fcst:")[0]
+    return got, transform
 
 
 def _gdps(run, hour):
     url = (f"https://dd.weather.gc.ca/{run:%Y%m%d}/WXO-DD/model_gdps/15km/{run:%H}/{hour:03d}/"
-           f"{run:%Y%m%dT%H}Z_MSC_GDPS_Snow-Accum6h_Sfc_LatLon0.15_PT{hour:03d}H.grib2")
-    return _read(nbm._get(url), hour)
+           f"{run:%Y%m%dT%H}Z_MSC_GDPS_%s_LatLon0.15_PT{hour:03d}H.grib2")
+    temp, transform = _read(nbm._get(url % "AirTemp_AGL-2m"), hour)
+    if temp.max() < 150:
+        temp = temp + 273.15
+    got = {"temp": temp}
+    if hour:
+        got["precip"] = _read(nbm._get(url % "Precip-Accum6h_Sfc"), hour)[0]
+        got["snow"] = _read(nbm._get(url % "Snow-Accum6h_Sfc"), hour)[0]
+    return got, transform
+
+
+# The same files in two places, because the Amazon copy sometimes turns requests away
+ECMWF = ("https://storage.googleapis.com/ecmwf-open-data", "https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com")
 
 
 def _ecmwf_total(run, hour):
-    """Snowfall since the start of the run, in mm of water."""
-    url = (f"https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com/{run:%Y%m%d}/{run:%H}z/ifs/0p1/oper/"
+    try:
+        return _ecmwf_from(ECMWF[0], run, hour)
+    except (OSError, LookupError) as e:   # OSError covers every network and HTTP error
+        print(f"ECMWF hour {hour}: trying the second copy after {e!r}")
+        return _ecmwf_from(ECMWF[1], run, hour)
+
+
+def _ecmwf_from(root, run, hour):
+    """Like the others, but water is the total since the start of the run."""
+    url = (f"{root}/{run:%Y%m%d}/{run:%H}z/ifs/0p1/oper/"
            f"{run:%Y%m%d%H}0000-{hour}h-oper-fc-sfc")
+    found = {}
     for line in nbm._get(url + ".index").decode().splitlines():
         rec = json.loads(line)
-        if rec["param"] == "sf":
-            break
-    else:
-        raise LookupError(f"no snowfall record for hour {hour}")
-    blob = nbm._get(url + ".grib2", (rec["_offset"], rec["_offset"] + rec["_length"] - 1))
-    with _DECODING:
-        return _decode_ecmwf(blob, hour)
+        if rec["levtype"] == "sfc":
+            found[rec["param"]] = rec["_offset"], rec["_offset"] + rec["_length"] - 1
+    got = {}
+    for name, param in {"temp": "2t", "precip": "tp", "snow": "sf"}.items():
+        if name != "temp" and not hour:
+            continue
+        if param not in found:
+            raise LookupError(f"no {param} record for hour {hour}")
+        blob = nbm._get(url + ".grib2", found[param])
+        with _DECODING:
+            got[name], transform = _decode_ecmwf(blob, hour, param)
+    return got, transform
 
 
-def _decode_ecmwf(blob, hour):
+def _decode_ecmwf(blob, hour, param):
     msg = eccodes.codes_new_from_message(blob)   # rasterio cannot unpack this compression
     try:
         key = lambda k: eccodes.codes_get(msg, k)
-        if key("units") != "m of water equivalent" or key("stepRange") != f"0-{hour}" or key("jScansPositively"):
-            raise RuntimeError(f"unexpected ECMWF data for hour {hour}")
-        grid = eccodes.codes_get_values(msg).reshape(key("Nj"), key("Ni")) * 1000
+        units, steps, scale = ("K", str(hour), 1) if param == "2t" else (
+            {"sf": "m of water equivalent", "tp": "m"}[param], f"0-{hour}", 1000)
+        if key("units") != units or str(key("stepRange")) != steps or key("jScansPositively"):
+            raise RuntimeError(f"unexpected ECMWF {param} for hour {hour}: {key('units')}, {key('stepRange')}")
+        grid = eccodes.codes_get_values(msg).reshape(key("Nj"), key("Ni")) * scale
         return _crop(grid, key("longitudeOfFirstGridPointInDegrees"), key("latitudeOfFirstGridPointInDegrees"),
                      key("iDirectionIncrementInDegrees"))
     finally:
         eccodes.codes_release(msg)
 
 
-def _each(fetch, run):
+def _load(model, run):
+    """({hour: fields}, grid) with 6-hour water amounts and the average temperature of each step."""
+    fetch = {"gfs": _gfs, "gdps": _gdps, "ecmwf": _ecmwf_total}[model]
     fetch(run, HOURS[-1])   # fail fast when the run is not finished
     with ThreadPoolExecutor(8) as pool:
-        got = dict(zip(HOURS, pool.map(lambda h: fetch(run, h), HOURS)))
-    return {h: g for h, (g, _) in got.items()}, got[HOURS[0]][1]
-
-
-def _load(model, run):
-    if model != "ecmwf":
-        return _each({"gfs": _gfs, "gdps": _gdps}[model], run)
-    totals, transform = _each(_ecmwf_total, run)
-    return {h: totals[h] - totals.get(h - 6, 0) for h in HOURS}, transform
+        got = dict(zip([0] + HOURS, pool.map(lambda h: fetch(run, h), [0] + HOURS)))
+    steps = {}
+    for h in HOURS:
+        now, before = got[h][0], got[h - 6][0]
+        steps[h] = {"temp": (now["temp"] + before["temp"]) / 2}
+        for name in ("snow", "precip"):
+            steps[h][name] = now[name] - before[name] if model == "ecmwf" and h > 6 else now[name]
+    return steps, got[0][1]
 
 
 def newest(model, now, load=_load):
@@ -146,27 +174,62 @@ def newest(model, now, load=_load):
     raise RuntimeError(f"no complete {model} run")
 
 
-def load_ratios(nbm_run):
+def load_ratios(nbm_run, beyond=()):
+    """{hour: snow ratio} for a week, plus whichever hours in `beyond` the run has."""
     def one(h):
         url = nbm._url(nbm_run, h)
-        rng = _record(nbm._get(url + ".idx").decode(), f":SNOWLR:surface:{h} hour fcst:$")
-        with MemoryFile(nbm._get(url, rng)) as mem, mem.open() as ds:
+        try:
+            rng = _record(nbm._get(url + ".idx").decode(), f":SNOWLR:surface:{h} hour fcst:$")
+            blob = nbm._get(url, rng)
+        except LookupError:
+            if h in HOURS:
+                raise
+            return None
+        with MemoryFile(blob) as mem, mem.open() as ds:
             return snow_ratio(ds.read(1, masked=True).filled(0))
+    hours = HOURS + list(beyond)
     with ThreadPoolExecutor(8) as pool:
-        return dict(zip(HOURS, pool.map(one, HOURS)))
+        return {h: r for h, r in zip(hours, pool.map(one, hours)) if r is not None}
 
 
-def load_totals(model, now, nbm_run, ratios, crs, transform):
-    """(run, {days: inches}) on the NBM's grid."""
-    run, steps, source = newest(model, now)
+def _place(field, source, shape, crs, transform):
+    out = np.zeros(shape, "float32")
+    reproject(field, out, src_transform=source, src_crs="EPSG:4326",
+              dst_transform=transform, dst_crs=crs, resampling=Resampling.bilinear)
+    return out
 
-    def place(h):
-        out = np.zeros(ratios[HOURS[0]].shape, "float32")
-        reproject(steps[h], out, src_transform=source, src_crs="EPSG:4326",
-                  dst_transform=transform, dst_crs=crs, resampling=Resampling.bilinear)
-        return out
 
+def depth_totals(steps, ratios, place, wetter, higher):
+    """Two {days: inches}: as the model has it, and adjusted for terrain.
+
+    steps: {hour: fields}; ratios: {hour: snow ratio}; place: puts a field on the output grid."""
+    def one(h):
+        snow, precip, temp = (place(steps[h][k]) for k in ("snow", "precip", "temp"))
+        per_inch = ratios[h] / 25.4
+        return np.maximum(snow, 0) * per_inch, terrain.adjust(np.maximum(snow, 0), precip, temp, wetter, higher) * per_inch
+
+    plain, adjusted = ({d: 0 for d in nbm.DAYS} for _ in range(2))
     with ThreadPoolExecutor(4) as pool:
-        placed = dict(zip(HOURS, pool.map(place, HOURS)))
+        for i in range(0, len(HOURS), 4):   # a few at a time, to save memory
+            for h, (a, b) in zip(HOURS[i:i + 4], pool.map(one, HOURS[i:i + 4])):
+                for d in nbm.DAYS:
+                    if h <= d * 24:
+                        plain[d], adjusted[d] = plain[d] + a, adjusted[d] + b
+    return plain, adjusted
+
+
+def load_totals(model, now, nbm_run, ratios, land, crs, transform):
+    """(run, {days: inches}, {days: inches adjusted for terrain}) on the NBM's grid."""
+    run, steps, source = newest(model, now)
+    shape = ratios[HOURS[0]].shape
     matched = {h: ratios[ratio_hour(run + timedelta(hours=h), nbm_run)] for h in HOURS}
-    return run, total_inches(placed, matched)
+    return run, *depth_totals(steps, matched, lambda f: _place(f, source, shape, crs, transform),
+                              *terrain.differences(*land, crs, transform, STEP[model]))
+
+
+def mix(blend, others):
+    """Half NWS blend, half average of the terrain-adjusted models: (amount, lowest, highest).
+
+    This split had the steadiest scores against measured snow; see the backtest branch."""
+    every = np.stack([blend, *others])
+    return (blend + np.mean(others, axis=0)) / 2, every.min(axis=0), every.max(axis=0)

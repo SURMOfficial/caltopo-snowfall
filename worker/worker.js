@@ -12,11 +12,20 @@ const COLORS = [[190, 225, 250], [135, 195, 240], [80, 155, 225], [35, 110, 200]
 const ALPHA = 165;
 // Each layer: how its label starts, and the pixel row it is printed on (so layers can be stacked)
 const LAYERS = {
-  "7day": ["7d", 112], "3day": ["3d", 144],
-  "ecmwf-7day": ["EC 7d", 176], "ecmwf-3day": ["EC 3d", 208],
-  "gfs-7day": ["GFS 7d", 48], "gfs-3day": ["GFS 3d", 80],
-  "gdps-7day": ["GDPS 7d", 240], "gdps-3day": ["GDPS 3d", 16],
+  "gdps-3day": ["GDPS 3d", 13],
+  "gdps-7day": ["GDPS 7d", 36],
+  "gfs-3day": ["GFS 3d", 59],
+  "gfs-7day": ["GFS 7d", 82],
+  "7day": ["7d", 105],
+  "3day": ["3d", 128],
+  "mix-7day": ["MIX 7d", 151],
+  "mix-3day": ["MIX 3d", 174],
+  "ecmwf-7day": ["EC 7d", 197],
+  "ecmwf-3day": ["EC 3d", 220],
+  "gefs-15day": ["15d", 243],
 };
+const RANGE_BASE = 5;    // zoom of the low and high grids some layers have
+const HAS_RANGE = /^(mix|gefs)-/;
 const LABEL_FROM = 10;   // print the amount on each tile from this zoom in
 const INK = 11, HALO = 12;
 const TEXT_HEIGHT = 16;
@@ -41,7 +50,13 @@ const FONT = {
   "F": [11, "0 7ff 3ff 7 7 7 7 7 3ff 7 7 7 7 7 7 7"],
   "S": [12, "0 3f8 7fc 70e e0e e 1e fc 3f8 780 f00 e06 e0f f0e 7fc 3f8"],
   "D": [13, "0 1ff 7ff f07 e07 1e07 1c07 1c07 1c07 1c07 1c07 1e07 e07 f07 7ff 1ff"],
-  "P": [11, "0 1ff 3ff 787 707 707 707 387 1ff 7 7 7 7 7 7 7"] };
+  "P": [11, "0 1ff 3ff 787 707 707 707 387 1ff 7 7 7 7 7 7 7"],
+  "M": [16, "0 f00f f81f f81f f81f fc3f fc3f fc3f ee77 ee77 ee77 e7e7 e7e7 e7e7 e3c7 e3c7"],
+  "I": [3, "0 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7"],
+  "X": [15, "0 3c0e 1c1c e3c f38 770 3f0 3e0 1e0 3e0 3f0 778 f38 e1c 1c1e 380e"],
+  "(": [6, "1c c c e e 6 6 6 6 6 6 6 e e c c"],
+  ")": [5, "6 e c c 1c 1c 18 18 18 18 18 1c 1c c c e"],
+  "-": [5, "0 0 0 0 0 0 0 0 0 1f 0 0 0 0 0 0"] };
 
 const CRC = new Uint32Array(256).map((_, n) => {
   for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
@@ -116,12 +131,16 @@ function draw(values, z, x, y) {
 }
 
 // Forecast at one pixel of the tile, as text such as 7d 14"
-function labelFor(values, z, x, y, name, row) {
-  const scale = 2 ** (z - BASE);
+function valueAt(values, base, z, x, y, row) {
+  const scale = 2 ** (z - base);
   const at = (t, p) => Math.round(((t % scale) * 256 + p) / scale + 0.5);
-  const v = values[at(y, row) * SIDE + at(x, 128)];
+  return values[at(y, row) * SIDE + at(x, 128)];
+}
+
+function labelFor(v, name, range) {
   if (v < BANDS[0]) return "";
-  return `${name} ${v < 100 ? "<1" : Math.round(v / 100)}"`;
+  const [low, high] = range ? [Math.min(range[0], v), Math.max(range[1], v)].map(n => Math.round(n / 100)) : [0, 0];
+  return `${name} ${v < 100 ? "<1" : Math.round(v / 100)}"` + (high > low ? ` (${low}-${high})` : "");
 }
 
 function print(pixels, text, row) {
@@ -139,6 +158,21 @@ function print(pixels, text, row) {
   for (const p of ink) pixels[p] = INK;
 }
 
+// The low and high amounts at a label, or null (label without a range) if they cannot be read
+async function lowHigh(origin, layer, z, x, y, row) {
+  const shift = 2 ** (z - RANGE_BASE);
+  try {
+    return await Promise.all(["low", "high"].map(async end => {
+      const r = await fetch(`${origin}/values/${layer}-${end}/${Math.floor(x / shift)}/${Math.floor(y / shift)}.bin`,
+        { cf: { cacheEverything: true } });
+      if (r.status === 404) return 0;
+      const raw = r.ok ? await r.arrayBuffer() : new ArrayBuffer(0);
+      if (raw.byteLength !== SIDE * SIDE * 2) throw new Error("unreadable");
+      return valueAt(new Uint16Array(raw), RANGE_BASE, z, x, y, row);
+    }));
+  } catch { return null; }
+}
+
 function reply(body, status = 200, type = "image/png") {
   return new Response(body, { status, headers: {
     "Content-Type": type, "Access-Control-Allow-Origin": "*",
@@ -149,7 +183,7 @@ export default {
   async fetch(request, env) {
     const origin = env?.ORIGIN ?? ORIGIN;
     if (request.method !== "GET" && request.method !== "HEAD") return reply("Not allowed", 405, "text/plain");
-    const m = new URL(request.url).pathname.match(/^\/([a-z]*-?[37]day)\/(\d{1,2})\/(\d{1,8})\/(\d{1,8})\.png$/);
+    const m = new URL(request.url).pathname.match(/^\/([a-z]*-?\d+day)\/(\d{1,2})\/(\d{1,8})\/(\d{1,8})\.png$/);
     if (!m || !Object.hasOwn(LAYERS, m[1])) return reply("Snowfall map tiles: /{layer}/{z}/{x}/{y}.png where layer is " + Object.keys(LAYERS).join(", "), 404, "text/plain");
     const [z, x, y] = m.slice(2).map(Number);
     if (z > MAX_ZOOM || x >= 2 ** z || y >= 2 ** z) return reply("No such tile", 404, "text/plain");
@@ -172,7 +206,12 @@ export default {
     const values = new Uint16Array(raw);
     const drawn = draw(values, z, x, y);
     const [name, row] = LAYERS[m[1]];
-    const label = z >= LABEL_FROM ? labelFor(values, z, x, y, name, row) : "";
+    let label = "";
+    if (z >= LABEL_FROM) {
+      const v = valueAt(values, BASE, z, x, y, row);
+      const range = v >= BANDS[0] && HAS_RANGE.test(m[1]) ? await lowHigh(origin, m[1], z, x, y, row) : null;
+      label = labelFor(v, name, range);
+    }
     if (!label) return reply(typeof drawn === "number" ? await solid(drawn) : await png(drawn));
     const pixels = typeof drawn === "number" ? new Uint8Array(65536).fill(drawn) : drawn;
     print(pixels, label, row);

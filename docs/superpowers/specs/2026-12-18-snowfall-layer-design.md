@@ -24,3 +24,7 @@ CalTopo's server enlarges tiles past Max Zoom, and the closest zoom (21) appears
 
 **Addition: more models (chosen by the user)**
 ECMWF 0.1 degree, GFS 0.25 degree and GDPS 0.15 degree, each as 3- and 7-day layers. They give snow water; depth uses the NBM's SNOWLR at the same valid time, limited to 5-25, or 10 where the NBM has none. GFS water is 6-hour precipitation times the share of that time it falls as snow. If a model has no complete run in 36 hours it is left out, and the Worker answers 503 for it. GitHub no longer stores zooms 10-12; the Worker draws them.
+
+**Addition: model mix and 15-day outlook (chosen by the user)**
+Mix: half NBM, half the mean of the terrain-adjusted ECMWF, GFS and GDPS; labels add the lowest and highest of the four. Chosen after scoring 20 weeks of last winter plus recent weeks against GHCN and SNOTEL: the terrain step helped the plain average almost everywhere, the average alone was worse than the NBM at stations, and the half-and-half was about 6% better at mountain gauges and level elsewhere. Needs at least two models, or it is left out.
+Outlook: mean of 31 GEFS runs to day 15 with the precipitation-slope factor; labels add the 10th and 90th percentiles. Snow ratios come from the NBM to day 11, then hold its last value.

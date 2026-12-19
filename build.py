@@ -8,46 +8,74 @@ import numpy as np
 
 import models
 import nbm
+import outlook
+import terrain
 import tiles
 
 SITE = Path("site")
 
 
-def publish(prefix, totals, crs, transform):
-    for days, inches in totals.items():
-        layer = f"{prefix}{days}day"
-        count = tiles.render(inches, crs, transform, SITE / "tiles" / layer)
-        grids = tiles.write_values(inches, crs, transform, SITE / "values" / layer)
-        print(f"{layer}: {count} tiles, {grids} grids, most snow {np.nanmax(inches):.1f} in", flush=True)
+def publish(layer, inches, crs, transform, low_high=()):
+    count = tiles.render(inches, crs, transform, SITE / "tiles" / layer)
+    grids = tiles.write_values(inches, crs, transform, SITE / "values" / layer)
+    for name, v in zip(("low", "high"), low_high):
+        tiles.write_values(v, crs, transform, SITE / "values" / f"{layer}-{name}", tiles.RANGE_ZOOM)
+    print(f"{layer}: {count} tiles, {grids} grids, most snow {np.nanmax(inches):.1f} in", flush=True)
 
 
-def entry(prefix, name, run):
+def entry(prefix, name, run, days=nbm.DAYS):
     return {"prefix": prefix, "name": name, "start": run.isoformat(),
-            "end": {str(d): (run + timedelta(days=d)).isoformat() for d in nbm.DAYS}}
+            "end": {str(d): (run + timedelta(days=d)).isoformat() for d in days}}
+
+
+def missing(name, error):
+    print(f"::warning::{name} is missing from this update: {error!r}")
 
 
 def main():
     now = datetime.now(timezone.utc)
     run, ranges = nbm.pick_run(now)
     print(f"Using NBM run {run:%Y-%m-%d %H}Z")
-    totals, crs, transform = nbm.load_totals(run, ranges)
+    blend, crs, transform = nbm.load_totals(run, ranges)
     shutil.rmtree(SITE, ignore_errors=True)
     SITE.mkdir()
-    publish("", totals, crs, transform)
+    for d in nbm.DAYS:
+        publish(f"{d}day", blend[d], crs, transform)
     listed = [entry("", "NWS blend (NBM)", run)]
 
-    ratios = models.load_ratios(run)
+    ratios = models.load_ratios(run, range(174, 265, 6))
+    land = terrain.load()
+    adjusted, used = [], []
     for model, name in models.NAMES.items():
         # One model being down must not stop the others. Its layers then return
         # an error rather than a map that looks snow-free.
         try:
-            model_run, totals = models.load_totals(model, now, run, ratios, crs, transform)
+            model_run, plain, better = models.load_totals(model, now, run, ratios, land, crs, transform)
         except Exception as e:
-            print(f"::warning::{name} is missing from this update: {e!r}")
+            missing(name, e)
             continue
         print(f"Using {model} run {model_run:%Y-%m-%d %H}Z")
-        publish(f"{model}-", totals, crs, transform)
+        for d in nbm.DAYS:
+            publish(f"{model}-{d}day", plain[d], crs, transform)
         listed.append(entry(f"{model}-", name, model_run))
+        adjusted.append(better)
+        used.append(name)
+
+    if len(adjusted) >= 2:
+        for d in nbm.DAYS:
+            amount, *low_high = models.mix(blend[d], [a[d] for a in adjusted])
+            publish(f"mix-{d}day", amount, crs, transform, low_high)
+        listed.insert(1, entry("mix-", "Model mix", run) | {"uses": ["NWS blend (NBM)"] + used})
+    else:
+        missing("Model mix", RuntimeError("fewer than two models"))
+
+    try:
+        long_run, (amount, *low_high) = outlook.load_totals(now, run, ratios, land, crs, transform)
+        print(f"Using gefs run {long_run:%Y-%m-%d %H}Z")
+        publish("gefs-15day", amount, crs, transform, low_high)
+        listed.append(entry("gefs-", "15-day outlook (GEFS)", long_run, (outlook.DAYS,)))
+    except Exception as e:
+        missing("15-day outlook", e)
 
     info = {
         "updated": now.isoformat(timespec="seconds"),

@@ -18,6 +18,7 @@ WEST, SOUTH, EAST, NORTH = -138.5, 24, -59, 57.2
 EDGE = 20037508.342789244
 BLOCK = 8  # tiles per side drawn together
 VALUES_ZOOM = 7  # detail of the number grids the Cloudflare Worker draws from
+RANGE_ZOOM = 5  # detail of the low and high numbers, which are only printed
 
 
 def classify(inches):
@@ -94,15 +95,15 @@ def render(inches, crs, transform, out, zooms=ZOOMS):
         return sum(pool.map(draw, [job for z in zooms for job in blocks(z)]))
 
 
-def write_values(inches, crs, transform, out):
+def write_values(inches, crs, transform, out, zoom=VALUES_ZOOM):
     """Forecast numbers for worker/worker.js: 258 x 258 little-endian uint16, hundredths of an inch."""
     out = Path(out)
     src = np.where(np.isfinite(inches), inches, -9999).astype("float32")
-    xs, ys = tile_range(VALUES_ZOOM)
+    xs, ys = tile_range(zoom)
     count = 0
     for x in xs:
         for y in ys:
-            v = _warp(src, crs, transform, VALUES_ZOOM, x * 256 - 1, y * 256 - 1, 258, 258)
+            v = _warp(src, crs, transform, zoom, x * 256 - 1, y * 256 - 1, 258, 258)
             if v.max() >= BANDS[0]:
                 (out / str(x)).mkdir(parents=True, exist_ok=True)
                 (out / str(x) / f"{y}.bin").write_bytes(np.clip(np.rint(v * 100), 0, 65535).astype("<u2").tobytes())
