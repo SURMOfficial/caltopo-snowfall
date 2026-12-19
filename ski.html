@@ -237,8 +237,9 @@ function total(d,level,hours){const L=d.levels[level];if(hours>168&&L.best.lengt
   return [v,Math.min(v,part('low')),Math.max(v,part('high'))]}
 // An amount, with a bar in its map color (bands and colors as in tiles.py); 48 inches or more fills the bar
 const BANDS=[.1,1,2,4,6,8,12,18,24,36,48,72,100],COLORS=['#bee1fa','#87c3f0','#509be1','#236ec8','#0f41a0','#5f2da0','#912daf','#c32da0','#e13c6e','#fa8246','#ffbe3c','#fff28c','#b3273a'];   // the last one is darker on the map, too dark to see here
+const bandOf=v=>BANDS.filter(b=>v>=b).length-1;
 const cell=([v,lo,hi],hours)=>{if(v==null)return el('td',{className:'sum far'},el('b',{textContent:'–',title:'Not available in this update'}));
-  const td=el('td',{className:hours>168?'sum far':'sum'},el('b',{textContent:inches(v)+'"'}),el('span',{textContent:Math.round(lo)===Math.round(hi)?'\u00a0':`${Math.round(lo)}–${Math.round(hi)}`})),i=BANDS.filter(b=>v>=b).length-1;
+  const td=el('td',{className:hours>168?'sum far':'sum'},el('b',{textContent:inches(v)+'"'}),el('span',{textContent:Math.round(lo)===Math.round(hi)?'\u00a0':`${Math.round(lo)}–${Math.round(hi)}`})),i=bandOf(v);
   if(i>=0){td.style.setProperty('--c',COLORS[i]);td.style.setProperty('--w',Math.min(90,6+v/48*84))}return td};
 
 let backward=false;   // only when sorted by name
@@ -507,13 +508,15 @@ function graph(box,d,start,weather){
   function bars(){const w=width()/HOUR;if(w>100)return [24,mornings(full[1])];
     const by=view[1]>week?6:w>50||view[1]>start+72*HOUR?3:1,t=new Date(view[0]),out=[];t.setMinutes(0,0,0);t.setHours(Math.floor(t.getHours()/by)*by);
     while(+t<view[1]){const from=+t;t.setTime(from+by*HOUR);out.push([from,+t])}return [by,out]}
+  // The colors of the forecast totals, by the amount in the bar. The lighter edge keeps the dark ones visible
+  const barColor=(v,w)=>{const c=COLORS[Math.max(bandOf(v),0)];return {fill:c,...(w>5&&{stroke:`color-mix(in srgb,${c} 60%,#fff)`,'stroke-width':1})}};
   function drawSnow(){
     const [by,list]=bars(),L=d.levels[level],c=curvesOf(L,'best'),all=list.filter(([a,b])=>b>view[0]&&a<view[1]).map(([a,b])=>({a,b,v:at(L.best,start,b,c)-at(L.best,start,Math.max(a,now),c)}));
     const Y=frame(snow,0,Math.max(by===24?6:by===1?.5:1,...all.map(x=>x.v))*(by===24?1.15:1),3,'"'),say1=v=>v<.05?'0"':by===24?inches(v)+'"':v.toFixed(1)+'"',most=all.reduce((p,x)=>x.v>p.v+.049?x:p,{v:0}),on=hover==null?null:all.find(x=>hover>=x.a&&hover<x.b)??all.at(-1);
     snow.head.textContent=by===24?'New snow by 8 AM each morning':by===1?'New snow each hour':`New snow every ${by} hours`;
     const when=x=>by===24?` in the 24 hours to ${date(x.b)}, 8 AM`:` ${day(x.a)}, ${clock(x.a)} to ${clock(x.b)}`;
     for(const x of all){const l=Math.max(X(x.a),M.l)+1,r=Math.min(X(x.b),W-M.r)-1;if(r<=l)continue;
-      if(x.v>=.05)snow.s.append(svg('rect',{x:l,width:Math.max(r-l,1),y:Math.min(Y(x.v),snow.H-M.b-2),height:Math.max(snow.H-M.b-Y(x.v),2),rx:Math.min(3,(r-l)/3),fill:'var(--best)',opacity:on?on===x?1:.4:x.b>week+DAY/2?.5:1}));
+      if(x.v>=.05)snow.s.append(svg('rect',{x:l,width:Math.max(r-l,1),y:Math.min(Y(x.v),snow.H-M.b-2),height:Math.max(snow.H-M.b-Y(x.v),2),rx:Math.min(3,(r-l)/3),...barColor(x.v,r-l),opacity:on?on===x?1:.4:x.b>week+DAY/2?.5:1}));
       if(by===24&&x.v>=.1&&r-l>13)snow.s.append(svg('text',{x:(l+r)/2,y:Y(x.v)-4,'text-anchor':'middle',class:'n'},inches(x.v)))}
     const wet=rains().filter(([a,b])=>b>view[0]&&a<view[1]);wetKey.hidden=!wet.length;
     on?say(snow,say1(on.v),when(on)+(wet.some(([a,b])=>b>on.a&&a<on.b)?', rain likely':'')):most.v<.05?say(snow,'No snow',' expected in this time'):say(snow,'Most: '+say1(most.v),when(most))}
