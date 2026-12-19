@@ -75,19 +75,22 @@ def sum_inches(grids):
     return {d: sum(grids[h] for h in HOURS if h <= d * 24) * INCHES_PER_METER for d in DAYS}
 
 
+def read_amount(run, hour, byte_range):
+    """Snowfall (m) in the 6 hours ending at `hour`, and its grid."""
+    blob = _get(_url(run, hour), byte_range)
+    if blob[:4] != b"GRIB" or blob[-4:] != b"7777":
+        raise RuntimeError(f"damaged data for hour {hour}")
+    with MemoryFile(blob) as mem, mem.open() as ds:
+        tags = ds.tags(1)
+        valid = int(tags["GRIB_VALID_TIME"].split()[0])
+        if (tags["GRIB_ELEMENT"], tags["GRIB_UNIT"]) != ("SnowAmt06", "[m]") \
+                or valid != int((run + timedelta(hours=hour)).timestamp()):
+            raise RuntimeError(f"unexpected data for hour {hour}: {tags}")
+        return ds.read(1, masked=True).astype("float32").filled(np.nan), ds.crs, ds.transform
+
+
 def load_totals(run, ranges):
     with ThreadPoolExecutor(8) as pool:
-        blobs = dict(zip(HOURS, pool.map(lambda h: _get(_url(run, h), ranges[h]), HOURS)))
-    grids = {}
-    for hour, blob in blobs.items():
-        if blob[:4] != b"GRIB" or blob[-4:] != b"7777":
-            raise RuntimeError(f"damaged data for hour {hour}")
-        with MemoryFile(blob) as mem, mem.open() as ds:
-            tags = ds.tags(1)
-            valid = int(tags["GRIB_VALID_TIME"].split()[0])
-            if (tags["GRIB_ELEMENT"], tags["GRIB_UNIT"]) != ("SnowAmt06", "[m]") \
-                    or valid != int((run + timedelta(hours=hour)).timestamp()):
-                raise RuntimeError(f"unexpected data for hour {hour}: {tags}")
-            grids[hour] = ds.read(1, masked=True).astype("float32").filled(np.nan)
-            crs, transform = ds.crs, ds.transform
-    return sum_inches(grids), crs, transform
+        got = dict(zip(HOURS, pool.map(lambda h: read_amount(run, h, ranges[h]), HOURS)))
+    _, crs, transform = got[HOURS[0]]
+    return sum_inches({h: g[0] for h, g in got.items()}), crs, transform

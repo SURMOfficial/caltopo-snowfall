@@ -19,6 +19,7 @@ import nbm
 import terrain
 
 HOURS = nbm.HOURS
+EXTRA = [174, 180, 186, 192]   # so a run older than the NBM's still covers its 7 days at the ski areas
 STEP = {"ecmwf": 0.1, "gfs": 0.25, "gdps": 0.15}  # grid, degrees
 AREA = terrain.AREA  # west, south, east, north: plenty around the map
 NAMES = {"ecmwf": "ECMWF (Euro)", "gfs": "GFS", "gdps": "GDPS (Canada)"}
@@ -150,10 +151,21 @@ def _load(model, run):
     """({hour: fields}, grid) with 6-hour water amounts and the average temperature of each step."""
     fetch = {"gfs": _gfs, "gdps": _gdps, "ecmwf": _ecmwf_total}[model]
     fetch(run, HOURS[-1])   # fail fast when the run is not finished
+
+    def one(h):
+        try:
+            return fetch(run, h)
+        except LookupError:
+            if h in EXTRA:
+                return None
+            raise
+    hours = [0] + HOURS + EXTRA
     with ThreadPoolExecutor(8) as pool:
-        got = dict(zip([0] + HOURS, pool.map(lambda h: fetch(run, h), [0] + HOURS)))
+        got = dict(zip(hours, pool.map(one, hours)))
     steps = {}
-    for h in HOURS:
+    for h in hours[1:]:
+        if got[h] is None:
+            break
         now, before = got[h][0], got[h - 6][0]
         steps[h] = {"temp": (now["temp"] + before["temp"]) / 2}
         for name in ("snow", "precip"):
@@ -219,12 +231,13 @@ def depth_totals(steps, ratios, place, wetter, higher):
 
 
 def load_totals(model, now, nbm_run, ratios, land, crs, transform):
-    """(run, {days: inches}, {days: inches adjusted for terrain}) on the NBM's grid."""
+    """(run, {days: inches}, {days: inches adjusted for terrain}, steps, their grid); inches on the NBM's grid."""
     run, steps, source = newest(model, now)
     shape = ratios[HOURS[0]].shape
     matched = {h: ratios[ratio_hour(run + timedelta(hours=h), nbm_run)] for h in HOURS}
-    return run, *depth_totals(steps, matched, lambda f: _place(f, source, shape, crs, transform),
-                              *terrain.differences(*land, crs, transform, STEP[model]))
+    plain, adjusted = depth_totals(steps, matched, lambda f: _place(f, source, shape, crs, transform),
+                                   *terrain.differences(*land, crs, transform, STEP[model]))
+    return run, plain, adjusted, steps, source
 
 
 def mix(blend, others):

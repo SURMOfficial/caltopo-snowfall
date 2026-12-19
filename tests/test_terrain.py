@@ -36,5 +36,9 @@ def test_outlook_average_and_range():
     assert (mean[0, 0], low[0, 0], high[0, 0]) == pytest.approx((45, 9, 81), rel=1e-4)
 
 def test_outlook_adds_up_all_runs_and_steps():
-    totals, steps, _ = outlook.load_runs(None, lambda run, m, h: (np.full((1, 1), outlook.MEMBERS.index(m) + (h == 6), "float32"), "grid"))
+    def water(run, m, h):
+        grid = np.full((1, 1), outlook.MEMBERS.index(m) + (h == 6), "float32")
+        return grid, grid * 2, "grid"
+    totals, steps, _, places = outlook.load_runs(None, water, lambda grid, transform: grid[0])
+    assert len(places[384][0]) == 31 and places[6][1][3][0] == 8
     assert totals[3, 0, 0] == 3 * 60 + 1 and steps[6][0, 0] == pytest.approx(16) and steps[12][0, 0] == pytest.approx(15)

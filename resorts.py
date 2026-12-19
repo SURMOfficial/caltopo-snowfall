@@ -1,0 +1,167 @@
+"""Forecasts for ski areas at base, middle and upper elevation.
+
+resorts.json comes from OpenSkiMap / OpenStreetMap (ODbL): operating downhill areas
+in the US and Canada with known elevations, inside the forecast area.
+"""
+import json
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
+from pathlib import Path
+
+import numpy as np
+from rasterio.warp import transform as project
+
+import models
+import nbm
+import outlook
+import terrain
+
+LEVELS = ("base", "middle", "upper")
+WEEK = 28   # six-hour steps the models are mixed for; the 31-run ensemble carries on from there
+NBM_HOURS = range(6, 265, 6)
+
+
+def load_list(path=Path(__file__).with_name("resorts.json")):
+    return json.loads(path.read_text(encoding="utf8"))
+
+
+def sampler(places):
+    """A function giving a lat/lon grid's values, interpolated, at the ski areas."""
+    lat, lon = (np.array([p[k] for p in places]) for k in ("lat", "lon"))
+
+    def sample(grid, t):
+        x, y = (lon - t.c) / t.a - 0.5, (lat - t.f) / t.e - 0.5
+        i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+        f, g = x - i, y - j
+        return ((grid[j, i] * (1 - f) + grid[j, i + 1] * f) * (1 - g)
+                + (grid[j + 1, i] * (1 - f) + grid[j + 1, i + 1] * f) * g).astype("float32")
+    return sample
+
+
+def cells(places, crs, transform, shape):
+    xs, ys = project("EPSG:4326", crs, [p["lon"] for p in places], [p["lat"] for p in places])
+    col = ((np.array(xs) - transform.c) / transform.a).astype(int)
+    row = ((np.array(ys) - transform.f) / transform.e).astype(int)
+    if row.min() < 0 or col.min() < 0 or row.max() >= shape[0] or col.max() >= shape[1]:
+        raise RuntimeError("a ski area is outside the forecast grid")
+    return row, col
+
+
+def wetter_with_height(precip, height, row, col, reach=7):
+    """How fast normal precipitation grows with height around each place: log per m, 0 to 0.001."""
+    out = []
+    for r, c in zip(row, col):
+        near = np.s_[max(r - reach, 0):r + reach + 1, max(c - reach, 0):c + reach + 1]
+        h, p = height[near].ravel(), np.log(np.maximum(precip[near].ravel(), 1))
+        out.append(((h - h.mean()) * (p - p.mean())).mean() / max(h.var(), 2500))
+    return np.clip(out, 0, 0.001)
+
+
+def blend_steps(run, row, col):
+    """{hour: inches} from the NBM at the ski areas, as far as the run goes."""
+    def one(h):
+        try:
+            grid, _, _ = nbm.read_amount(run, h, nbm.find_record(nbm.fetch_idx(run, h), h))
+        except LookupError:
+            if h in nbm.HOURS:
+                raise
+            return None
+        return np.nan_to_num(grid[row, col]) * nbm.INCHES_PER_METER
+    with ThreadPoolExecutor(8) as pool:
+        return {h: v for h, v in zip(NBM_HOURS, pool.map(one, NBM_HOURS)) if v is not None}
+
+
+def week(blend, water_here, water_there, ratio):
+    """Six-hour inches at one level for the mixed days: (best, {source: inches}).
+
+    blend: steps x places inches from the NBM at its own cell height
+    water_here, water_there: {model: steps x places} inches of water at that cell's height and at the level's
+    ratio: steps x places snow ratio"""
+    if not water_there:
+        return blend, {"nbm": blend}
+    here, there = (np.mean(list(w.values()), axis=0) for w in (water_here, water_there))
+    lifted = blend * np.clip((there + 0.005) / (here + 0.005), 0.25, 4)   # the NBM, moved to the level
+    return (lifted + there * ratio) / 2, {"nbm": lifted} | {m: w * ratio for m, w in water_there.items()}
+
+
+def extend(best, sources, runs):
+    """Carry the first week on with the ensemble. Cumulative (best, low, high), starting at 0.
+
+    best: week steps x places; sources: {name: same}; runs: 31 x all steps x places"""
+    total = lambda a, axis=0: np.cumsum(a, axis=axis)
+    first = total(best)
+    spread = np.stack([total(s) for s in sources.values()])
+    low, high = np.minimum(spread.min(axis=0), first), np.maximum(spread.max(axis=0), first)
+    if runs is not None and runs.shape[1] > len(best):
+        later = total(runs[:, len(best):], axis=1)
+        mean = later.mean(axis=0)
+        p10, p90 = np.percentile(later, [10, 90], axis=0)
+        line = first[-1] + mean
+        down = np.hypot(first[-1] - low[-1], np.maximum(mean - p10, 0))
+        up = np.hypot(high[-1] - first[-1], np.maximum(p90 - mean, 0))
+        first, low, high = (np.concatenate(p) for p in ((first, line), (low, np.maximum(line - down, 0)), (high, line + up)))
+    low = np.maximum.accumulate(low, axis=0)
+    zero = np.zeros((1, first.shape[1]))
+    return [np.concatenate([zero, a]) for a in (first, np.minimum(low, first), np.maximum.accumulate(high, axis=0))]
+
+
+def forecast(places, run, ratios, land, crs, transform, weather, ensemble, blend=None):
+    """[{level: series}] for each ski area.
+
+    weather: {model: (run, steps, grid)}; ensemble: (run, {hour: (snow, precip)}, {hour: K}) or None"""
+    precip, height = land
+    row, col = cells(places, crs, transform, height.shape)
+    sample, cell = sampler(places), height[row, col]
+    growth = wetter_with_height(precip, height, row, col)
+    blend = blend or blend_steps(run, row, col)
+    last = max(ratios)
+    ratio = lambda s: ratios[models.ratio_hour(run + timedelta(hours=6 * s), run, last)][row, col]
+    week_ratio = np.stack([ratio(s) for s in range(1, WEEK + 1)])
+    lands = {m: [f[row, col] for f in terrain.differences(precip, height, crs, transform, step)]
+             for m, step in {**{m: models.STEP[m] for m in weather}, **({"gefs": outlook.STEP} if ensemble else {})}.items()}
+
+    samples = {}
+    for m, (began, steps, grid) in weather.items():
+        late = int((run - began).total_seconds() // 3600)
+        hours = [6 * s + late for s in range(1, WEEK + 1)]
+        if all(h in steps for h in hours):   # a run too old to cover the week is left out
+            samples[m] = [[sample(steps[h][k], grid) for k in ("snow", "precip", "temp")] for h in hours]
+
+    def water(m, snow, rain, temp, rise):
+        wetter, higher = lands[m]
+        return terrain.adjust(np.maximum(snow, 0), np.maximum(rain, 0), temp,
+                              wetter * np.clip(np.exp(growth * rise), 0.5, 2), higher + rise) / 25.4
+
+    here = {m: np.stack([water(m, *f, 0 * cell) for f in steps]) for m, steps in samples.items()}
+    tops = {"base": [p["base"] for p in places], "upper": [p["top"] for p in places]}
+    tops["middle"] = [(p["base"] + p["top"]) / 2 for p in places]
+    amount = np.stack([blend[6 * s] for s in range(1, WEEK + 1)])
+    result = [{} for _ in places]
+    for level in LEVELS:
+        rise = np.array(tops[level]) - cell
+        there = {m: np.stack([water(m, *f, rise) for f in steps]) for m, steps in samples.items()}
+        best, sources = week(amount, here, there, week_ratio)
+        runs = None
+        if ensemble:
+            began, at, temps = ensemble
+            late = int((run - began).total_seconds() // 3600)
+            count = (outlook.LONG[-1] - late) // 6
+            runs = np.stack([water("gefs", np.stack(at[6 * s + late][0]), np.stack(at[6 * s + late][1]), temps[6 * s + late], rise)
+                             * ratio(s) for s in range(1, count + 1)], axis=1)
+        lines = dict(zip(("best", "low", "high"), extend(best, sources, runs)))
+        for name, inches in sources.items():
+            lines[name] = np.concatenate([np.zeros((1, len(places))), np.cumsum(inches, axis=0)])
+        if runs is not None:
+            lines["gefs"] = np.concatenate([np.zeros((1, len(places))), np.cumsum(runs.mean(axis=0), axis=0)])
+        for i, r in enumerate(result):
+            r[level] = {"m": round(tops[level][i])} | {k: [round(float(x), 1) for x in v[:, i]] for k, v in lines.items()}
+    return result
+
+
+def publish(out, places, run, now, result):
+    out.mkdir(parents=True, exist_ok=True)
+    for p, levels in zip(places, result):
+        (out / f"{p['id']}.json").write_text(json.dumps(p | {"start": run.isoformat(), "levels": levels}, ensure_ascii=False,
+                                                        separators=(",", ":")), encoding="utf8")
+    (out / "list.json").write_text(json.dumps({"updated": now.isoformat(timespec="seconds"), "start": run.isoformat(), "areas": places},
+                                              ensure_ascii=False, separators=(",", ":")), encoding="utf8")

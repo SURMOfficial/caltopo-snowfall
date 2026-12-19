@@ -9,6 +9,7 @@ import numpy as np
 import models
 import nbm
 import outlook
+import resorts
 import terrain
 import tiles
 
@@ -45,12 +46,13 @@ def main():
 
     ratios = models.load_ratios(run, range(174, 265, 6))
     land = terrain.load()
-    adjusted, used = [], []
+    places = resorts.load_list()
+    adjusted, used, weather, ensemble = [], [], {}, None
     for model, name in models.NAMES.items():
         # One model being down must not stop the others. Its layers then return
         # an error rather than a map that looks snow-free.
         try:
-            model_run, plain, better = models.load_totals(model, now, run, ratios, land, crs, transform)
+            model_run, plain, better, steps, grid = models.load_totals(model, now, run, ratios, land, crs, transform)
         except Exception as e:
             missing(name, e)
             continue
@@ -59,6 +61,7 @@ def main():
             publish(f"{model}-{d}day", plain[d], crs, transform)
         listed.append(entry(f"{model}-", name, model_run))
         adjusted.append(better)
+        weather[model] = model_run, steps, grid
         used.append(name)
 
     if len(adjusted) >= 2:
@@ -70,12 +73,22 @@ def main():
         missing("Model mix", RuntimeError("fewer than two models"))
 
     try:
-        long_run, (amount, *low_high) = outlook.load_totals(now, run, ratios, land, crs, transform)
+        sample = resorts.sampler(places)
+        long_run, (amount, *low_high), at = outlook.load_totals(now, run, ratios, land, crs, transform, sample)
+        ensemble = long_run, at, outlook.temperatures(long_run, sample)
         print(f"Using gefs run {long_run:%Y-%m-%d %H}Z")
         publish("gefs-15day", amount, crs, transform, low_high)
         listed.append(entry("gefs-", "15-day outlook (GEFS)", long_run, (outlook.DAYS,)))
     except Exception as e:
         missing("15-day outlook", e)
+
+    try:
+        resorts.publish(SITE / "ski" / "data", places, run, now,
+                        resorts.forecast(places, run, ratios, land, crs, transform, weather, ensemble))
+        shutil.copy("ski.html", SITE / "ski" / "index.html")
+        print(f"{len(places)} ski areas")
+    except Exception as e:
+        missing("Ski area dashboard", e)
 
     info = {
         "updated": now.isoformat(timespec="seconds"),
