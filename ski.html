@@ -411,7 +411,7 @@ async function card(id,first){
   part(box,'Snow forecast','New snow from now, with the range between forecasts.').append(el('table',{},el('thead',{},el('tr',{},el('th'),...SPANS.map(([,t])=>el('th',{scope:'col'},...brief_(t))))),body));
   const weather=airOf(area,d);graph(part(box,'Forecast graphs','Snow, temperature and wind. Pick an elevation and how far ahead to look.'),d,start,weather);
   rightNow(part(box,'Current conditions','Estimated from current forecast, not measured'),part(box,'Nearby measurements','Latest readings from snow gauges and weather stations.'),area,d,weather);
-  if(!area.points)mountain(part(box,'Mountain status','Open terrain, runs and lifts.'),area)}
+  if(!area.points)mountain(part(box,'Terrain status','Open terrain, runs and lifts.'),area)}
 
 // New snow in the 24 hours up to 8 AM each morning; the first one counts from now.
 function mornings(end){const out=[],t=new Date(now);t.setHours(8,0,0,0);if(+t<=now)t.setDate(t.getDate()+1);
