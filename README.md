@@ -15,6 +15,8 @@ The web page has the legend, the forecast period and the last update time.
 ## Ski area dashboard
 https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour and 7-day totals at base, middle and upper elevation, and a zoomable 15-day graph, for any listed ski area. A table compares your areas, each area shows new snow by 8 AM each morning, and `gauges.py` adds snow depth now from nearby USDA NRCS mountain gauges (mostly western US).
 
+**Map view:** the ski page can show the list on a map over the same snowfall layers as CalTopo, read from the tile Worker and `info.json`.
+
 **Sync code:** optional, keeps a list the same on several devices without accounts. `sync.js` encrypts the list in the browser with a random 130-bit code and merges changes; `worker/sync.js` is a separate Cloudflare Worker (`caltopo-snowfall-sync`, D1 database bound as `DB`) that stores only the encrypted list under an id derived from the code.
 
 **Open terrain:** `status.py` reads what is open from the resorts that publish it in a readable form (25 ski areas) and `.github/workflows/status.yml` saves it every hour as `status.json` on the `status` branch, which the page reads. Other ski areas get a link to their website.

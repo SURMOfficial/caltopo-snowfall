@@ -42,6 +42,13 @@ td b{font-size:1.2rem;font-weight:600}td span,th span{display:block;color:var(--
 .tip div{display:flex;gap:6px;align-items:center}.key{display:inline-block;width:16px;height:0;border-top:2px solid;flex:none}
 .keys label{display:inline-flex;gap:6px;align-items:center;font-size:.875rem;cursor:pointer}.box{width:16px;height:10px;background:var(--best);opacity:.2}
 #compare thead th:first-child{text-align:left}#compare thead button{border:0;padding:2px 0;background:none;font-size:.8125rem;color:var(--ink2)}#compare thead [aria-sort] button{color:var(--ink);font-weight:600}
+#views{margin:0 0 10px}#mapview .row{margin:0 0 10px}select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 8px;max-width:100%}
+#overmap{height:min(68vh,620px);min-height:300px;border-radius:8px;position:relative;z-index:0;background:var(--page)}
+#overmap .gray{filter:grayscale(1) contrast(.85) brightness(1.1)}@media (max-width:560px){#overmap{height:56vh}}
+#legend{display:flex;margin:10px 0 4px;font-size:.75rem;color:var(--ink2)}#legend div{flex:1;min-width:0}#legend i{display:block;height:12px}#mapsay{margin:4px 0 0}
+.spot{cursor:pointer}.spot i{position:absolute;inset:0;box-sizing:border-box;border-radius:50%;border:2px solid #fff;box-shadow:0 0 5px #000;background:#8a8a8a;color:#fff;font:700 11px/24px system-ui,sans-serif;text-align:center}.spot.new i{border-color:#ffd23e}
+.spot b{display:none;position:absolute;left:32px;top:4px;padding:1px 7px;border-radius:6px;background:#191919e0;color:#fff;font:600 12px/18px system-ui,sans-serif;white-space:nowrap}.spot:hover{z-index:9999!important}.spot:hover b,.spot:focus-visible b,.named .spot b{display:block}
+.choose button{display:block;width:100%;margin:4px 0;text-align:left;color:#191919;background:#fff;border-color:#bbb}
 #compare tbody a{color:inherit;font-weight:600}#compare tbody tr{cursor:pointer}#compare tbody tr:hover,#compare .fresh{background:var(--hover)}.back{margin:0 0 12px}#compare td b{font-size:1rem}#compare .row{margin:0 0 6px;justify-content:space-between}
 h3{font-size:.9375rem;font-weight:600;margin:14px 0 6px}
 .days{display:flex;gap:2px;margin:0;padding:0 0 4px;list-style:none;overflow-x:auto;font-size:.75rem;color:var(--ink2);text-align:center}
@@ -69,7 +76,10 @@ details{margin:6px 0}summary{cursor:pointer;color:var(--best)}details h4{margin:
 <dialog id="syncer" aria-labelledby="synctitle"><div><h2 id="synctitle">Sync your list</h2><div id="syncbody"></div>
 <p class="soft" id="syncsay" role="status"></p><div class="set"><button id="syncclose">Close</button></div></div></dialog>
 <article id="viewing" hidden><span>You are looking at a list from a link. Changes here do not affect your synced list.</span><button id="own">Show my list</button></article>
+<div id="views" class="set" role="group" aria-label="View" hidden><button data-view="table">Table</button><button data-view="map">Map</button></div>
 <article id="compare" hidden></article>
+<article id="mapview" hidden><div class="row"><label>Timespan <select id="span"></select></label><label>Model <select id="model"></select></label></div>
+<div id="overmap"></div><div id="legend"></div><p class="soft" id="mapsay" role="status"></p></article>
 <div id="cards"></div>
 <p class="soft">Forecasts are inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts; measured snow often lands outside it. Days 1–7 use the model mix: half NWS blend, half ECMWF, GFS and Canada's GDPS adjusted for terrain. After that the line follows the average of 31 GFS ensemble runs, so it shows whether a snowy or dry stretch is likely rather than a dependable amount.</p>
 <p class="soft">Open terrain comes from the resorts' own reports, checked about once an hour. The percentage is by area where the resort gives acres, otherwise by number of runs. Always check the resort's conditions page before you go.</p>
@@ -120,18 +130,21 @@ const cell=([v,lo,hi])=>el('td',{},el('b',{textContent:inches(v)+'"'}),el('span'
 
 let backward=false;   // only when sorted by name
 // The page shows either the table or one place. Opening a place adds a step to the browser's history, so Back closes it.
+let mode='table';try{if(localStorage.getItem('ski-view')==='map')mode='map'}catch{}
 let chosen=null,fresh=null,listTop=0;const failed={};
 function openPlace(id){fresh=null;listTop=scrollY;history.replaceState({list:1},'');history.pushState({place:id},'');chosen=id;compare();scrollTo(0,0);document.querySelector('#a-'+CSS.escape(id)+' .back').focus({preventScroll:true})}
 function closePlace(then){if(history.state?.place){addEventListener('popstate',()=>then?.(),{once:true});history.back()}else{chosen=null;compare();then?.()}}
 addEventListener('popstate',e=>{const was=chosen;chosen=e.state?.place??null;
   if(e.state&&location.hash.length>1)syncer.code()&&!viewing?bare():history.replaceState(e.state,'','#'+mine.join(','));   // the list may have changed since
   compare();
-  if(was&&!chosen){scrollTo(0,listTop);document.querySelector(`#compare a[data-id="${CSS.escape(was)}"]`)?.focus({preventScroll:true})}});
+  if(was&&!chosen){scrollTo(0,listTop);document.querySelector(`#compare a[data-id="${CSS.escape(was)}"]`)?.focus({preventScroll:true});if(mode==='map')pins[was]?.getElement()?.focus({preventScroll:true})}});
 function compare(){
   if(!areas.length)return;
   if(!mine.includes(chosen))chosen=null;
   for(const box of $('cards').children)box.hidden=box.id!=='a-'+chosen;
-  $('compare').hidden=!!chosen;
+  $('compare').hidden=!!chosen||mode==='map';$('mapview').hidden=!!chosen||mode!=='map';$('views').hidden=!!chosen;
+  for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.view===mode);
+  if(!$('mapview').hidden)overview();
   if(!mine.length){$('compare').replaceChildren(el('p',{textContent:'Your list is empty. Search for a ski area above, or add a custom location.'}));return}
   const waiting=mine.filter(id=>!loaded[id]);
   const rows=mine.filter(id=>loaded[id]).map(id=>({id,d:loaded[id],by:sorted==='name'?0:total(loaded[id],height,sorted)[0]})).sort((a,b)=>sorted==='name'?label(a.d).localeCompare(label(b.d),undefined,{numeric:true})*(backward?-1:1):b.by-a.by);
@@ -356,6 +369,58 @@ $('custom').onclick=()=>pickSpot();$('cancel').onclick=()=>$('picker').close();
 $('save').onclick=()=>{const id=spotId($('name').value.trim()||'Custom location',spots.base,spots.top);$('picker').close();
   if(editing&&mine.includes(editing)&&id!==editing){mine=[...new Set(mine.map(x=>x===editing?id:x))];if(chosen===editing){chosen=id;history.replaceState({place:id},'')}keep();show()}else if(!editing)add(id)};
 $('name').onkeydown=e=>{if(e.key==='Enter'&&!$('save').disabled)$('save').click()};
+
+// The map view: every place on the list over the same snowfall layers CalTopo uses (worker/worker.js)
+const TILES='https://caltopo-snowfall.surmofficial.workers.dev/',pins={},GRIDS='https://surmofficial.github.io/caltopo-snowfall/values/',grids={};let big,overlay,layers,layersFile;
+const layerList=()=>layersFile??=fetch('../info.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{layersFile=null;throw e});
+// The same numbers and smoothing the overlay is drawn from: 258 x 258 hundredths of an inch per zoom 7 tile, with a 1-cell border
+const grid=path=>grids[path]??=fetch(GRIDS+path,{cache:'no-cache'}).then(async r=>{
+  if(r.status===404){if(path.endsWith('ok')||!await grid(path.split('/')[0]+'/ok'))throw Error('no layer');return null}   // nothing stored means no snow
+  if(!r.ok)throw Error(r.status);const raw=await r.arrayBuffer();if(path.endsWith('ok'))return true;
+  if(raw.byteLength!==258*258*2)throw Error('unreadable');return new Uint16Array(raw)}).catch(e=>{delete grids[path];throw e});
+async function amountAt(layer,lat,lon){const n=128,x=(lon+180)/360*n,f=lat*Math.PI/180,y=(1-Math.asinh(Math.tan(f))/Math.PI)/2*n,v=await grid(`${layer}/${Math.floor(x)}/${Math.floor(y)}.bin`);
+  if(!v)return 0;const c=(x%1)*256+.5,r=(y%1)*256+.5,i=Math.floor(c),j=Math.floor(r),g=c-i,h=r-j,k=j*258+i;
+  return ((v[k]*(1-g)+v[k+1]*g)*(1-h)+(v[k+258]*(1-g)+v[k+259]*g)*h)/100}
+function colorPins(){if(!layers||!overlay)return;const m=layers.models[$('model').value],d=$('span').value,want=m.prefix+d+'day';
+  for(const id in pins){const pin=pins[id];if(pin.layer===want)continue;pin.layer=want;const a=info(id),{lat,lng}=pin.getLatLng();
+    const paint=(v)=>{if(pin.layer!==want||pins[id]!==pin)return;const e=pin.getElement(),dot=e.querySelector('i'),band=v==null?-1:layers.bands.filter(b=>v>=b).length-1;
+      dot.textContent=v==null?'?':inches(v);dot.style.background=v==null?'':band<0?'#fff':layers.colors[band];dot.style.color=v!=null&&(band<3||band>8)?'#111':'';
+      const text=label(a)+(v==null?': no forecast':`: ${inches(v)}"`);e.querySelector('b').textContent=text;e.setAttribute('aria-label',text)};
+    amountAt(want,lat,lng).then(paint,()=>{paint(null);pin.layer=null})}}
+function drawOverlay(){const m=layers.models[$('model').value],d=$('span').value,t=x=>new Date(x).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric'});
+  overlay?.remove();let broken=false;const text=`Inches of new snow from ${t(m.start)} to ${t(m.end[d])}. No color means under 0.1". Each place shows the amount from this layer, which can differ from the table's base, middle and upper estimates.`;
+  overlay=L.tileLayer(`${TILES}${m.prefix}${d}day/{z}/{x}/{y}.png`,{minZoom:3,maxZoom:17,bounds:[[24,-138.5],[57.2,-59]]}).on('tileerror',()=>{if(!broken){broken=true;$('mapsay').textContent='Some of the snowfall layer could not be loaded. Try again in a moment. '+text}}).addTo(big);
+  $('mapsay').textContent=text;colorPins()}
+function setUpOverlay(){
+  layers.bands.forEach((b,i)=>{const bar=el('i');bar.style.background=layers.colors[i];$('legend').append(el('div',{},bar,b+(i===layers.bands.length-1?'+':'')))});
+  const spans=[...new Set(layers.models.flatMap(m=>Object.keys(m.end)))].sort((a,b)=>a-b),has=d=>layers.models.findIndex(m=>m.end[d]);
+  $('span').append(...spans.map(d=>new Option(`Next ${d} days`,d)));$('model').append(...layers.models.map((m,i)=>new Option(m.name,i)));
+  if(spans.includes('7'))$('span').value='7';
+  const mix=layers.models.findIndex(m=>m.prefix==='mix-');$('model').value=mix<0?0:mix;
+  let usual=$('model').value;   // not every model has every timespan, so changing one may change the other
+  const model=()=>layers.models[$('model').value];
+  $('span').onchange=()=>{const d=$('span').value;if(layers.models[usual].end[d])$('model').value=usual;else if(!model().end[d])$('model').value=has(d);drawOverlay()};
+  $('model').onchange=()=>{usual=$('model').value;if(!model().end[$('span').value])$('span').value=model().end[7]?'7':Object.keys(model().end)[0];drawOverlay()};
+  drawOverlay()}
+function choosePin(id){const at=big.latLngToContainerPoint(pins[id].getLatLng()),close=mine.filter(x=>pins[x]&&big.latLngToContainerPoint(pins[x].getLatLng()).distanceTo(at)<20);
+  if(close.length<2){openPlace(id);return}
+  L.popup({offset:[0,-6]}).setLatLng(pins[id].getLatLng()).setContent(el('div',{className:'choose'},...close.map(x=>el('button',{textContent:label(info(x)),onclick(){big.closePopup();openPlace(x)}})))).openOn(big)}
+async function overview(){
+  try{await library()}catch{$('mapsay').textContent='Could not load the map. Check your connection and try again.';return}
+  if($('mapview').hidden)return;
+  if(!big){big=L.map('overmap',{maxZoom:17,minZoom:3});L.control.scale().addTo(big);
+    L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{className:'gray',maxZoom:17,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'}).addTo(big);
+    const names=()=>$('overmap').classList.toggle('named',big.getZoom()>=9);big.on('zoomend',names);big.setView([43,-112],5);names();
+    layerList().then(x=>{layers=x;setUpOverlay()}).catch(()=>{$('mapsay').textContent='Could not load the snowfall layers. Try refreshing the page.'})}
+  big.invalidateSize();
+  for(const id in pins)if(!mine.includes(id)){pins[id].remove();delete pins[id]}
+  let added=false;
+  for(const id of mine){const a=info(id);
+    if(!pins[id]){added=true;pins[id]=L.marker([a.lat,a.lon],{icon:L.divIcon({className:'spot',iconSize:[28,28],html:el('div',{},el('i'),el('b',{textContent:label(a)}))}),alt:label(a),riseOnHover:true}).on('click',()=>choosePin(id)).addTo(big);pins[id].getElement().setAttribute('aria-label',label(a))}
+    pins[id].getElement().classList.toggle('new',id===fresh)}
+  colorPins();
+  if(added&&!mine.every(id=>big._fitted&&big.getBounds().contains(pins[id].getLatLng()))){big._fitted=true;big.fitBounds(mine.map(id=>pins[id].getLatLng()),{padding:[40,40],maxZoom:10})}}
+for(const b of $('views').children)b.onclick=()=>{mode=b.dataset.view;try{localStorage.setItem('ski-view',mode)}catch{}compare()};
 
 let pick=0;
 function search(){const words=plain($('q').value).split(/[\s,]+/).filter(Boolean);pick=0;
