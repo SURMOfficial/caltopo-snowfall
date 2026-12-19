@@ -5,6 +5,7 @@ forecast snow-to-liquid ratio at the same place and time.
 """
 import json
 import re
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
@@ -19,6 +20,9 @@ import nbm
 HOURS = nbm.HOURS
 AREA = (-145, 15, -50, 62)  # west, south, east, north: plenty around the map
 NAMES = {"ecmwf": "ECMWF (Euro)", "gfs": "GFS", "gdps": "GDPS (Canada)"}
+
+
+_DECODING = threading.Lock()   # eccodes crashes or hangs when threads decode at once
 
 
 def snow_ratio(slr):
@@ -98,6 +102,11 @@ def _ecmwf_total(run, hour):
     else:
         raise LookupError(f"no snowfall record for hour {hour}")
     blob = nbm._get(url + ".grib2", (rec["_offset"], rec["_offset"] + rec["_length"] - 1))
+    with _DECODING:
+        return _decode_ecmwf(blob, hour)
+
+
+def _decode_ecmwf(blob, hour):
     msg = eccodes.codes_new_from_message(blob)   # rasterio cannot unpack this compression
     try:
         key = lambda k: eccodes.codes_get(msg, k)

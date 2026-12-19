@@ -38,3 +38,18 @@ def test_newest_falls_back_then_gives_up():
         raise LookupError("down")
     with pytest.raises(RuntimeError):
         models.newest("gfs", NOW, never)
+
+def test_ecmwf_files_are_decoded_one_at_a_time(monkeypatch):
+    import json, threading, time
+    busy, clashes = threading.Lock(), []
+    def decode(blob, hour):
+        if not busy.acquire(blocking=False):
+            clashes.append(hour)
+            return
+        time.sleep(.01)
+        busy.release()
+    monkeypatch.setattr(models, "_decode_ecmwf", decode)
+    monkeypatch.setattr(models.nbm, "_get", lambda url, rng=None: json.dumps({"param": "sf", "_offset": 0, "_length": 1}).encode())
+    threads = [threading.Thread(target=models._ecmwf_total, args=(NOW, h)) for h in range(6)]
+    [t.start() for t in threads]; [t.join() for t in threads]
+    assert clashes == []
