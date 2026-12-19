@@ -1,5 +1,8 @@
 """Build the whole site: python build.py"""
+import base64
+import hashlib
 import json
+import re
 import shutil
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -56,6 +59,29 @@ def publish(layer, main, low_high=(), alaska=None, alaska_low_high=()):
 def entry(prefix, name, run, days=nbm.DAYS):
     return {"prefix": prefix, "name": name, "start": run.isoformat(),
             "end": {str(d): (run + timedelta(days=d)).isoformat() for d in days}}
+
+
+def secure(html, scripts="", workers="'none'"):
+    """Adds the rule that only the page's own scripts may run, so text that got in from elsewhere never can.
+
+    scripts: addresses of other scripts it loads; workers: where it may start background scripts from"""
+    html = html.replace("\r\n", "\n")   # browsers hash the script this way
+    own = " ".join("'sha256-" + base64.b64encode(hashlib.sha256(s.encode()).digest()).decode() + "'"
+                   for s in re.findall(r"<script>(.*?)</script>", html, re.S))
+    rules = (f"default-src 'self'; script-src 'self' {own} {scripts}; worker-src 'self' {workers}; style-src 'self' 'unsafe-inline' https:; "
+             "img-src 'self' https: data: blob:; font-src https:; connect-src 'self' https:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")
+    tag = '<meta charset="utf-8">\n'
+    if html.count(tag) != 1:
+        raise ValueError("no place for the script rules")
+    return html.replace(tag, tag + f'<meta http-equiv="Content-Security-Policy" content="{rules}">\n')
+
+
+# The map drawing library of features.js, which also checks that the files are the expected ones
+MAP_SCRIPTS = "https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/ https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/"
+
+
+def write_page(source, target, *rules):
+    target.write_bytes(secure(Path(source).read_text("utf8"), *rules).encode())
 
 
 def missing(name, error):
@@ -182,9 +208,9 @@ def main():
             missing("Ski area dashboard" if a is south else "Ski areas in Alaska", e)
     if south in ready:
         resorts.publish(data, [p for p, _ in done], run, now, [r for _, r in done], depths, places, fell, deep)
-        for f in ("sync.js", "features.js", "regions.json", "passes.json"):
+        for f in ("sync.js", "features.js", "snow.js", "regions.json", "passes.json"):
             shutil.copy(f, SITE / "ski")
-        shutil.copy("ski.html", SITE / "ski" / "index.html")
+        write_page("ski.html", SITE / "ski" / "index.html", MAP_SCRIPTS, "blob:")
         shutil.copy("point.js", SITE / "ski")
         shutil.copytree("leaflet", SITE / "ski" / "leaflet")
         shutil.copytree("app", SITE / "ski", dirs_exist_ok=True)   # icons and what makes the page installable
@@ -218,7 +244,7 @@ def main():
         "colors": ["#%02x%02x%02x" % c for c in tiles.COLORS],
     }
     (SITE / "info.json").write_text(json.dumps(info, indent=1))
-    shutil.copy("page.html", SITE / "index.html")
+    write_page("page.html", SITE / "index.html", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js")
     (SITE / ".nojekyll").touch()
 
 

@@ -7,7 +7,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from rasterio.transform import from_bounds
-from rasterio.warp import Resampling, reproject
+from rasterio.errors import RasterioError
+from rasterio.warp import Resampling, reproject, transform_bounds
 
 BANDS = [0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36, 48, 72, 100, 150]  # inches, lower edge of each color; a 16-color tile can hold 15 and the transparent one
 COLORS = [(190, 225, 250), (135, 195, 240), (80, 155, 225), (35, 110, 200), (15, 65, 160),
@@ -80,8 +81,32 @@ def _warp(sources, z, left, top, w, h):
     return np.nan_to_num(got, nan=0.0)
 
 
+def _maybe_snow(sources, z, left, top, w, h):
+    """False when no cell in or next to the window has enough snow to show, so drawing it would be wasted work."""
+    res = 2 * EDGE / 2 ** z / 256
+    box = left * res - EDGE, EDGE - (top + h) * res, (left + w) * res - EDGE, EDGE - top * res
+    for src, crs, t in sources:
+        try:
+            west, south, east, north = transform_bounds("EPSG:3857", crs, *box, densify_pts=64)
+        except RasterioError:
+            return True
+        if not np.isfinite([west, south, east, north]).all() or west > east:
+            return True
+        c0, c1 = floor((west - t.c) / t.a) - 4, floor((east - t.c) / t.a) + 5
+        r0, r1 = floor((north - t.f) / t.e) - 4, floor((south - t.f) / t.e) + 5
+        part = src[max(r0, 0):max(r1, 0), max(c0, 0):max(c1, 0)]
+        if part.size and part.max() >= BANDS[0]:
+            return True
+    return False
+
+
 def _sources(inches, crs, transform, more):
     return [(np.where(np.isfinite(a), a, -9999).astype("float32"), c, t) for a, c, t in [(inches, crs, transform), *([more] if more else [])]]
+
+
+def _blocks(z, alaska):
+    return [(xs[i:i + BLOCK], ys[j:j + BLOCK]) for xs, ys in ranges(z, alaska)
+            for i in range(0, len(xs), BLOCK) for j in range(0, len(ys), BLOCK)]
 
 
 def _draw_tile(bands):
@@ -95,18 +120,16 @@ def render(inches, crs, transform, out, zooms=ZOOMS, alaska=None):
     out = Path(out)
     src = _sources(inches, crs, transform, alaska)
 
-    def blocks(z):
-        return [(z, xs[i:i + BLOCK], ys[j:j + BLOCK]) for xs, ys in ranges(z, alaska)
-                for i in range(0, len(xs), BLOCK) for j in range(0, len(ys), BLOCK)]
-
     def save(z, x, y, data):
         (out / str(z) / str(x)).mkdir(parents=True, exist_ok=True)
         (out / str(z) / str(x) / f"{y}.png").write_bytes(data)
 
     def draw(job):
         z, xs, ys = job
-        bands = classify(_warp(src, z, xs[0] * 256, ys[0] * 256,
-                               len(xs) * 256, len(ys) * 256))
+        window = z, xs[0] * 256, ys[0] * 256, len(xs) * 256, len(ys) * 256
+        if not _maybe_snow(src, *window):
+            return 0
+        bands = classify(_warp(src, *window))
         count = 0
         for i, x in enumerate(xs):
             for j, y in enumerate(ys):
@@ -117,20 +140,31 @@ def render(inches, crs, transform, out, zooms=ZOOMS, alaska=None):
         return count
 
     with ThreadPoolExecutor(4) as pool:
-        return sum(pool.map(draw, [job for z in zooms for job in blocks(z)]))
+        return sum(pool.map(draw, [(z, *job) for z in zooms for job in _blocks(z, alaska)]))
 
 
 def write_values(inches, crs, transform, out, zoom=VALUES_ZOOM, alaska=None):
     """Forecast numbers for worker/worker.js: 258 x 258 little-endian uint16, hundredths of an inch."""
     out = Path(out)
     src = _sources(inches, crs, transform, alaska)
-    count = 0
-    for x, y in [(x, y) for xs, ys in ranges(zoom, alaska) for x in xs for y in ys]:
-        v = _warp(src, zoom, x * 256 - 1, y * 256 - 1, 258, 258)
-        if v.max() >= BANDS[0]:
-            (out / str(x)).mkdir(parents=True, exist_ok=True)
-            (out / str(x) / f"{y}.bin").write_bytes(np.clip(np.rint(v * 100), 0, 65535).astype("<u2").tobytes())
-            count += 1
+
+    def draw(job):   # neighbors share their outermost pixels
+        xs, ys = job
+        window = zoom, xs[0] * 256 - 1, ys[0] * 256 - 1, len(xs) * 256 + 2, len(ys) * 256 + 2
+        if not _maybe_snow(src, *window):
+            return 0
+        block, count = _warp(src, *window), 0
+        for i, x in enumerate(xs):
+            for j, y in enumerate(ys):
+                v = block[j * 256:j * 256 + 258, i * 256:i * 256 + 258]
+                if v.max() >= BANDS[0]:
+                    (out / str(x)).mkdir(parents=True, exist_ok=True)
+                    (out / str(x) / f"{y}.bin").write_bytes(np.clip(np.rint(v * 100), 0, 65535).astype("<u2").tobytes())
+                    count += 1
+        return count
+
+    with ThreadPoolExecutor(4) as pool:
+        count = sum(pool.map(draw, _blocks(zoom, alaska)))
     out.mkdir(parents=True, exist_ok=True)
     (out / "ok").write_text("1")   # tells the Worker that a missing grid means no snow
     return count

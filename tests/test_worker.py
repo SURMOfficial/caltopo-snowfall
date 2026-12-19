@@ -132,3 +132,12 @@ def test_fewer_tiles_have_a_label_up_close(tmp_path):
             assert len(where) == 64 * part
             places = where if layer == "7day" else places
             assert where == places   # stacked layers are labeled on the same tiles
+
+def test_the_ski_page_draws_the_same_colors(site, tmp_path):
+    spots = [(z, *(int(v) for v in tiles.lonlat_to_tile(-111.05, 40.05, z))) for z in (10, 12, 15, 17)]
+    assert run(site, tmp_path / "o", *[f"/7day/{z}/{x}/{y}.png?plain=1" for z, x, y in spots]) == [200] * 4
+    x, y = (int(v) for v in tiles.lonlat_to_tile(-111.05, 40.05, 7))
+    subprocess.run(["node", "tests/run_snow.mjs", str(site / "values" / "7day" / str(x) / f"{y}.bin"), str(tmp_path / "bands"), *["/".join(map(str, s)) for s in spots]], check=True)
+    palette = np.array([(0, 0, 0, 0)] + [(*c, tiles.ALPHA) for c in tiles.COLORS])
+    for i, bands in enumerate(np.fromfile(tmp_path / "bands", "uint8").reshape(4, 256, 256)):
+        assert (np.asarray(Image.open(tmp_path / "o" / f"{i}.png").convert("RGBA")) == palette[bands]).all()

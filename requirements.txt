@@ -1,4 +1,7 @@
-numpy==2.*
-rasterio==1.4.*
-pillow>=11,<13
-eccodes==2.*
+# Exact versions, so that a new release of one of these cannot change or break an update by itself
+numpy==2.5.5
+rasterio==1.4.4
+pillow==12.3.0
+eccodes==2.50.1
+eccodeslib==2.50.2.38
+eckitlib==2.5.1.38

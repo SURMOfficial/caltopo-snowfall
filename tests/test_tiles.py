@@ -54,3 +54,15 @@ def test_the_worker_and_the_dashboard_use_the_same_colors():
     assert numbers(re.search(r"const COLORS = \[(.*?)\]\]", worker, re.S)[1]) == [v for c in tiles.COLORS for v in c]
     assert numbers(re.search(r"const BANDS=\[(.*?)\]", page)[1]) == tiles.BANDS
     assert re.findall(r"#\w{6}", re.search(r"COLORS=\[(.*?)\]", page)[1]) == ["#%02x%02x%02x" % c for c in tiles.COLORS]
+
+
+def test_places_without_snow_are_skipped_but_never_one_with_snow(tmp_path, monkeypatch):
+    a = np.zeros((300, 600)); lons = -125 + (np.arange(600) + .5) * .1; lats = 50 - (np.arange(300) + .5) * .1
+    a[100, 140] = a[40, 500] = 5; a[200:203, 300:303] = .11; a[10, 10] = np.nan
+    grid = a, "EPSG:4326", from_bounds(-125, 20, -65, 50, 600, 300)
+    files = lambda d: {p.relative_to(d): p.read_bytes() for p in d.rglob("*") if p.is_file()}
+    tiles.render(*grid, tmp_path / "a", zooms=[4, 7, 9]); tiles.write_values(*grid, tmp_path / "b")
+    monkeypatch.setattr(tiles, "_maybe_snow", lambda *_: True)
+    tiles.render(*grid, tmp_path / "c", zooms=[4, 7, 9]); tiles.write_values(*grid, tmp_path / "d")
+    assert files(tmp_path / "a") == files(tmp_path / "c") and files(tmp_path / "b") == files(tmp_path / "d")
+    assert len(files(tmp_path / "b")) > 3

@@ -17,9 +17,11 @@ https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour, 7
 
 **Regions:** `regions.json` (state and province outlines, made once by `regions.py`) lets the page put custom locations in the right group without sending them anywhere.
 
-**Map view:** the ski page can show the list on a map over the same snowfall layers as CalTopo, read from the tile Worker and `info.json`. The icons use the same forecasts as the table, at the chosen elevation. Choosing a place, or right-clicking (long press on touch) any spot, shows a quick forecast with a 15-day graph, and custom locations can be added there. It asks the Worker for tiles with `?plain=1`, which have no numbers on them. The quick forecast also shows the weather now, and names a spot by its nearest landmark ("3 mi SW of Truckee"). The map fills the window, over OpenTopoMap, satellite photos (USGS in the US, EOxCloudless 2016 elsewhere) or NASA GIBS daily pictures.
+**Map view:** the ski page can show the list on a map over the same snowfall layers as CalTopo. `snow.js` takes them from GitHub Pages and draws the close zooms itself, so the page makes no requests to the tile Worker. The icons use the same forecasts as the table, at the chosen elevation. Choosing a place, or right-clicking (long press on touch) any spot, shows a quick forecast with a 15-day graph, and custom locations can be added there. The Worker's `?plain=1`, for tiles without numbers, is only still there for old copies of the page. The quick forecast also shows the weather now, and names a spot by its nearest landmark ("3 mi SW of Truckee"). The map fills the window, over OpenTopoMap, satellite photos (USGS in the US, EOxCloudless 2016 elsewhere) or NASA GIBS daily pictures.
 
 **All ski areas:** both views can show every listed area. `data/table.json` (totals to day 15) and `data/lines-{model}.json` (each model's own line, for the icons) hold them all, so the page does not load hundreds of files.
+
+**Lists:** a person can have several named lists. They are all kept in one array of texts (`listBook` in `sync.js`), so one sync code covers them and the sync Worker did not have to change. Lists can be merged, exported (GeoJSON or CSV) and imported (GeoJSON).
 
 **Sync code:** optional, keeps a list the same on several devices without accounts. `sync.js` encrypts the list in the browser with a random 130-bit code and merges changes; `worker/sync.js` is a separate Cloudflare Worker (`caltopo-snowfall-sync`, D1 database bound as `DB`) that stores only the encrypted list under an id derived from the code.
 
@@ -44,7 +46,7 @@ https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour, 7
 ## How it works
 GitHub Actions builds the map images for zooms 3-9 and the forecast numbers (`values/`), and publishes them on GitHub Pages. The Cloudflare Worker in `worker/worker.js` passes through zooms 0-9 and draws closer ones from those numbers. It is deployed by hand: after changing it, paste it into the Worker's editor in the Cloudflare dashboard.
 
-The snow depth layer is NOAA's daily SNODAS analysis (`snodas.py`). Its glacier cells, where the analysis piles up snow for years, are filled from their surroundings.
+The snow depth layer is NOAA's daily SNODAS analysis (`snodas.py`). Its glacier cells, where the analysis piles up snow for years, are filled from their surroundings. The ski page splits it by elevation with a line through the depths of the cells around each ski area, whose ground heights are in `depth-heights.npz`.
 
 Past snowfall (`past.py`) is kept in 6-hour steps for the 72 hours before the forecast starts. In the lower 48 it is NOAA's National Snowfall Analysis (NOHRSC): the daily totals, with the 6-hour maps saying when the snow fell. Elsewhere, and for hours not analyzed yet, it is the first 6 hours of each NWS blend run. For each ski area `past.lift` moves the amount of the cell to base, mid and upper mountain, with the same method as the forecast and the GFS fields of those hours. The ski page adds the forecast up to the present moment, so its totals end now, while the map's stop when the forecast starts.
 
@@ -54,3 +56,5 @@ The model mix and the outlook adjust for terrain with `terrain.npz` and `terrain
 `pip install -r requirements.txt`, then `python build.py`. Output goes to `site/`.
 
 Not an official NWS product. Grid cells are about 1.5 miles wide; do not use this to judge avalanche conditions.
+
+**Safety:** `build.py` adds a rule to both pages that lets only their own scripts run (`secure`). Scripts from elsewhere, GitHub actions and Python packages are fixed to exact versions, and each workflow job gets only the rights it needs. To update a version, change it in `requirements.txt` or the workflow and let the tests run.

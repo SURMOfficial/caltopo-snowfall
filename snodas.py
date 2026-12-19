@@ -4,6 +4,7 @@ import io
 import re
 import tarfile
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import numpy as np
 from rasterio.fill import fillnodata
@@ -55,13 +56,43 @@ def without_glaciers(inches, summer):
     return np.where(old, around, inches)
 
 
-def at(places, inches, transform):
-    """{id: inches} at each place the map covers, which leaves out Alaska."""
-    out = {}
+def heights(path=Path(__file__).with_name("depth-heights.npz")):
+    """{id: ground height in meters of the cells around each ski area, the middle one being its own}. Made from the
+    Terrain Tiles on AWS. It has to be made again when resorts.json or the analysis's grid changes."""
+    with np.load(path) as f:
+        return dict(zip(f["ids"].tolist(), f["height"].astype("float32")))
+
+
+def at_heights(inches, ground, lat, wanted):
+    """Inches at each wanted height, from a line through the depths of the cells nearby: closer cells count more.
+
+    inches, ground: the same block of cells, with the place in the middle one. The line is drawn toward level where
+    the heights hardly differ, and followed for at most 150 m beyond the cells."""
+    good = np.isfinite(inches)
+    r, c = inches.shape[0] // 2, inches.shape[1] // 2
+    y, x = np.mgrid[-r:r + 1, -c:c + 1] * 0.926   # km
+    weight = np.exp(-(y ** 2 + (x * np.cos(np.radians(lat))) ** 2) / 9) * good
+    deep, total = np.where(good, inches, 0), weight.sum()
+    height, depth = (weight * ground).sum() / total, (weight * deep).sum() / total
+    slope = (weight * (ground - height) * (deep - depth)).sum() / ((weight * (ground - height) ** 2).sum() + total * 50 ** 2)
+    reach = np.clip(wanted, ground[good].min() - 150, ground[good].max() + 150)
+    return np.clip(depth + slope * (reach - height), 0, deep.max() * 1.25)
+
+
+def at(places, inches, transform, ground=None):
+    """{id: {"base", "middle", "upper": inches}} at each place the map covers, which leaves out Alaska."""
+    out, ground = {}, heights() if ground is None else ground
     for p in places:
         row, col = int((p["lat"] - transform.f) // transform.e), int((p["lon"] - transform.c) // transform.a)
-        if 0 <= row < inches.shape[0] and 0 <= col < inches.shape[1] and np.isfinite(inches[row, col]):
-            out[p["id"]] = round(float(inches[row, col]), 1)
+        if not (0 <= row < inches.shape[0] and 0 <= col < inches.shape[1] and np.isfinite(inches[row, col])):
+            continue
+        deep, near = [inches[row, col]] * 3, ground.get(p["id"])
+        if near is not None:
+            r, c = near.shape[0] // 2, near.shape[1] // 2
+            block = inches[max(row - r, 0):row + r + 1, max(col - c, 0):col + c + 1]
+            if block.shape == near.shape:
+                deep = at_heights(block, near, p["lat"], [p["base"], (p["base"] + p["top"]) / 2, p["top"]])
+        out[p["id"]] = {k: round(float(v), 1) for k, v in zip(("base", "middle", "upper"), deep)}
     return out
 
 
