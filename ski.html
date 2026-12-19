@@ -104,7 +104,8 @@ body.full #sync{position:fixed;top:calc(12px + var(--top));right:12px;background
 #overmap .day{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;width:236px}#overmap .day label{font-size:.875rem}#overmap .day p{margin:3px 0 0;color:var(--ink);font-size:.8125rem}#overmap .day p:empty{display:none}#overmap .day select option{background:var(--card)}#overmap .day input{accent-color:var(--best);vertical-align:-2px}
 #shot{padding:3px 9px;border-radius:8px;font:500 12px/1.4 system-ui,sans-serif;color:var(--ink);background:color-mix(in srgb,var(--card) 70%,transparent);pointer-events:none}#shot[hidden]{display:none}
 :is(#overmap,#map) .leaflet-control-scale-line{color:var(--ink);background:color-mix(in srgb,var(--card) 60%,transparent);border-color:var(--ink2);text-shadow:none}
-@media (max-width:760px){:is(#overmap,#map) :is(.leaflet-control-layers-toggle,.leaflet-bar a){width:44px;height:44px;line-height:44px}#overmap .day label{display:flex;align-items:center;gap:6px;min-height:36px}}
+@media (max-width:760px){:is(#overmap,#map) :is(.leaflet-control-layers-toggle,.leaflet-bar a){width:44px;height:44px;line-height:44px}#overmap .day label{display:flex;align-items:center;gap:6px;min-height:36px}#overmap .day{margin-top:6px;padding-top:6px}#overmap .day.next{margin-top:0;padding-top:0;border-top:0}
+  body.full #overmap .leaflet-control-layers-expanded section{max-height:max(180px,calc(100dvh - var(--low,90px) - var(--top) - 390px));overflow:hidden auto}}
 @media (min-width:761px){body.full #overmap .leaflet-top{top:calc(42px + var(--top))}}
 /* Two-sided switches: table or map, my places or all */
 #views,#which{align-items:center;gap:7px;min-height:38px;padding:5px 14px;border:1px solid var(--best);border-radius:99px;font-size:.875rem;font-weight:600;white-space:nowrap}#which{border-color:var(--line);background:var(--hover)}#which::before{content:"";width:10px;height:10px;border:1.5px solid var(--ink2);border-radius:50%}#which[aria-pressed=true],body.full #top #which[aria-pressed=true]{background:var(--glow);color:#06121f;border-color:transparent}#which[aria-pressed=true]::before{width:9px;height:5px;margin:-4px 1px 1px;border:solid #06121f;border-width:0 0 2px 2px;border-radius:0;transform:rotate(-45deg)}#views svg{width:16px;height:16px;fill:none;stroke:var(--best);stroke-width:1.5;stroke-linejoin:round}body.full #views .tomap,body:not(.full) #views .totable{display:none}
@@ -1152,7 +1153,7 @@ async function snowDate(){
     const taken=f&&new Date(f.properties.datetime).toLocaleDateString([],{month:'short',day:'numeric'});taken?dated(`Map center: taken about ${taken}.`,'about '+taken):dated('No clear sharp picture here in the last 45 days.',daily())}catch{if(n===dateAsk)dayNote.textContent=''}}
 // Roads, trails, lifts and names over the pictures (features.js). The terrain map has its own
 let features=true,drawn=null;try{features=localStorage.getItem('ski-features')!=='off'}catch{}
-const featureBox=el('input',{type:'checkbox',checked:features}),featureNote=el('p',{className:'soft'}),featureRow=el('div',{className:'day'},el('label',{},featureBox,' Roads, trails and names'),featureNote);featureNote.setAttribute('role','status');
+const featureBox=el('input',{type:'checkbox',checked:features}),featureNote=el('p',{className:'soft'}),featureRow=el('div',{className:'day next'},el('label',{},featureBox,' Roads, trails and names'),featureNote);featureNote.setAttribute('role','status');
 const drawing=()=>globalThis.featureLayer?Promise.resolve():new Promise((done,fail)=>document.head.append(el('script',{src:'features.js',onload:done,onerror:()=>fail(Error('features.js'))})));
 // Ski runs, over every base map from zoom 11
 let runs=true;try{runs=localStorage.getItem('ski-runs')!=='off'}catch{}
@@ -1179,7 +1180,7 @@ const CREDIT='<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="http
 featureBox.onchange=()=>{try{localStorage.setItem('ski-features',featureBox.checked?'':'off')}catch{}showFeatures()};
 // Contour lines over the pictures, in the chosen unit. The terrain map has its own
 let contours=null,contourAsk=0,contourOn=true;try{contourOn=localStorage.getItem('ski-contours')!=='off'}catch{}
-const contourBox=el('input',{type:'checkbox',checked:contourOn}),contourNote=el('p',{className:'soft'}),contourRow=el('div',{className:'day'},el('label',{},contourBox,' Contour lines'),contourNote);contourNote.setAttribute('role','status');
+const contourBox=el('input',{type:'checkbox',checked:contourOn}),contourNote=el('p',{className:'soft'}),contourRow=el('div',{className:'day next'},el('label',{},contourBox,' Contour lines'),contourNote);contourNote.setAttribute('role','status');
 function dropContours(){if(contours&&big.hasLayer(contours)){contours.remove();big.attributionControl.removeAttribution(HEIGHTS)}}
 async function showContours(){
   const on=()=>contourBox.checked&&kind!=='terrain'&&big.getZoom()>=10,n=++contourAsk;contourRow.hidden=kind==='terrain';contourNote.textContent='';
