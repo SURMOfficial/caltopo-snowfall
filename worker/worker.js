@@ -211,7 +211,7 @@ export default {
     const drawn = draw(values, z, x, y);
     const [name, row] = LAYERS[m[1]];
     let label = "";
-    if (z >= LABEL_FROM) {
+    if (z >= LABEL_FROM && !new URL(request.url).searchParams.has("plain")) {   // ?plain: no numbers, for the ski page
       const v = valueAt(values, BASE, z, x, y, row);
       const range = v >= BANDS[0] && HAS_RANGE.test(m[1]) ? await lowHigh(origin, m[1], z, x, y, row) : null;
       label = labelFor(v, name, range);

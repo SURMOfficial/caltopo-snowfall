@@ -76,6 +76,11 @@ def test_every_layer_has_its_own_label_line(tmp_path):
     assert rows[0][0] >= 2 and rows[-1][1] <= 253
     assert all(a[1] + 4 < b[0] for a, b in zip(rows, rows[1:]))
 
+def test_plain_tiles_have_no_label(site, tmp_path):
+    x, y = (int(v) for v in tiles.lonlat_to_tile(-111.05, 40.05, 13))
+    assert run(site, tmp_path / "o", f"/7day/13/{x}/{y}.png", f"/7day/13/{x}/{y}.png?plain=1") == [200, 200]
+    assert len(label_rows(tmp_path / "o" / "0.png")) and not len(label_rows(tmp_path / "o" / "1.png"))
+
 def test_a_model_missing_from_the_update_is_an_error_not_a_snow_free_map(site, tmp_path):
     assert run(site, tmp_path / "o", "/gfs-7day/13/1570/3099.png", "/gfs-7day/6/12/24.png") == [503, 503]
 
