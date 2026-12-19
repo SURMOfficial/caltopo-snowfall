@@ -45,7 +45,7 @@ globalThis.featureLayer = (() => {
       label("poi", "poi", 14, name, [14, 10.5, 17, 12.5], { filter: ["all", ["has", "name"], is("campsite", "lodging", "hospital", "fuel", "parking", "information", "railway", "shelter", "alpine_hut", "ranger_station", "ferry_terminal")], layout: { ...dot, "symbol-sort-key": ["get", "rank"] }, color: "#e7ebf1" }),
       label("park", "park", 9, name, [9, 10.5, 13, 13], { filter: ["==", ["geometry-type"], "Point"], font: "Italic", color: "#cfeec0" }),
       label("airport", "aerodrome_label", 10, name, [10, 10.5, 14, 13], { color: "#e7ebf1" }),
-      label("peak", "mountain_peak", 11, ["concat", "▲ ", name, height], [11, 11.5, 15, 14], { filter: ["has", "name"], font: "Bold", layout: { "text-padding": ["interpolate", ["linear"], ["zoom"], 11, 26, 14, 6], "text-line-height": 1.15, "symbol-sort-key": ["get", "rank"] } }),
+      label("peak", "mountain_peak", 11, ["concat", name, height], [11, 11.5, 15, 14], { filter: ["has", "name"], font: "Bold", layout: { "icon-image": ["match", ["get", "class"], ["peak", "volcano"], "peak", ""], "icon-size": size(11, .85, 15, 1.1), "text-anchor": "top", "text-offset": [0, .6], "text-padding": ["interpolate", ["linear"], ["zoom"], 11, 26, 14, 6], "text-line-height": 1.15, "symbol-sort-key": ["get", "rank"] } }),
       label("village", "place", 10, name, [10, 11, 15, 16], { filter: is("village", "hamlet", "suburb", "neighbourhood") }),
       label("town", "place", 7, name, [7, 11, 14, 19], { filter: is("town"), font: "Bold" }),
       label("city", "place", 4, name, [4, 11, 12, 22], { filter: is("city"), layout: { "symbol-sort-key": ["get", "rank"] }, font: "Bold" }),
@@ -57,7 +57,18 @@ globalThis.featureLayer = (() => {
     await Promise.all([add("link", CSS, href => ({ rel: "stylesheet", href })), (async () => { for (const f of FILES) await add("script", f, src => ({ src })) })()]);
   })().catch(e => { files = null; throw e });
 
-  const over = async (pane, style) => { await load(); return L.maplibreGL({ style, pane, interactive: false, attributionControl: false }) };
+  // The triangle for a summit: its middle sits on the summit, and the name goes below it
+  function triangle() {
+    const k = 3, c = Object.assign(document.createElement("canvas"), { width: 14 * k, height: 14 * k }).getContext("2d");
+    c.scale(k, k); c.beginPath(); c.moveTo(7, 2); c.lineTo(12, 12); c.lineTo(2, 12); c.closePath();
+    c.lineJoin = "round"; c.lineWidth = 2.6; c.strokeStyle = "rgba(10,14,22,.85)"; c.stroke(); c.fillStyle = WHITE; c.fill();
+    return [c.getImageData(0, 0, 14 * k, 14 * k), { pixelRatio: k }];
+  }
+  const over = async (pane, style) => {
+    await load();
+    const layer = L.maplibreGL({ style, pane, interactive: false, attributionControl: false });
+    return layer.on("add", () => { const gl = layer.getMaplibreMap(); gl.on("styleimagemissing", e => { if (e.id === "peak" && !gl.hasImage("peak")) gl.addImage("peak", ...triangle()) }) });
+  };
 
   // Downhill ski runs from runs/ (made by runs.py), colored by difficulty: easy, intermediate, advanced, expert, not given
   const RUNS = ["#22b45c", "#2f7bff", "#101418", "#101418", "#8b93a1"], byLevel = values => ["match", ["get", "level"], ...values.flatMap((v, i) => i < 4 ? [i, v] : [v])];
