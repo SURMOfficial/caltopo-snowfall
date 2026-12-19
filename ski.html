@@ -968,7 +968,7 @@ function setUpOverlay(){
   addEventListener('pointerdown',e=>{if(!$('models').hidden&&!$('pick').contains(e.target))open_(false)});
   const follow=k=>{const i=layers.models.findIndex(m=>TEXT[m.prefix]?.[0]===k);if(i<0)return;usual=model=i;const now_=era==='next'?span:spans.next;if(!ends()[now_]){const d=ends()[7]?'7':Object.keys(ends())[0];if(era==='next')span=d;else spans.next=d}};
   useLine=k=>{follow(k);show()};follow(lineKey);
-  showTimes=()=>{if(!custom()){const d=String(picked[1]/24);if(era==='next')span=d;else spans.next=d;model=layers.models[usual].end[d]?usual:ends()[d]?model:has(d)}if(mode==='map')show()};
+  showTimes=()=>{if(!custom()){const d=String(picked[1]/24);if(era==='next')span=d;else spans.next=d;model=layers.models[usual].end[d]?usual:ends()[d]?model:has(d)}else model=usual;if(mode==='map')show()};
   if(!custom()&&era==='next')picked=[0,span*24];show()}
 // A quick forecast in a popup: for a place, or for any spot on the map
 const quickTable=(d,levels)=>el('table',{},el('thead',{},el('tr',{},el('th'),...SPANS.map(([h])=>el('th',{scope:'col',textContent:h<168?h+' h':h/24+' d'})))),
