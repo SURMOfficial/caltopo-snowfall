@@ -527,7 +527,7 @@ function graph(box,d,start,weather){
       arrows.append(arrow(x,11,d,1+Math.min(v,40)/80,.45+Math.min(v,30)/55),svg('text',{x,y:32,'text-anchor':'middle'},compass(d)))}
     if(hover!=null&&hover<=end){say(warm,deg(temp(hover)),' '+moment(hover));say(blow,`${mph(wind(hover))} from the ${compass(fromAt(air,level,hover))}`,`, gusts ${Math.round(gust(hover))}, ${moment(hover)}`);
       cross(warm,[[Y(temp(hover)),temp(hover)>32?'var(--nbm)':'var(--best)']]);cross(blow,[[V(wind(hover)),'var(--best)'],[V(gust(hover)),'var(--best)']])}
-    else{say(warm,`${Math.round(low)}° to ${deg(high)}`,'');say(blow,`Strongest gusts: ${mph(gusts[top])}`,' '+moment(ts[top]))}
+    else{say(warm,`${Math.round(low)}° to ${deg(high)}`,'');say(blow,`Strongest gusts: ${mph(gusts[top])}`,` ${date(ts[top])}, ${clock(ts[top])}`)}
     warm.s.setAttribute('aria-label',`Temperature, ${levelName(level)}, ${Math.round(low)} to ${Math.round(high)} degrees Fahrenheit. Arrow keys read values.`);
     blow.s.setAttribute('aria-label',`Wind at ${level} elevation in miles per hour, gusts up to ${Math.round(gusts[top])}. Arrow keys read values.`)}
   function draw(){
