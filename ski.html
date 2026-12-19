@@ -49,7 +49,7 @@ td b{font-size:1.2rem;font-weight:600}td span,th span{display:block;color:var(--
 .spot{cursor:pointer}.spot i{position:absolute;inset:0;box-sizing:border-box;border-radius:50%;border:2px solid #fff;box-shadow:0 0 5px #000;background:#8a8a8a;color:#fff;font:700 11px/24px system-ui,sans-serif;text-align:center}.spot.new i{border-color:#ffd23e}
 .spot b{display:none;position:absolute;left:32px;top:4px;padding:1px 7px;border-radius:6px;background:#191919e0;color:#fff;font:600 12px/18px system-ui,sans-serif;white-space:nowrap}.spot:hover{z-index:9999!important}.spot:hover b,.spot:focus-visible b,.named .spot b{display:block}
 .choose button{display:block;width:100%;margin:4px 0;text-align:left;color:#191919;background:#fff;border-color:#bbb}
-#compare tbody a{color:inherit;font-weight:600}#compare tbody tr{cursor:pointer}#compare tbody tr:hover,#compare .fresh{background:var(--hover)}.back{margin:0 0 12px}#compare td b{font-size:1rem}#compare .row{margin:0 0 6px;justify-content:space-between}
+#compare tbody a{color:inherit;font-weight:600}#compare tbody tr:not(.region){cursor:pointer}#compare .region th{padding:14px 6px 5px;border:0;color:var(--ink2);font-size:.8125rem;font-weight:600}#compare .tools{margin:0}#compare .tools>button{padding:4px 9px;font-size:.875rem}#compare tbody tr:not(.region):hover,#compare .fresh{background:var(--hover)}.back{margin:0 0 12px}#compare td b{font-size:1rem}#compare .row{margin:0 0 6px;justify-content:space-between}
 h3{font-size:.9375rem;font-weight:600;margin:14px 0 6px}
 .days{display:flex;gap:2px;margin:0;padding:0 0 4px;list-style:none;overflow-x:auto;font-size:.75rem;color:var(--ink2);text-align:center}
 .days li{flex:1 0 38px}.days b{display:block;color:var(--ink);font-size:.875rem;font-weight:600}
@@ -131,6 +131,8 @@ const cell=([v,lo,hi])=>el('td',{},el('b',{textContent:inches(v)+'"'}),el('span'
 let backward=false;   // only when sorted by name
 // The page shows either the table or one place. Opening a place adds a step to the browser's history, so Back closes it.
 let mode='table';try{if(localStorage.getItem('ski-view')==='map')mode='map'}catch{}
+let grouped=false;try{grouped=localStorage.getItem('ski-group')==='region'}catch{}
+const CUSTOM='Custom locations',regionOf=id=>{const a=info(id);return a.points?CUSTOM:REGIONS[a.region]||a.region||'Other'};
 let chosen=null,fresh=null,listTop=0;const failed={};
 function openPlace(id){fresh=null;listTop=scrollY;history.replaceState({list:1},'');history.pushState({place:id},'');chosen=id;compare();scrollTo(0,0);document.querySelector('#a-'+CSS.escape(id)+' .back').focus({preventScroll:true})}
 function closePlace(then){if(history.state?.place){addEventListener('popstate',()=>then?.(),{once:true});history.back()}else{chosen=null;compare();then?.()}}
@@ -157,7 +159,13 @@ function compare(){
     return el('tr',{className:id===fresh?'fresh':'',onclick:()=>openPlace(id)},el('th',{scope:'row'},a,...more))};
   const body=rows.map(({id,d})=>{const tr=line(id,d,...(open[id]?.runs?[el('span',{textContent:(open[id].open?'':'Reported closed, ')+open[id].percent+`% of ${open[id].by==='area'?'terrain':'runs'} open`})]:[]));tr.append(...SPANS.map(([h])=>cell(total(d,height,h))));return tr});
   for(const id of waiting){const tr=line(id,info(id));tr.append(el('td',{colSpan:SPANS.length},el('span',{textContent:failed[id]?'Forecast not available':'Loading…'})));body.push(tr)}
-  $('compare').replaceChildren(el('div',{className:'row'},el('h2',{textContent:'Who gets the most'}),heights),el('table',{},el('thead',{},head),el('tbody',{},...body)),el('p',{className:'soft',textContent:'Choose a place for its daily snow, 15-day graph, snow depth and open terrain.'}))}
+  const order=[...rows.map(x=>x.id),...waiting],groups=new Map();   // by snowfall, the region with the deepest place comes first
+  order.forEach((id,i)=>{const g=grouped?regionOf(id):'';groups.has(g)||groups.set(g,[]);groups.get(g).push(body[i])});
+  const names=[...groups.keys()];if(sorted==='name')names.sort((a,b)=>a.localeCompare(b)*(backward?-1:1));
+  if(groups.has(CUSTOM))names.push(...names.splice(names.indexOf(CUSTOM),1));
+  const bodies=names.map(g=>el('tbody',{},...(g?[el('tr',{className:'region'},el('th',{scope:'rowgroup',colSpan:SPANS.length+1,textContent:g}))]:[]),...groups.get(g)));
+  const byRegion=el('button',{textContent:'Group by region',onclick(){grouped=!grouped;try{localStorage.setItem('ski-group',grouped?'region':'')}catch{}compare()}});byRegion.setAttribute('aria-pressed',grouped);
+  $('compare').replaceChildren(el('div',{className:'row'},el('h2',{textContent:'Who gets the most'}),el('div',{className:'row tools'},byRegion,heights)),el('table',{},el('thead',{},head),...bodies),el('p',{className:'soft',textContent:'Choose a place for its daily snow, 15-day graph, snow depth and open terrain.'}))}
 
 // New snow in the 24 hours up to 8 AM each morning; the first one counts from now.
 function mornings(d,level){const a=d.levels[level].best,start=+new Date(d.start),end=Math.min(now+15*DAY,start+(a.length-1)*6*HOUR),out=[],t=new Date(now);
