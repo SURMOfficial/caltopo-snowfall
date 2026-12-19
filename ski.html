@@ -64,7 +64,7 @@ td b{font-size:1.2rem;font-weight:600}.sum{position:relative;padding-bottom:14px
 .spot{cursor:pointer}.spot i{position:absolute;inset:0;box-sizing:border-box;border-radius:50%;border:2px solid #070d18;box-shadow:0 0 0 2px #eaf3ff,0 0 14px #4cc9ff;background:#8a8a8a;color:#fff;font:700 11px/24px system-ui,sans-serif;text-align:center}.spot.new i{box-shadow:0 0 0 2px #ffd23e,0 0 14px #ffd23e}
 .spot b{display:none;position:absolute;left:32px;top:4px;padding:1px 7px;border-radius:6px;background:#191919e0;color:#fff;font:600 12px/18px system-ui,sans-serif;white-space:nowrap}.spot:hover{z-index:9999!important}.spot:hover b,.spot:focus-visible b,.named .spot b{display:block}
 .spot.other i{inset:7px;border-width:1px;font-size:0;box-shadow:0 0 0 1px #eaf3ff}.near .spot.other i{inset:0;border-width:2px;font-size:11px}
-.choose{max-height:240px;overflow:auto}.choose div{display:flex;gap:6px;margin:4px 0;align-items:center}.choose button{flex:1;text-align:left;background:var(--hover)}.choose .act{flex:none;color:var(--best);border-color:var(--best)}.choose span{flex:none;color:var(--ink2);padding:0 4px}
+.choose{max-height:240px;overflow:auto}.choose div{display:flex;gap:6px;margin:4px 0;align-items:center}.choose button{flex:1;text-align:left;background:var(--hover)}.choose .act{flex:none;min-width:72px;text-align:center;color:var(--best);border-color:var(--best)}.choose .off{color:var(--ink);border-color:var(--line)}.choose span{flex:none;color:var(--ink2);padding:0 4px}
 #compare tbody a{color:inherit;font-weight:600;text-decoration:none}#compare tbody a:hover{text-decoration:underline}#compare tbody tr:not(.region){cursor:pointer}#compare .region th{padding:9px 12px;border:0;background:var(--group);color:var(--ink);font-size:1.1875rem;font-weight:700;line-height:1.3}#compare tbody+tbody .region th{border-top:26px solid var(--card)}#compare .region+tr>*{border-top:0}#compare .tools{margin:0}#compare .tools>button{padding:4px 9px;font-size:.875rem}#compare tbody tr:not(.region):hover,#compare .fresh{background:var(--hover)}.back{margin:0 0 12px}#compare td b{font-size:1.125rem}#compare .row{margin:0 0 6px;justify-content:space-between}
 h3{font-size:.9375rem;font-weight:600;margin:14px 0 6px}
 .read{margin:0 0 6px;font-size:.875rem}.panel{margin-top:16px}.title{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline;justify-content:space-between}.title h4,.title .read{margin:0 0 4px}.title h4{font-size:.9375rem;font-weight:600}.panel+.panel,.keys+.panel{margin-top:26px}.title .read{font-variant-numeric:tabular-nums}.plot svg .n{fill:var(--ink);font-weight:600}
@@ -707,9 +707,15 @@ const addButton=id=>{const done=()=>el('span',{textContent:'✓ Added'});if(mine
 // Asks before taking places off the list
 function askRemove(title,note,yes,then){$('removetitle').textContent=title;$('removenote').textContent=note;$('removeyes').textContent=yes;
   $('removeyes').onclick=()=>{$('remover').close();then()};$('removeno').onclick=()=>$('remover').close();$('remover').showModal();$('removeno').focus()}
-const removeButton=id=>el('button',{textContent:'Remove',onclick(e){e.stopPropagation();
-  askRemove(`Remove ${label(info(id))}?`,info(id).points?'This custom location will leave your list. To get it back, you would have to pick its spots again.':'It will leave your list. You can add it back any time.','Remove',
-    ()=>{big.closePopup();mine=mine.filter(x=>x!==id);document.getElementById('a-'+id)?.remove();keep();compare()})}});
+const askPlace=(id,then)=>askRemove(`Remove ${label(info(id))}?`,info(id).points?'This custom location will leave your list. To get it back, you would have to pick its spots again.':'It will leave your list. You can add it back any time.','Remove',
+  ()=>{mine=mine.filter(x=>x!==id);document.getElementById('a-'+id)?.remove();then();keep();compare()});
+const removeButton=id=>el('button',{textContent:'Remove',onclick(e){e.stopPropagation();askPlace(id,()=>big.closePopup())}});
+// Add or Remove beside a place in the list of markers that overlap. The list stays open
+function listButton(id){const has=mine.includes(id),b=el('button',{className:'act'+(has?' off':''),textContent:has?'Remove':'+ Add',onclick(e){e.stopPropagation();
+    const swap=()=>{const next=listButton(id);b.replaceWith(next);next.focus({preventScroll:true})};
+    if(!has){quickAdd(id);swap();return}
+    askPlace(id,()=>{if(all&&byId.has(id)){swap();return}const box=b.closest('.choose');b.parentNode.remove();if(!box.childElementCount)big.closePopup()})}});
+  b.setAttribute('aria-label',has?`Remove ${label(info(id))} from my list`:`Add ${label(info(id))} to my list`);return b}
 function clearList(){const n=mine.length,own=mine.filter(id=>info(id)?.points).length;
   askRemove('Clear your whole list?',`${n===1?'The 1 place':`All ${n} places`} will leave your list${syncer.code()&&!viewing?' on every device you sync':''}. `+(own?`That includes ${own===1?'1 custom location':own+' custom locations'}, whose spots you would have to pick again.`:'You can add ski areas back any time.'),'Clear list',()=>{setList([]);keep()})}
 async function quickPlace(id){const body=el('div',{className:'quick'},el('h3',{textContent:label(info(id))}),el('p',{textContent:'Loading…'})),open_=open[id],p=popup(pins[id].getLatLng(),body);
@@ -749,7 +755,7 @@ function choosePin(id){if(onMap()){const g=pins[id].getLatLng();place(picking,g.
   const at=big.latLngToContainerPoint(pins[id].getLatLng()),close=Object.keys(pins).filter(x=>big.latLngToContainerPoint(pins[x].getLatLng()).distanceTo(at)<(mine.includes(x)||big.getZoom()>=8?20:9)).sort((a,b)=>mine.includes(b)-mine.includes(a));
   if(close.length<2){quickPlace(id);return}
   if(close.length>8&&big.getZoom()<12){big.setView(pins[id].getLatLng(),big.getZoom()+2);return}
-  popup(pins[id].getLatLng(),el('div',{className:'choose'},...close.map(x=>el('div',{},el('button',{textContent:label(info(x))+(pins[x].amount==null?'':`: ${inches(pins[x].amount)}"`),onclick(e){e.stopPropagation();quickPlace(x)}}),...(all?[addButton(x)]:[])))))}
+  popup(pins[id].getLatLng(),el('div',{className:'choose'},...close.map(x=>el('div',{},el('button',{textContent:label(info(x))+(pins[x].amount==null?'':`: ${inches(pins[x].amount)}"`),onclick(e){e.stopPropagation();quickPlace(x)}}),listButton(x)))))}
 // What lies under the snowfall colors: one group of layers for each choice in the map's layers button
 let kind='terrain',fadeMoved=false,snowAsk=0;
 try{const was=localStorage.getItem('ski-back');if(['photo','snow'].includes(was))kind=was}catch{}
