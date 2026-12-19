@@ -349,8 +349,8 @@ function syncPanel(offered){const body=$('syncbody'),code=syncer.code(),button=(
   input.onkeydown=e=>{if(e.key==='Enter'&&!input.readOnly)join.click()};
   if(offered)body.replaceChildren(el('p',{textContent:(code?'This device already syncs with another code and would switch to this one. ':'')+'Use this code only if it is yours or from someone you trust. Everyone with the code can see and change the list. If this device has other places, you can choose to merge the lists or replace yours.'}),input,
     el('div',{className:'set'},join,button('No thanks',()=>{syncPanel();$('syncer').close()})));
-  else if(code){const erase=button('Delete synced list',()=>during(async()=>{if(!erase.dataset.sure){erase.dataset.sure=1;erase.textContent='Yes, delete it everywhere';say('This turns sync off on all your devices. Each one keeps its own copy of the list.');return}
-      await syncer.erase();keep();syncPanel();say('Deleted. Sync is off.')}));
+  else if(code){const erase=button('Delete synced list',()=>askRemove('Delete the synced list?','This turns sync off on all your devices, and the code stops working. Each device keeps its own copy of the list.','Delete',
+      ()=>during(async()=>{await syncer.erase();keep();syncPanel();say('Deleted. Sync is off.')})));
     body.replaceChildren(el('p',{textContent:'Sync is on. To add another device, open the link there or type the code into its Sync window.'}),input,
       el('div',{className:'set'},button('Copy link',()=>copy(codeLink(),'Link')),button('Copy code',()=>copy(syncer.code(),'Code'))),
       el('p',{className:'soft',textContent:'Keep it private: anyone with it can see and change your list. It cannot be recovered, so save it somewhere safe.'}),
