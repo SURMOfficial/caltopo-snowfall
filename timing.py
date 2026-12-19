@@ -80,10 +80,8 @@ def combine(inches, curves):
         if not known:
             out.append(None)
             continue
-        total = sum(weight[k] * inches[k][s] for k in known)
-        flat = np.mean([curves[k][s] for k in known], axis=0)
-        mixed = sum(weight[k] * inches[k][s] * curves[k][s] for k in known) / np.maximum(total, 0.005)
-        out.append(np.where(total >= 0.005, mixed, flat))
+        share = {k: weight[k] * inches[k][s] + 0.005 for k in known}     # the small part keeps near-dry steps steady
+        out.append(sum(share[k] * curves[k][s] for k in known) / sum(share.values()))
     return out
 
 

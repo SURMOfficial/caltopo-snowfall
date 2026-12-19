@@ -28,8 +28,8 @@ def test_best_estimate_follows_the_source_with_the_snow():
     inches = {"nbm": np.array([[1.]] + [[0]] + [[9.]] * 2), "a": np.array([[3.], [0], [3], [3]]), "b": np.array([[1.], [0], [1], [1]])}
     curves = {"nbm": [np.array([[0.]])] * 2 + [None] * 2, "a": [np.array([[100.]])] * 3 + [None], "b": [np.array([[50.]])] * 3 + [None]}
     first, dry, models_only, unknown = timing.combine(inches, curves)
-    assert first[0, 0] == pytest.approx((1.5 * 100 + .5 * 50) / 3) and dry[0, 0] == pytest.approx(50)
-    assert models_only[0, 0] == pytest.approx((3 * 100 + 1 * 50) / 4) and unknown is None
+    assert first[0, 0] == pytest.approx((1.5 * 100 + .5 * 50) / 3, abs=.5) and dry[0, 0] == pytest.approx(50)
+    assert models_only[0, 0] == pytest.approx((3 * 100 + 1 * 50) / 4, abs=.5) and unknown is None
 
 def test_even_steps_are_written_as_zero():
     steps = [timing.even(6)[:, None] * 2., np.array([[10], [20], [30], [40], [90.]]), np.array([[51.]]), np.array([[80.]]), None]

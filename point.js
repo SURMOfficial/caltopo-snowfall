@@ -51,9 +51,8 @@ globalThis.createPoint = load => {
     }
     const keys = Object.keys(all), amount = (k, s) => (k === "nbm" ? 1 : 1 / names.length) * (out[k][s + 1] - out[k][s]);
     all.best = steps.map(s => {
-      const with_ = keys.filter(k => all[k][s]), total = with_.reduce((t, k) => t + amount(k, s), 0);
-      return with_.length ? all[with_[0]][s].map((_, i) => total >= .005 ? with_.reduce((t, k) => t + amount(k, s) * all[k][s][i], 0) / total
-        : with_.reduce((t, k) => t + all[k][s][i], 0) / with_.length) : null;
+      const known_ = keys.filter(k => all[k][s]), share = known_.map(k => amount(k, s) + .005), total = share.reduce((a, b) => a + b, 0);
+      return known_.length ? all[known_[0]][s].map((_, i) => known_.reduce((t, k, n) => t + share[n] * all[k][s][i], 0) / total) : null;
     });
     const short = c => { if (!c) return 0; const p = c.map(Math.round), flat = even(p.length + 1); return p.every((v, i) => Math.abs(v - flat[i]) <= 2) ? 0 : p };
     return Object.fromEntries(Object.entries(all).map(([k, v]) => [k, v.map(short)]));

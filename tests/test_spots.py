@@ -62,7 +62,7 @@ def test_browser_and_python_agree(ensemble_on, models_on, tmp_path):
         for k in set(want) - {"m", "timing"}:
             assert np.allclose(got[k], want[k], rtol=.02, atol=.15), (p["id"], level, k)
         full = lambda c, s: c or list(2 * timing.even(6 if s < 8 else 2))
-        assert set(got["timing"]) == set(want["timing"]) == {"best", "nbm", *weather}
+        assert set(got["timing"]) == set(want["timing"]) == set(want) - {"m", "low", "high", "gefs", "timing"}   # a model that is too old is in neither
         for k, curves in want["timing"].items():
             assert len(curves) == len(got["timing"][k]) == 28
             for s, (a, b) in enumerate(zip(got["timing"][k], curves)):
