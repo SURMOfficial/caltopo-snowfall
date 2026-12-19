@@ -55,6 +55,16 @@ def without_glaciers(inches, summer):
     return np.where(old, around, inches)
 
 
+def at(places, inches, transform):
+    """{id: inches} at each place the map covers, which leaves out Alaska."""
+    out = {}
+    for p in places:
+        row, col = int((p["lat"] - transform.f) // transform.e), int((p["lon"] - transform.c) // transform.a)
+        if 0 <= row < inches.shape[0] and 0 <= col < inches.shape[1] and np.isfinite(inches[row, col]):
+            out[p["id"]] = round(float(inches[row, col]), 1)
+    return out
+
+
 def load(now, get=nbm._get):
     """(inches, transform, time) for the newest day available."""
     inches, transform, at = newest(now, get)

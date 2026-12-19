@@ -81,3 +81,11 @@ def test_before_late_august_the_summer_before_is_used():
 def test_a_changed_format_is_refused():
     with pytest.raises(RuntimeError):
         snodas.read(archive(grids()[0], NOW, units="Feet"))
+
+
+def test_depth_at_places_leaves_out_what_the_map_does_not_cover():
+    from rasterio.transform import from_origin
+    grid = np.array([[1, 2.26], [np.nan, 44.44]], "float32")   # two rows and columns of 1 degree from 50 N, 120 W
+    spots = {"a": (49.9, -119.1), "b": (49.1, -118.1), "c": (48.1, -118.9 + .5), "sea": (48.5, -119.5), "alaska": (61, -149), "east": (49.5, -117.5), "south": (47.5, -119.5)}
+    places = [{"id": k, "lat": la, "lon": lo} for k, (la, lo) in spots.items()]
+    assert snodas.at(places, grid, from_origin(-120, 50, 1, 1)) == {"a": 1.0, "b": 2.3, "c": 44.4}

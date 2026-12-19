@@ -124,10 +124,11 @@ def main():
     except Exception as e:
         missing("15-day outlook", e)
 
-    ground = None
+    ground, deep = None, {}
     try:
         depth, at, measured = snodas.load(now)
         publish("depth", (depth, "EPSG:4326", at))
+        deep = snodas.at(places, depth, at)
         ground = measured.isoformat()
         print(f"Using snow depth of {measured:%Y-%m-%d %H}Z")
     except Exception as e:
@@ -174,7 +175,7 @@ def main():
         except Exception as e:
             missing("Ski area dashboard" if a is south else "Ski areas in Alaska", e)
     if south in ready:
-        resorts.publish(data, [p for p, _ in done], run, now, [r for _, r in done], depths, places, fell)
+        resorts.publish(data, [p for p, _ in done], run, now, [r for _, r in done], depths, places, fell, deep)
         for f in ("sync.js", "features.js", "regions.json", "passes.json"):
             shutil.copy(f, SITE / "ski")
         shutil.copy("ski.html", SITE / "ski" / "index.html")
