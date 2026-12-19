@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 out=$(realpath -m "$1") code=$2 store=$(realpath "$3") alias=$4
-tools=$(ls -d "$ANDROID_HOME"/build-tools/3[5-9]* | grep -v -- - | sort -V | tail -1)
+tools=$(ls -d "$ANDROID_HOME"/build-tools/3[5-9]* | grep -v -- -rc | sort -V | tail -1)
 jar=$(ls "$ANDROID_HOME"/platforms/android-3[5-9]*/android.jar | sort -V | head -1)
 work=$(mktemp -d); mkdir "$work/gen" "$work/classes"
 "$tools/aapt2" compile --dir res -o "$work/res.zip"
