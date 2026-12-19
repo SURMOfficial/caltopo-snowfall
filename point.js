@@ -102,5 +102,41 @@ globalThis.createPoint = load => {
     const timing = T.early && clock(T, steps, out, here, lat, lon);
     return { ...(timing && { timing }), m: Math.round(metres), best, low: low.map((v, i) => Math.min(v, best[i])), high, ...out };
   }
-  return { ready, covered, forecast };
+  // Temperature (C), wind and gusts (m/s) at heights above one point, and cloud cover (%), from the files of air.py.
+  // {start, hours, sky, levels: {name: {temp, wind, gust}}}: one value for each of the hours, sky only for the first of them
+  let airIndex;
+  async function air(lat, lon, heights) {
+    const ix = await (airIndex ??= load("air/index.json").then(b => JSON.parse(new TextDecoder().decode(b))).catch(e => { airIndex = undefined; throw e }));
+    const [r, c] = cell(ix, lat, lon), name = tileOf(ix, r, c);
+    if (!name || !ix.tiles.includes(name)) throw new RangeError("outside the forecast area");
+    const T = await file(`air/${name}`, ix.start), S = ix.tile / ix.coarse, o = Math.floor(r % ix.tile / ix.coarse) * S + Math.floor(c % ix.tile / ix.coarse);
+    const here = (k, i = 0) => T[k].data[i * S * S + o] * T[k].scale, ground = here("height"), g = T.grids.free;
+    const x = (lon - g[0]) / g[2] - .5, y = (lat - g[1]) / g[3] - .5, n = ix.heights.length, open = { warm: bilinear(T.warm, x, y), blow: bilinear(T.blow, x, y) };
+    // The open air at a height and hour, from its values at a few heights every 6 hours
+    const free = (k, m, h) => {
+      const i = clip((m - ix.heights[0]) / (ix.heights[1] - ix.heights[0]), 0, n - 1), lo = Math.min(Math.floor(i), n - 2);
+      const at = s => open[k](s * n + lo) * (1 - i + lo) + open[k](s * n + lo + 1) * (i - lo);
+      const s = Math.max(ix.free.findLastIndex(v => v <= h), 0), e = Math.min(s + 1, ix.free.length - 1), f = e > s ? clip((h - ix.free[s]) / (ix.free[e] - ix.free[s]), 0, 1) : 0;
+      return at(s) * (1 - f) + at(e) * f;
+    };
+    // After the NWS blend ends: the 31-run average temperature, or else the GFS
+    let average;
+    try { const main = await ready(), G = main.gefs, grid = G.grid, gx = (lon - grid[0]) / grid[2] - .5, gy = (lat - grid[1]) / grid[3] - .5, i = Math.floor(gx / main.block), j = Math.floor(gy / main.block);
+      if (main.start === ix.start) { const t = bilinear((await file(`gefs-${j}-${i}`, main.start)).temp, gx - i * main.block, gy - j * main.block);
+        average = h => { const s = clip(Math.round(h / 6), 1, G.steps - 1); return (t(s - 1) + t(s)) / 2 - 273.15 } } } catch {}
+    const near = ix.hours, last = near.at(-1), later = ix.free.filter(h => h > last), hours = [...near, ...later], recent = near.filter(h => h > last - 48 && h % 6 === 0);
+    const mean = a => a.reduce((p, q) => p + q, 0) / a.length;
+    const levels = Object.fromEntries(Object.entries(heights).map(([level, m]) => {
+      const temp = near.map((h, i) => here("temp", i) + free("warm", m, h) - free("warm", ground, h)), blow = near.map(h => clip(free("blow", m, h) / Math.max(free("blow", ground, h), 1), .5, 2.5));
+      const wind = near.map((h, i) => here("wind", i) * blow[i]), gust = near.map((h, i) => Math.max(here("gust", i) * blow[i], wind[i]));
+      // Later days keep the usual difference between this place and the bigger model: by time of day for temperature
+      const model = h => average ? average(h) : free("warm", m, h), of = (a, hs) => hs.map(h => a[near.indexOf(h)]);
+      const offset = later.map(h => { const same = recent.filter(v => (h - v) % 24 === 0), hs = same.length ? same : recent; return mean(of(temp, hs)) - mean(hs.map(model)) });
+      const calm = clip(mean(of(wind, recent)) / Math.max(mean(recent.map(h => free("blow", m, h))), 1), .2, 1.5), gusty = clip(mean(of(gust, recent)) / Math.max(mean(of(wind, recent)), .5), 1, 3);
+      const after = later.map(h => free("blow", m, h) * calm);
+      return [level, { temp: [...temp, ...later.map((h, i) => model(h) + offset[i])], wind: [...wind, ...after], gust: [...gust, ...after.map(v => v * gusty)] }];
+    }));
+    return { start: ix.start, hours, levels, sky: near.slice(0, T.sky.shape[0]).map((_, i) => here("sky", i)) };
+  }
+  return { ready, covered, forecast, air };
 };

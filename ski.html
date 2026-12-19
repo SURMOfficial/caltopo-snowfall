@@ -55,13 +55,9 @@ td b{font-size:1.2rem;font-weight:600}td span,th span{display:block;color:var(--
 .choose{max-height:240px;overflow:auto}.choose div{display:flex;gap:6px;margin:4px 0;align-items:center}.choose button{flex:1;text-align:left;color:#191919;background:#fff;border-color:#bbb}.choose .act{flex:none;color:#1763b5;border-color:#257de0}.choose span{flex:none;color:#555;padding:0 4px}
 #compare tbody a{color:inherit;font-weight:600}#compare tbody tr:not(.region){cursor:pointer}#compare .region th{padding:9px 12px;border:0;background:var(--group);color:var(--ink);font-size:1.1875rem;font-weight:700;line-height:1.3}#compare tbody+tbody .region th{border-top:26px solid var(--card)}#compare .region+tr>*{border-top:0}#compare .tools{margin:0}#compare .tools>button{padding:4px 9px;font-size:.875rem}#compare tbody tr:not(.region):hover,#compare .fresh{background:var(--hover)}.back{margin:0 0 12px}#compare td b{font-size:1rem}#compare .row{margin:0 0 6px;justify-content:space-between}
 h3{font-size:.9375rem;font-weight:600;margin:14px 0 6px}
-.days{display:flex;gap:2px;margin:0;padding:0 0 4px;list-style:none;overflow-x:auto;font-size:.75rem;color:var(--ink2);text-align:center}
-.days li{flex:1 0 38px}.days b{display:block;color:var(--ink);font-size:.875rem;font-weight:600}
-.days i{display:flex;align-items:flex-end;justify-content:center;height:64px;border-bottom:1px solid var(--line);margin-bottom:4px}
-.days i::before{content:"";width:min(24px,70%);height:var(--h);background:var(--best);border-radius:4px 4px 0 0}.days .later i::before{opacity:.45}
-.read{margin:0 0 6px;font-size:.875rem}.hours{display:flex;gap:1px;height:100px;margin:0;padding:0;list-style:none;font-size:.75rem;color:var(--ink2);cursor:crosshair;touch-action:pan-y;user-select:none}
-.hours li{position:relative;flex:1;height:65px;display:flex;align-items:flex-end;border-bottom:1px solid var(--line)}.hours i{width:100%;background:var(--best);border-radius:2px 2px 0 0}.hours .on{background:var(--hover)}
-.hours span{position:absolute;top:70px;left:0;white-space:nowrap;line-height:1.25}
+.read{margin:0 0 6px;font-size:.875rem}.panel{margin-top:16px}.title{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline;justify-content:space-between}.title h3,.title .read{margin:0 0 4px}.title .read{font-variant-numeric:tabular-nums}.plot svg .n{fill:var(--ink);font-weight:600}
+article h4{margin:12px 0 4px;font-size:.875rem}.now{max-width:520px}.now b{font-size:1.05rem!important}.sky{margin:0 0 2px}.sky b{font-size:1.2rem;font-weight:600}
+@media (min-width:761px){.span{position:sticky;top:0;z-index:2;background:var(--card);padding:8px 0;margin:10px 0 0}}
 .state{display:inline-block;padding:1px 8px;border:1px solid currentColor;border-radius:99px;font-size:.8125rem;font-weight:600;margin-right:6px}.yes{color:#087a1a}.no{color:#b3261e}.part{color:#8a5a00}
 @media (prefers-color-scheme:dark){.yes{color:#4cc95e}.no{color:#ff8a80}.part{color:#e5b04a}}
 details{margin:6px 0}summary{cursor:pointer;color:var(--best)}details h4{margin:10px 0 4px;font-size:.875rem}
@@ -85,6 +81,7 @@ body.full #sync{position:fixed;top:12px;right:12px;background:var(--card);box-sh
 .leaflet-control-layers-base label:nth-of-type(2){--pic:url("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/12/1562/679")}
 .leaflet-control-layers-base label:nth-of-type(3){--pic:url("https://planetarycomputer.microsoft.com/api/data/v1/item/tiles/WebMercatorQuad/12/679/1562?collection=sentinel-2-l2a&item=S2B_MSIL2A_20240319T185009_R113_T10SGJ_20240319T231800&assets=B04&assets=B03&assets=B02&nodata=0&format=jpg&rescale=1000,12000&color_formula=Gamma+RGB+1.6")}
 #overmap .day{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;width:236px}#overmap .day label{font-size:.875rem}#overmap .day p{margin:3px 0 0;color:var(--ink);font-size:.8125rem}#overmap .day p:empty{display:none}#overmap .day select option{background:var(--card)}#overmap .day input{accent-color:var(--best);vertical-align:-2px}
+#shot{padding:3px 9px;border-radius:8px;font:500 12px/1.4 system-ui,sans-serif;color:var(--ink);background:color-mix(in srgb,var(--card) 70%,transparent);pointer-events:none}#shot[hidden]{display:none}
 #overmap .leaflet-control-scale-line{color:var(--ink);background:color-mix(in srgb,var(--card) 60%,transparent);border-color:var(--ink2);text-shadow:none}
 @media (max-width:760px){#overmap :is(.leaflet-control-layers-toggle,.leaflet-bar a){width:44px;height:44px;line-height:44px}#overmap .day label{display:flex;align-items:center;gap:6px;min-height:36px}}
 @media (min-width:761px){body.full #overmap .leaflet-top{top:42px}}
@@ -144,10 +141,11 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 <dialog id="about" aria-labelledby="abouttitle"><header><h2 id="abouttitle">About this forecast</h2><button id="aboutclose">Close</button></header>
 <p class="soft">Forecasts are inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts; measured snow often lands outside it. Days 1–7 use the model mix: half NWS blend, half ECMWF, GFS and Canada's GDPS adjusted for terrain. For the first 48 hours of a forecast, the NWS blend's hourly snowfall sets when the snow falls; then the graphs use 3-hour steps from the models that have them, and 6-hour steps after a week. After day 7 the line follows the average of 31 GFS ensemble runs, so it shows whether a snowy or dry stretch is likely rather than a dependable amount.</p>
 <p class="soft">On the map, colors show the chosen model over each spot. Icons show new snow from now on at the elevation you choose, so they can differ from the color around them. Quick forecasts use the model mix. The satellite base map is not recent. Recent snow cover uses the newest mostly clear Sentinel-2 pictures, about 30 feet per dot, which can be days or weeks old and come from different days. Zoomed out, and where there is no clear one, it shows NASA's blurrier picture of the chosen day. Clouds look white too. Roads, trails, lifts and names over the pictures come from OpenStreetMap. Some are missing there, and a trail or road on the map may be closed or under snow.</p>
+<p class="soft">Temperature and wind use the NWS blend for 11 days, moved to each elevation by how the GFS model's air changes with height. After that, temperature follows the average of the 31 GFS runs and wind follows the GFS alone. Ridges and gullies can be much windier or calmer than shown. Measured readings come straight from National Weather Service and Environment Canada stations and are not all checked; to find them, the page sends those services the place's rounded location.</p>
 <p class="soft">Open terrain comes from the resorts' own reports, checked about once an hour. The percentage is by area where the resort gives acres, otherwise by number of runs. Always check the resort's conditions page before you go.</p>
 <p class="soft">Snow depth now comes from automatic mountain gauges near each ski area, not from the resorts. Depth changes a lot over short distances, and these readings are automatic and unchecked.</p>
 <p class="soft">Base, middle and upper amounts are estimates from mapped heights, not measurements or resort reports. Not an official forecast, and not for judging avalanche conditions. Your list, including custom locations, is saved in this browser and in the page address, so you can bookmark or share it. With Sync on, an encrypted copy is also kept on Cloudflare until you delete it, and the address no longer shows your list.</p>
-<p class="soft"><a href="../">Map layers for CalTopo</a>. Ski areas: <a href="https://openskimap.org">OpenSkiMap</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Data, modified here: NOAA/NWS NBM, GFS and GEFS; ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); Environment and Climate Change Canada GDPS (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Snow depth: USDA NRCS. Roads, trails and names: <a href="https://openfreemap.org">OpenFreeMap</a>, © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>. State and province outlines: US Census Bureau; Statistics Canada, <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>. Heights you pick: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> on AWS. Terrain: CHELSA V2.1 and NOAA ETOPO 2022.</p>
+<p class="soft"><a href="../">Map layers for CalTopo</a>. Ski areas: <a href="https://openskimap.org">OpenSkiMap</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Data, modified here: NOAA/NWS NBM, GFS and GEFS; ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); Environment and Climate Change Canada GDPS and weather stations (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Snow depth: USDA NRCS. Roads, trails and names: <a href="https://openfreemap.org">OpenFreeMap</a>, © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>. State and province outlines: US Census Bureau; Statistics Canada, <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>. Heights you pick: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> on AWS. Terrain: CHELSA V2.1 and NOAA ETOPO 2022.</p>
 </dialog>
 <div id="notes"><p class="soft">Inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts. Not an official forecast, and not for judging avalanche conditions. <button class="more">About this forecast</button></p></div>
 </main>
@@ -183,7 +181,7 @@ function spot(id){const m=/^~([^~]*)((?:~-?[\d.]+_-?[\d.]+_-?\d+){2})$/.exec(id)
   const middle={lat:(base.lat+top.lat)/2,lon:(base.lon+top.lon)/2,m:(base.m+top.m)/2};
   return {id,name:name.slice(0,60)||'Custom location',lat:middle.lat,lon:middle.lon,base:base.m,top:top.m,points:{base,middle,upper:top}}}
 const byId=new Map(),info=id=>spot(id)||byId.get(id),label=a=>a.name+(a.region?', '+a.region:'');
-const point=createPoint(async url=>{const r=await fetch('data/any/'+url,url==='index.json'?{cache:'no-cache'}:{});if(!r.ok)throw Error(url+' '+r.status);return r.arrayBuffer()});
+const point=createPoint(async url=>{const r=await fetch('data/any/'+url,url.endsWith('index.json')?{cache:'no-cache'}:{});if(!r.ok)throw Error(url+' '+r.status);return r.arrayBuffer()});
 // The same choice as near() in gauges.py
 async function gaugesNear(a){const list=await fetch('data/gauges.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),rad=Math.PI/180;
   return list&&list.map(g=>({...g,miles:3959*Math.hypot((g.lon-a.lon)*rad*Math.cos(a.lat*rad),(g.lat-a.lat)*rad)}))
@@ -264,34 +262,7 @@ function compare(){
   if(groups.has(CUSTOM))names.push(...names.splice(names.indexOf(CUSTOM),1));
   const bodies=names.map(g=>el('tbody',{},...(g?[el('tr',{className:'region'},el('th',{scope:'rowgroup',colSpan:SPANS.length+1+all,textContent:g}))]:[]),...groups.get(g)));
   const byRegion=el('button',{textContent:'Group by region',onclick(){grouped=!grouped;try{localStorage.setItem('ski-group',grouped?'region':'')}catch{}compare()}});byRegion.setAttribute('aria-pressed',grouped);
-  $('compare').replaceChildren(el('div',{className:'row'},el('h2',{textContent:'Who gets the most'}),el('div',{className:'row tools'},byRegion,heights)),el('table',{},el('thead',{},head),...bodies),...(all&&!brief?[el('p',{className:'soft',textContent:briefFailed?'Could not load all ski areas. Try refreshing the page.':'Loading all ski areas…'})]:[]),el('p',{className:'soft',textContent:(all&&brief?`All ${byId.size} ski areas and your custom locations. `:'')+'Choose a place for its daily snow, 15-day graph, snow depth and open terrain.'}))}
-
-// New snow in the 24 hours up to 8 AM each morning; the first one counts from now.
-function mornings(d,level){const a=d.levels[level].best,c=curvesOf(d.levels[level],'best'),start=+new Date(d.start),end=Math.min(now+15*DAY,start+(a.length-1)*6*HOUR),out=[],t=new Date(now);
-  t.setHours(8,0,0,0);if(+t<=now)t.setDate(t.getDate()+1);
-  for(let from=now;+t<=end;from=+t,t.setDate(t.getDate()+1))out.push({day:new Date(t),snow:at(a,start,+t,c)-at(a,start,from,c),later:+t>start+7*DAY});
-  return out}
-function daily(list,d,level){const days=mornings(d,level),top=Math.max(6,...days.map(x=>x.snow));
-  list.replaceChildren(...days.map(({day,snow,later})=>{const bar=el('i');bar.style.setProperty('--h',snow<.1?'0':Math.max(2,snow/top*64)+'px');
-    const li=el('li',{className:later?'later':''},el('b',{textContent:inches(snow)+'"'}),bar,day.toLocaleDateString([],{weekday:'short'}),el('br'),day.toLocaleDateString([],{month:'numeric',day:'numeric'}));
-    return li}))}
-
-// New snow in each hour, as far as the forecast has hourly detail
-function hourly(box,d,level){
-  const L=d.levels[level],c=curvesOf(L,'best'),start=+new Date(d.start),end=start+48*HOUR,slots=[];
-  for(let t=Math.floor(now/HOUR)*HOUR;c&&t<end;t+=HOUR)slots.push({t,snow:at(L.best,start,t+HOUR,c)-at(L.best,start,Math.max(t,now),c)});
-  box.replaceChildren();if(slots.length<6)return;
-  const top=Math.max(.5,...slots.map(x=>x.snow)),best=slots.reduce((a,b)=>b.snow>a.snow+.049?b:a),clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric'}),day=t=>new Date(t).toLocaleDateString([],{weekday:'short'});
-  const inch=v=>(v<.05?v>.005?'under 0.1':'0':v.toFixed(1))+'"',read=el('p',{className:'read'}),list=el('ul',{className:'hours',tabIndex:0});let on=null;
-  const show=i=>{on=i;[...list.children].forEach((li,n)=>li.classList.toggle('on',n===i));const x=slots[i];
-    read.replaceChildren(...(x?[el('b',{textContent:inch(x.snow)}),` ${day(x.t)}, ${clock(x.t)} to ${clock(x.t+HOUR)}`]:best.snow<.05?[`No snow expected through ${day(end)}, ${clock(end)}.`]:['Heaviest: ',el('b',{textContent:inch(best.snow)}),` an hour, ${day(best.t)}, ${clock(best.t)} to ${clock(best.t+HOUR)}`]))};
-  list.append(...slots.map(({t,snow})=>{const li=el('li',{},el('i')),h=new Date(t).getHours();li.firstChild.style.height=snow<.005?'0':Math.max(2,snow/top*64)+'px';
-    if(h%6===0&&t+3*HOUR<end)li.append(el('span',{},clock(t),...(h===0?[el('br'),day(t)]:[])));return li}));
-  list.setAttribute('aria-label',`New snow each hour. ${best.snow<.05?'No snow expected.':`Heaviest ${inch(best.snow)} an hour, ${day(best.t)} ${clock(best.t)}.`} Arrow keys read values.`);
-  const pick=e=>{const b=list.getBoundingClientRect();show(Math.max(0,Math.min(slots.length-1,Math.floor((e.clientX-b.left)/b.width*slots.length))))};
-  list.onpointerdown=list.onpointermove=pick;list.onpointerleave=list.onblur=()=>show(null);
-  list.onkeydown=e=>{const by={ArrowLeft:-1,ArrowRight:1}[e.key];if(!by)return;e.preventDefault();show(Math.max(0,Math.min(slots.length-1,(on??-1)+by)))};
-  show(null);box.append(el('h3',{textContent:'New snow each hour'}),read,list)}
+  $('compare').replaceChildren(el('div',{className:'row'},el('h2',{textContent:'Who gets the most'}),el('div',{className:'row tools'},byRegion,heights)),el('table',{},el('thead',{},head),...bodies),...(all&&!brief?[el('p',{className:'soft',textContent:briefFailed?'Could not load all ski areas. Try refreshing the page.':'Loading all ski areas…'})]:[]),el('p',{className:'soft',textContent:(all&&brief?`All ${byId.size} ski areas and your custom locations. `:'')+'Choose a place for its graphs of snow, temperature and wind, plus conditions there now.'}))}
 
 const bare=()=>history.replaceState(history.state,'',location.pathname+location.search);
 let viewing=false;   // with sync on, a list that came from a link stays apart from the synced one
@@ -386,75 +357,158 @@ async function card(id,first){
     for(const [h] of SPANS)row.append(cell(total(d,k,h)));
     body.append(row)}
   box.append(el('table',{},el('thead',{},el('tr',{},el('th'),...SPANS.map(([,t])=>el('th',{scope:'col'},...brief_(t))))),body));
-  graph(box,d,start);
-  if(!area.points){const now=el('div');box.append(now);mountain(now,area)}
-  const when=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric'});
-  box.append(el('h3',{textContent:'Snow depth now'}),...(d.gauges?.length?d.gauges.map(g=>el('p',{className:'depth'},el('b',{textContent:g.inches+'"'}),
-    ` at ${g.name} `,el('span',{className:'soft',textContent:`${g.ft.toLocaleString()} ft, ${g.miles<1?'under 1 mile':g.miles<1.5?'1 mile':Math.round(g.miles)+' miles'} away, ${when(g.time)}`}))):
-    [el('p',{className:'soft',textContent:d.gauges?'No automatic snow gauge nearby at a similar height. They are mostly in the western US.':'Snow gauge readings were not available at the last update.'})]))}
+  const weather=airOf(area,d);graph(box,d,start,weather);
+  const here=el('div');box.append(here);rightNow(here,area,d,weather);
+  if(!area.points){const now=el('div');box.append(now);mountain(now,area)}}
 
-function graph(box,d,start){
-  const full=[now,Math.min(now+15*DAY,start+(d.levels.upper.best.length-1)*6*HOUR)];
-  let view=[...full],level='upper',shown=new Set(['best']),drag=null,hover=null,tapped=0;
-  const days=el('ul',{className:'days',tabIndex:0}),hours=el('div'),range=el('div',{className:'set'}),heights=el('div',{className:'switch'}),keys=el('div',{className:'row keys'}),models=el('details',{className:'keys'},el('summary',{textContent:'Compare models'}),keys);
-  const plot=el('div',{className:'plot'}),s=svg('svg',{role:'img',tabindex:0}),tip=el('div',{className:'tip',hidden:true});plot.append(s,tip);
-  const press=(set,on)=>[...set.children].forEach(b=>b.dataset.v&&b.setAttribute('aria-pressed',b.dataset.v===on));
+// New snow in the 24 hours up to 8 AM each morning; the first one counts from now.
+function mornings(end){const out=[],t=new Date(now);t.setHours(8,0,0,0);if(+t<=now)t.setDate(t.getDate()+1);
+  for(let from=now;+t<=end;from=+t,t.setDate(t.getDate()+1))out.push([from,+t]);return out}
+// One of the weather values (air.py) at time t
+const reading=(air,level,k,t)=>{const A=air[level],h=(t-A.start)/HOUR,H=A.hours,v=A[k];let j=H.findIndex(x=>x>=h);if(j<0)j=H.length-1;if(!j||H[j]<=h)return v[j];
+  return v[j-1]+(v[j]-v[j-1])*(h-H[j-1])/(H[j]-H[j-1])};
+// {level: {start, hours, temp (F), wind (mph), gust (mph), sky (%)}}. Custom locations have a place on the map for each level
+async function airOf(a,d){const m=k=>d.levels[k].m,keys=LEVELS.map(([k])=>k);
+  const got=a.points?await Promise.all(keys.map(k=>point.air(a.points[k].lat,a.points[k].lon,{[k]:m(k)}))):Array(3).fill(await point.air(a.lat,a.lon,Object.fromEntries(keys.map(k=>[k,m(k)]))));
+  return Object.fromEntries(keys.map((k,i)=>{const g=got[i],L=g.levels[k],mph=v=>v*2.23694;return [k,{start:+new Date(g.start),hours:g.hours,sky:g.sky,temp:L.temp.map(v=>v*1.8+32),wind:L.wind.map(mph),gust:L.gust.map(mph)}]}))}
+
+// Every graph of a place. They share one elevation, one span of time and one moment under the pointer
+function graph(box,d,start,weather){
+  const full=[now,Math.min(now+15*DAY,start+(d.levels.upper.best.length-1)*6*HOUR)],week=start+7*DAY;
+  let view=[...full],level='upper',shown=new Set(['best']),drag=null,hover=null,tapped=0,air=null,W=800;
+  const M={l:38,r:14,t:12,b:38},width=()=>view[1]-view[0],X=t=>M.l+(t-view[0])/width()*(W-M.l-M.r),T=x=>view[0]+(x-M.l)/(W-M.l-M.r)*width();
   const clamp=([a,b])=>{const w=Math.min(Math.max(b-a,12*HOUR),full[1]-full[0]);a=Math.max(full[0],Math.min(a,full[1]-w));return [a,a+w]};
-  const go=v=>{view=clamp(v);draw()},width=()=>view[1]-view[0];
-  for(const n of [3,7,15]){const b=el('button',{textContent:n+' days',onclick:()=>go([now,now+n*DAY])});b.dataset.v=n;range.append(b)}
-  for(const [k,name] of LEVELS){const b=el('button',{textContent:name,onclick(){level=k;hourly(hours,d,level);daily(days,d,level);draw()}});b.dataset.v=k;heights.append(b)}
+  const go=v=>{view=clamp(v);draw()};
+  const range=el('div',{className:'switch'}),heights=el('div',{className:'switch'}),keys=el('div',{className:'row keys'}),models=el('details',{className:'keys'},el('summary',{textContent:'Compare models'}),keys);
+  const press=(set,on)=>[...set.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===on));
+  const group=(set,name)=>{set.setAttribute('role','group');set.setAttribute('aria-label',name)};group(range,'Time shown');group(heights,'Elevation');
+  for(const [n,name] of [[2,'48 hours'],[3,'3 days'],[7,'7 days'],[15,'15 days']]){const b=el('button',{onclick:()=>go([now,now+n*DAY])},...brief_(name));b.dataset.v=n;range.append(b)}
+  for(const [k,name] of LEVELS){const b=el('button',{textContent:name,onclick(){level=k;draw()}});b.dataset.v=k;heights.append(b)}
   for(const k in LINES)if(d.levels.upper[k]){const c=el('input',{type:'checkbox',checked:shown.has(k),onchange(){c.checked?shown.add(k):shown.delete(k);draw()}}),
     key=el('span',{className:'key'});key.style.borderColor=`var(--${k})`;keys.append(el('label',{},c,key,LINES[k]))}
-  days.setAttribute('aria-label','New snow by 8 AM each morning');daily(days,d,level);hourly(hours,d,level);
-  box.append(el('div',{className:'row'},heights),hours,el('h3',{textContent:'New snow by 8 AM each morning'}),days,el('p',{className:'soft',textContent:'Snow in the 24 hours before 8 AM, your time; the first one counts from now. Faded days are only a rough guide.'}),
-    el('h3',{textContent:'Total new snow from now'}),el('div',{className:'row'},range),plot,el('p',{className:'soft'},el('span',{className:'box'}),' Range between forecasts. Drag across the graph to zoom in. Double-click or double-tap to see all 15 days.'),models);
+  const panel=(title,H)=>{const p={H,head:el('h3',{textContent:title}),read:el('p',{className:'read'}),s:svg('svg',{role:'img',tabindex:0}),plot:el('div',{className:'plot'})};p.s.style.height=H+'px';p.plot.append(p.s);p.box=el('div',{className:'panel'},el('div',{className:'title'},p.head,p.read),p.plot);listen(p.s);return p};
+  const snow=panel('New snow',150),sum=panel('Total new snow from now',270),warm=panel('Temperature',160),blow=panel('Wind, mph',160),tip=el('div',{className:'tip',hidden:true}),waiting=el('p',{className:'soft',textContent:'Loading temperature and wind…'});
+  sum.plot.append(tip);warm.box.hidden=blow.box.hidden=true;
+  box.append(el('div',{className:'row span'},heights,range),snow.box,sum.box,models,warm.box,blow.box,waiting,
+    el('p',{className:'soft',textContent:'Drag across any graph to zoom in on all of them. Double-click or double-tap to see all 15 days. Shading on the total is the range between forecasts; on wind it reaches up to the gusts. After 7 days, all of this is only a rough guide.'}));
+  weather.then(a=>{air=a;warm.box.hidden=blow.box.hidden=false;waiting.remove();draw()}).catch(()=>{waiting.textContent='Temperature and wind are not available for this place right now.'});
 
-  const M={l:38,r:14,t:12,b:38},H=300;let W=800;
-  const X=t=>M.l+(t-view[0])/width()*(W-M.l-M.r),T=x=>view[0]+(x-M.l)/(W-M.l-M.r)*width();
   const since=(k,t)=>{const a=d.levels[level][k],c=curvesOf(d.levels[level],k);return at(a,start,t,c)-at(a,start,now,c)};
   const ends=k=>start+(d.levels[level][k].length-1)*6*HOUR;
   const edge=(k,t)=>k==='low'?Math.min(since(k,t),since('best',t)):Math.max(since(k,t),since('best',t));
   const times=end=>{const e=Math.min(view[1],end);return [view[0],...ticks(start,view[0],e),e]};
-  function draw(){
-    W=Math.max(plot.clientWidth,280);s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.replaceChildren();
-    const on=Object.keys(LINES).filter(k=>shown.has(k)&&d.levels[level][k]&&ends(k)>view[0]),all=times(ends('best'));
-    const values=[...all.map(t=>edge('high',t)),...on.flatMap(k=>times(ends(k)).map(t=>since(k,t)))];
-    const lowest=Math.min(...all.map(t=>edge('low',t)),...on.map(k=>since(k,view[0]))),span=Math.max(Math.max(...values)-lowest,1);
-    const raw=span/4,p=10**Math.floor(Math.log10(raw)),step=Math.max(1,[1,2,5,10].find(m=>m*p>=raw)*p);
-    const y0=Math.floor(lowest/step)*step,y1=Math.ceil(Math.max(...values,y0+1)/step)*step,Y=v=>H-M.b-(v-y0)/(y1-y0)*(H-M.t-M.b);
-    for(let v=y0;v<=y1+1e-6;v+=step){s.append(svg('line',{x1:M.l,x2:W-M.r,y1:Y(v),y2:Y(v),stroke:'var(--line)'}),svg('text',{x:M.l-6,y:Y(v)+4,'text-anchor':'end'},v+'"'))}
+  const day=t=>new Date(t).toLocaleDateString([],{weekday:'short'}),date=t=>new Date(t).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}),clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric'}),moment=t=>`${day(t)}, ${clock(t)}`;
+  const path=(f,ts,Y)=>ts.map((t,i)=>(i?'L':'M')+X(t).toFixed(1)+' '+Y(f(t)).toFixed(1)).join('');
+  const band=(top,low,ts,Y)=>svg('path',{d:path(top,ts,Y)+path(low,[...ts].reverse(),Y).replace('M','L')+'Z',fill:'var(--best)',opacity:.18});
+  const line=(f,ts,Y,color,more)=>svg('path',{d:path(f,ts,Y),fill:'none',stroke:color,'stroke-width':2,'stroke-linejoin':'round',...more});
+  // Grid, values on the left and time below; the same time axis on every graph
+  function frame({s,H},low,high,lines,unit){
+    s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.replaceChildren();
+    const raw=Math.max(high-low,1)/lines,p=10**Math.floor(Math.log10(raw)),step=Math.max(1,[1,2,5,10].find(m=>m*p>=raw)*p);
+    const y0=Math.floor(low/step+1e-6)*step,y1=Math.max(Math.ceil(high/step-1e-6)*step,y0+step),Y=v=>H-M.b-(v-y0)/(y1-y0)*(H-M.t-M.b);
+    for(let v=y0;v<=y1+1e-6;v+=step)s.append(svg('line',{x1:M.l,x2:W-M.r,y1:Y(v),y2:Y(v),stroke:'var(--line)'}),svg('text',{x:M.l-6,y:Y(v)+4,'text-anchor':'end'},v+unit));
     const days=width()/DAY,every=Math.max(1,Math.ceil(days/(W/64))),first=new Date(view[0]);first.setHours(0,0,0,0);
     for(let i=0,t=new Date(first);+t<=view[1];i++,t.setDate(t.getDate()+1)){const x=X(+t);if(+t<view[0])continue;
       s.append(svg('line',{x1:x,x2:x,y1:H-M.b,y2:H-M.b+4,stroke:'var(--ink2)'}));
-      if(i%every===0&&x<W-24)s.append(svg('text',{x,y:H-M.b+17,'text-anchor':'middle'},t.toLocaleDateString([],{weekday:'short'})),svg('text',{x,y:H-M.b+31,'text-anchor':'middle'},t.toLocaleDateString([],{month:'numeric',day:'numeric'})))}
-    if(days<=3)for(let t=new Date(first);+t<=view[1];t.setHours(t.getHours()+6))if(t.getHours()&&+t>view[0])s.append(svg('line',{x1:X(+t),x2:X(+t),y1:H-M.b,y2:H-M.b+3,stroke:'var(--line)'}));
-    const line=(f,ts)=>ts.map((t,i)=>(i?'L':'M')+X(t).toFixed(1)+' '+Y(f(t)).toFixed(1)).join('');
-    s.append(svg('path',{d:line(t=>edge('high',t),all)+line(t=>edge('low',t),[...all].reverse()).replace('M','L')+'Z',fill:'var(--best)',opacity:.18}));
-    const week=start+7*DAY;
-    if(week>view[0]&&week<view[1]){s.append(svg('line',{x1:X(week),x2:X(week),y1:M.t,y2:H-M.b,stroke:'var(--ink2)','stroke-dasharray':'2 4'}));
-      if(W-M.r-X(week)>110)s.append(svg('text',{x:X(week)+6,y:M.t+10},'Less certain'))}
-    for(const k of [...on].reverse())s.append(svg('path',{d:line(t=>since(k,t),times(ends(k))),fill:'none',stroke:`var(--${k})`,'stroke-width':2,'stroke-linejoin':'round'}));
-    if(drag&&Math.abs(drag.to-drag.from)>4)s.append(svg('rect',{x:Math.min(drag.from,drag.to),y:M.t,width:Math.abs(drag.to-drag.from),height:H-M.t-M.b,fill:'var(--ink2)',opacity:.2}));
-    tip.hidden=hover==null||!!drag;
-    if(!tip.hidden){const t=Math.max(view[0],Math.min(view[1],hover)),x=X(t);
-      s.append(svg('line',{x1:x,x2:x,y1:M.t,y2:H-M.b,stroke:'var(--ink2)'}));
-      tip.replaceChildren(el('div',{className:'soft',textContent:new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric'})}));
-      for(const k of on)if(ends(k)>=t){s.append(svg('circle',{cx:x,cy:Y(since(k,t)),r:4,fill:`var(--${k})`,stroke:'var(--card)','stroke-width':2}));
-        const key=el('span',{className:'key'});key.style.borderColor=`var(--${k})`;tip.append(el('div',{},key,el('b',{textContent:since(k,t).toFixed(1)+'"'}),LINES[k]))}
-      tip.append(el('div',{className:'soft',textContent:`Range ${edge('low',t).toFixed(1)}–${edge('high',t).toFixed(1)}"`}));
-      const w=tip.offsetWidth,px=x/W*plot.clientWidth;tip.style.left=Math.max(0,px+14+w>plot.clientWidth?px-14-w:px+14)+'px'}
-    press(heights,level);const n=view[0]===full[0]?[3,7,15].find(n=>Math.abs(Math.min(now+n*DAY,full[1])-view[1])<HOUR):null;press(range,String(n));
-    const total=since('best',full[1]);s.setAttribute('aria-label',`Cumulative new snow at ${level} elevation of ${d.name}: about ${inches(total)} inches by ${new Date(full[1]).toLocaleDateString()}. Arrow keys read values.`)}
-  const px=e=>{const r=s.getBoundingClientRect();return Math.max(M.l,Math.min(W-M.r,(e.clientX-r.left)/r.width*W))};
-  const snap=t=>{let b=view[0];for(const x of times(ends('best')))if(Math.abs(x-t)<Math.abs(b-t))b=x;return b};
-  s.onpointerdown=e=>{if(e.button)return;drag={from:px(e),to:px(e)};s.setPointerCapture(e.pointerId)};
-  s.onpointermove=e=>{if(drag)drag.to=px(e);else hover=snap(T(px(e)));draw()};
-  s.onpointerup=e=>{const g=drag;drag=null;if(g&&Math.abs(g.to-g.from)>12){const a=T(g.from),b=T(g.to);hover=null;go([Math.min(a,b),Math.max(a,b)])}else if(e.timeStamp-tapped<400){tapped=0;hover=null;go(full)}
-    else{tapped=e.timeStamp;hover=snap(T(px(e)));draw()}};   // a redraw between clicks would swallow the dblclick event
-  s.onpointercancel=()=>{drag=null;hover=null;draw()};s.onpointerleave=()=>{if(!drag){hover=null;draw()}};
-  s.onblur=()=>{hover=null;draw()};
-  s.onkeydown=e=>{const step={ArrowLeft:-1,ArrowRight:1}[e.key];if(!step)return;e.preventDefault();const ts=times(ends('best')),i=hover==null?0:ts.indexOf(snap(hover));hover=ts[Math.max(0,Math.min(ts.length-1,i+step))];draw()};
-  new ResizeObserver(draw).observe(plot);draw()}
+      if(i%every===0&&x<W-24)s.append(svg('text',{x,y:H-M.b+17,'text-anchor':'middle'},day(+t)),svg('text',{x,y:H-M.b+31,'text-anchor':'middle'},t.toLocaleDateString([],{month:'numeric',day:'numeric'})))}
+    if(days<=3)for(let t=new Date(first),by=(W-M.l-M.r)/days/4>44?6:12;+t<=view[1];t.setHours(t.getHours()+6))if(t.getHours()&&+t>view[0]){const x=X(+t);
+      s.append(svg('line',{x1:x,x2:x,y1:H-M.b,y2:H-M.b+3,stroke:'var(--ink2)'}));if(t.getHours()%by===0&&x<W-24&&x>M.l+12)s.append(svg('text',{x,y:H-M.b+17,'text-anchor':'middle'},clock(+t)))}
+    if(week>view[0]&&week<view[1])s.append(svg('line',{x1:X(week),x2:X(week),y1:M.t,y2:H-M.b,stroke:'var(--ink2)','stroke-dasharray':'2 4'}));
+    return Y}
+  const cross=(p,dots)=>{const x=X(hover);p.s.append(svg('line',{x1:x,x2:x,y1:M.t,y2:p.H-M.b,stroke:'var(--ink2)'}),...dots.map(([y,color])=>svg('circle',{cx:x,cy:y,r:4,fill:color,stroke:'var(--card)','stroke-width':2})))};
+  const say=(p,bold,rest)=>p.read.replaceChildren(el('b',{textContent:bold}),rest);
+
+  // Bars as fine as the data and the width allow. Hourly detail ends 48 hours after the forecast starts, 3-hour detail after a week
+  function bars(){const w=width()/HOUR;if(w>100)return [24,mornings(full[1])];
+    const by=view[1]>week?6:w>50||view[1]>start+72*HOUR?3:1,t=new Date(view[0]),out=[];t.setMinutes(0,0,0);t.setHours(Math.floor(t.getHours()/by)*by);
+    while(+t<view[1]){const from=+t;t.setTime(from+by*HOUR);out.push([from,+t])}return [by,out]}
+  function drawSnow(){
+    const [by,list]=bars(),L=d.levels[level],c=curvesOf(L,'best'),all=list.filter(([a,b])=>b>view[0]&&a<view[1]).map(([a,b])=>({a,b,v:at(L.best,start,b,c)-at(L.best,start,Math.max(a,now),c)}));
+    const Y=frame(snow,0,Math.max(by===24?6:by===1?.5:1,...all.map(x=>x.v))*(by===24?1.15:1),3,'"'),say1=v=>v<.05?'0"':by===24?inches(v)+'"':v.toFixed(1)+'"',most=all.reduce((p,x)=>x.v>p.v+.049?x:p,{v:0}),on=hover==null?null:all.find(x=>hover>=x.a&&hover<x.b)??all.at(-1);
+    snow.head.textContent=by===24?'New snow by 8 AM each morning':by===1?'New snow each hour':`New snow every ${by} hours`;
+    const when=x=>by===24?` in the 24 hours to ${date(x.b)}, 8 AM`:` ${day(x.a)}, ${clock(x.a)} to ${clock(x.b)}`;
+    for(const x of all){const l=Math.max(X(x.a),M.l)+1,r=Math.min(X(x.b),W-M.r)-1;if(r<=l)continue;
+      if(x.v>=.05)snow.s.append(svg('rect',{x:l,width:Math.max(r-l,1),y:Math.min(Y(x.v),snow.H-M.b-2),height:Math.max(snow.H-M.b-Y(x.v),2),rx:Math.min(3,(r-l)/3),fill:'var(--best)',opacity:on?on===x?1:.4:x.b>week+DAY/2?.5:1}));
+      if(by===24&&x.v>=.1&&r-l>13)snow.s.append(svg('text',{x:(l+r)/2,y:Y(x.v)-4,'text-anchor':'middle',class:'n'},inches(x.v)))}
+    on?say(snow,say1(on.v),when(on)):most.v<.05?say(snow,'No snow',' expected in this time'):say(snow,'Most: '+say1(most.v),when(most))}
+  function drawSum(){
+    const on=Object.keys(LINES).filter(k=>shown.has(k)&&d.levels[level][k]&&ends(k)>view[0]),all=times(ends('best'));
+    const values=[...all.map(t=>edge('high',t)),...on.flatMap(k=>times(ends(k)).map(t=>since(k,t)))],lowest=Math.min(...all.map(t=>edge('low',t)),...on.map(k=>since(k,view[0])));
+    const Y=frame(sum,lowest,Math.max(...values,lowest+1),4,'"'),s=sum.s;
+    s.append(band(t=>edge('high',t),t=>edge('low',t),all,Y));
+    if(week>view[0]&&week<view[1]&&W-M.r-X(week)>110)s.append(svg('text',{x:X(week)+6,y:M.t+10},'Less certain'));
+    for(const k of [...on].reverse())s.append(line(t=>since(k,t),times(ends(k)),Y,`var(--${k})`));
+    if(drag&&Math.abs(drag.to-drag.from)>4);
+    const t=hover??view[1],lo=edge('low',t).toFixed(0),hi=edge('high',t).toFixed(0),span=lo===hi?'':`, range ${lo}–${hi}"`;
+    say(sum,hover==null?inches(since('best',t))+'"':since('best',t).toFixed(1)+'"',` by ${hover==null?date(t):moment(t)}${span}`);
+    const here=hover==null?[]:on.filter(k=>ends(k)>=hover);if(hover!=null)cross(sum,here.map(k=>[Y(since(k,hover)),`var(--${k})`]));
+    tip.hidden=here.length<2||!!drag;
+    if(!tip.hidden){tip.replaceChildren(el('div',{className:'soft',textContent:moment(hover)}),...here.map(k=>{const key=el('span',{className:'key'});key.style.borderColor=`var(--${k})`;return el('div',{},key,el('b',{textContent:since(k,hover).toFixed(1)+'"'}),LINES[k])}));
+      const w=tip.offsetWidth,px=X(hover)/W*sum.plot.clientWidth;tip.style.left=Math.max(0,px+14+w>sum.plot.clientWidth?px-14-w:px+14)+'px'}
+    s.setAttribute('aria-label',`Total new snow at ${level} elevation of ${d.name}: about ${inches(since('best',full[1]))} inches by ${date(full[1])}. Arrow keys read values.`)}
+  function drawAir(){if(!air)return;
+    const A=air[level],end=A.start+A.hours.at(-1)*HOUR,e=Math.min(view[1],end),ts=[view[0],...A.hours.map(h=>A.start+h*HOUR).filter(t=>t>view[0]&&t<e),e],get=k=>t=>reading(air,level,k,t),temp=get('temp'),wind=get('wind'),gust=get('gust'),deg=v=>Math.round(v)+'°F',mph=v=>Math.round(v)+' mph';
+    const all=ts.map(temp),low=Math.min(...all),high=Math.max(...all),Y=frame(warm,low,Math.max(high,low+10),3,'°'),s=warm.s,f=Y(32),id='c'+Math.random().toString(36).slice(2);
+    // Blue below freezing, orange above
+    const clip=(n,y,h)=>{const c=svg('clipPath',{id:id+n});c.append(svg('rect',{x:0,width:W,y,height:Math.max(h,0)}));return c};
+    s.append(clip('a',-99,f+99),clip('b',f,999),line(temp,ts,Y,'var(--nbm)',{'clip-path':`url(#${id}a)`}),line(temp,ts,Y,'var(--best)',{'clip-path':`url(#${id}b)`}));
+    if(f>M.t&&f<warm.H-M.b)s.append(svg('line',{x1:M.l,x2:W-M.r,y1:f,y2:f,stroke:'var(--ink2)','stroke-dasharray':'5 4'}),svg('text',{x:W-M.r,y:f-4,'text-anchor':'end'},'Freezing'));
+    const gusts=ts.map(gust),top=gusts.indexOf(Math.max(...gusts)),V=frame(blow,0,Math.max(20,...gusts),3,'');
+    blow.s.append(band(gust,wind,ts,V),line(gust,ts,V,'var(--best)',{'stroke-width':1,opacity:.6}),line(wind,ts,V,'var(--best)'));
+    if(hover!=null&&hover<=end){say(warm,deg(temp(hover)),' '+moment(hover));say(blow,mph(wind(hover)),`, gusts ${Math.round(gust(hover))}, ${moment(hover)}`);
+      cross(warm,[[Y(temp(hover)),temp(hover)>32?'var(--nbm)':'var(--best)']]);cross(blow,[[V(wind(hover)),'var(--best)'],[V(gust(hover)),'var(--best)']])}
+    else{say(warm,`${Math.round(low)}° to ${deg(high)}`,'');say(blow,`Strongest gusts: ${mph(gusts[top])}`,' '+moment(ts[top]))}
+    warm.s.setAttribute('aria-label',`Temperature at ${level} elevation, ${Math.round(low)} to ${Math.round(high)} degrees Fahrenheit. Arrow keys read values.`);
+    blow.s.setAttribute('aria-label',`Wind at ${level} elevation in miles per hour, gusts up to ${Math.round(gusts[top])}. Arrow keys read values.`)}
+  function draw(){
+    W=Math.max(sum.plot.clientWidth,280);drawSnow();drawSum();drawAir();
+    if(hover!=null)snow.s.append(svg('line',{x1:X(hover),x2:X(hover),y1:M.t,y2:snow.H-M.b,stroke:'var(--ink2)'}));
+    if(drag&&Math.abs(drag.to-drag.from)>4)for(const p of [snow,sum,warm,blow])p.s.append(svg('rect',{x:Math.min(drag.from,drag.to),y:M.t,width:Math.abs(drag.to-drag.from),height:p.H-M.t-M.b,fill:'var(--ink2)',opacity:.2}));
+    snow.s.setAttribute('aria-label',`${snow.head.textContent} at ${level} elevation. ${snow.read.textContent}. Arrow keys read values.`);
+    press(heights,level);press(range,String(view[0]===full[0]?[2,3,7,15].find(n=>Math.abs(Math.min(now+n*DAY,full[1])-view[1])<HOUR):null))}
+  function listen(s){
+    const px=e=>{const r=s.getBoundingClientRect();return Math.max(M.l,Math.min(W-M.r,(e.clientX-r.left)/r.width*W))};
+    const snap=t=>{let b=view[0];for(const x of times(ends('best')))if(Math.abs(x-t)<Math.abs(b-t))b=x;return b};
+    s.onpointerdown=e=>{if(e.button)return;drag={from:px(e),to:px(e)};s.setPointerCapture(e.pointerId)};
+    s.onpointermove=e=>{if(drag)drag.to=px(e);else hover=snap(T(px(e)));draw()};
+    s.onpointerup=e=>{const g=drag;drag=null;if(g&&Math.abs(g.to-g.from)>12){const a=T(g.from),b=T(g.to);hover=null;go([Math.min(a,b),Math.max(a,b)])}else if(e.timeStamp-tapped<400){tapped=0;hover=null;go(full)}
+      else{tapped=e.timeStamp;hover=snap(T(px(e)));draw()}};   // a redraw between clicks would swallow the dblclick event
+    s.onpointercancel=()=>{drag=null;hover=null;draw()};s.onpointerleave=()=>{if(!drag){hover=null;draw()}};
+    s.onblur=()=>{hover=null;draw()};
+    s.onkeydown=e=>{const step={ArrowLeft:-1,ArrowRight:1}[e.key];if(!step)return;e.preventDefault();const ts=times(ends('best')),i=hover==null?0:ts.indexOf(snap(hover));hover=ts[Math.max(0,Math.min(ts.length-1,i+step))];draw()}}
+  new ResizeObserver(draw).observe(sum.plot);draw()}
+
+// Right now: an estimate for each elevation, then what nearby stations measured
+function sunUp(lat,lon,t){const n=(t-Date.UTC(2000,0,1,12))/DAY,r=Math.PI/180,g=(357.53+.98560028*n)*r,l=(280.46+.98564736*n+1.915*Math.sin(g)+.02*Math.sin(2*g))*r,tilt=23.44*r,dec=Math.asin(Math.sin(tilt)*Math.sin(l)),ra=Math.atan2(Math.cos(tilt)*Math.sin(l),Math.cos(l)),turn=(280.46062+360.98564737*n+lon)*r-ra;
+  return Math.sin(lat*r)*Math.sin(dec)+Math.cos(lat*r)*Math.cos(dec)*Math.cos(turn)>-.0145}
+function skyWords(p,sun){const i=[6,31,56,87].findIndex(x=>p<=x);return (sun?['Sunny','Mostly sunny','Partly sunny','Mostly cloudy']:['Clear','Mostly clear','Partly cloudy','Mostly cloudy'])[i]??'Cloudy'}
+const calm=s=>/[a-z]/.test(s.replace(/^\S*\d\S* /,''))?s:s.toLowerCase().replace(/(^|[\s(-])\p{L}/gu,x=>x.toUpperCase());   // names that shout
+// Stations near the place with a recent reading: [{name, ft, miles, time, temp (F), wind, gust (mph), sky}], nearest first
+async function stations(a){
+  const rad=Math.PI/180,miles=([lon,lat])=>3959*Math.hypot((lon-a.lon)*rad*Math.cos(a.lat*rad),(lat-a.lat)*rad),get=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error(r.status);return r.json()};
+  const fits=x=>x.miles<=25&&x.ft>=a.base*3.28084-1500&&x.ft<=a.top*3.28084+1000,f=c=>c==null?null:c*1.8+32,mph=k=>k==null?null:k/1.609344;
+  const canada=async()=>{const t=Date.now(),box=[a.lon-.5,a.lat-.35,a.lon+.5,a.lat+.35].map(v=>v.toFixed(2)),iso=t=>new Date(t).toISOString().slice(0,19)+'Z';
+    const list=(await get(`https://api.weather.gc.ca/collections/swob-realtime/items?f=json&bbox=${box}&datetime=${iso(t-75*6e4)}/${iso(t)}&limit=500&sortby=-date_tm-value`)).features,seen=new Map();
+    for(const {properties:p,geometry:g} of list){const n=p['stn_nam-value'];if(n&&!seen.has(n))seen.set(n,{name:calm(n),ft:(g.coordinates[2]??0)*3.28084,miles:miles(g.coordinates),time:+new Date(p['date_tm-value']),temp:f(p.air_temp),wind:mph(p.avg_wnd_spd_10m_pst10mts??p.avg_wnd_spd_10m_pst2mts),gust:mph(p.max_wnd_spd_10m_pst10mts)})}
+    return [...seen.values()].filter(fits).sort((x,y)=>x.miles-y.miles)};
+  let list;try{list=(await get(`https://api.weather.gov/points/${a.lat.toFixed(2)},${a.lon.toFixed(2)}/stations`)).features}catch(e){if(e.message!=='404')throw e;return canada()}
+  const near=list.map(({geometry:g,properties:p})=>({id:p.stationIdentifier,name:calm(p.name),ft:(p.elevation?.value??0)*3.28084,miles:miles(g.coordinates)})).sort((x,y)=>x.miles-y.miles);
+  const airports=near.filter(x=>/^[KP]\w{3}$/.test(x.id)&&x.miles<=40).slice(0,2),pick=[...new Set([...near.filter(fits).slice(0,6),...airports])];
+  const value=q=>q?.value==null||/^[XQB]$/.test(q.qualityControl)?null:q.value;
+  return (await Promise.all(pick.map(x=>get(`https://api.weather.gov/stations/${x.id}/observations/latest`).then(({properties:p})=>({...x,time:+new Date(p.timestamp),...(fits(x)&&{temp:f(value(p.temperature)),wind:mph(value(p.windSpeed)),gust:mph(value(p.windGust))}),sky:p.textDescription||null})).catch(()=>null)))).filter(Boolean).filter(x=>Date.now()-x.time<2*HOUR).sort((x,y)=>x.miles-y.miles)}
+function rightNow(box,a,d,weather){
+  const when=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric'}),est=el('div',{},el('p',{className:'soft',textContent:'Loading…'})),seen=el('div');
+  const from=x=>` ${x.ft?`${Math.round(x.ft).toLocaleString()} ft, `:''}${x.miles<1?'under 1 mile':x.miles<1.5?'1 mile':Math.round(x.miles)+' miles'} away, ${when(x.time)}`;
+  const row=(bold,name,x)=>el('p',{className:'depth'},el('b',{textContent:bold}),` at ${name} `,el('span',{className:'soft',textContent:from(x)}));
+  const gauges=d.gauges?.length?d.gauges.map(g=>row(g.inches+'" of snow on the ground',g.name,{...g,time:g.time})):[el('p',{className:'soft',textContent:d.gauges?'No automatic snow gauge nearby at a similar height. They are mostly in the western US.':'Snow gauge readings were not available at the last update.'})];
+  box.append(el('h3',{textContent:'Right now'}),est,el('h4',{textContent:'Measured nearby'}),...gauges,seen);
+  weather.then(air=>{const t=Math.max(Date.now(),now),A=air.middle,sky=reading({m:{...A,hours:A.hours.slice(0,A.sky.length)}},'m','sky',t),sun=sunUp(a.lat,a.lon,t),body=el('tbody');
+    for(const [k,name] of LEVELS){const v=x=>Math.round(reading(air,k,x,t));body.append(el('tr',{},el('th',{scope:'row',textContent:name}),el('td',{},el('b',{textContent:v('temp')+'°F'})),el('td',{},el('b',{textContent:v('wind')+' mph'})),el('td',{},el('b',{textContent:v('gust')+' mph'}))))}
+    est.replaceChildren(...(t<A.start+(A.sky.length*3+3)*HOUR?[el('p',{className:'sky'},el('b',{textContent:skyWords(sky,sun)}),` ${Math.round(sky/5)*5}% cloud cover`)]:[]),el('table',{className:'now'},el('thead',{},el('tr',{},...['','Temperature','Wind','Gusts'].map(x=>el('th',{scope:'col',textContent:x})))),body),el('p',{className:'soft',textContent:'Estimates from the latest forecast for this hour, not measurements.'}))})
+    .catch(()=>est.replaceChildren(el('p',{className:'soft',textContent:'Estimated temperature and wind are not available right now.'})));
+  stations(a).then(list=>{const t=list.find(x=>x.temp!=null),w=list.find(x=>x.wind!=null),s=list.find(x=>x.sky),gust=w?.gust>w?.wind+1?`, gusts ${Math.round(w.gust)}`:'';
+    seen.append(...(t?[row(Math.round(t.temp)+'°F',t.name,t)]:[]),...(w?[row((w.wind<1?'Calm wind':Math.round(w.wind)+' mph wind')+gust,w.name,w)]:[]),...(s?[row(s.sky,s.name,s)]:[]),...(t||w||s?[]:[el('p',{className:'soft',textContent:'No weather station nearby at a similar height has a recent reading.'})]))})
+    .catch(()=>seen.append(el('p',{className:'soft',textContent:'Weather station readings could not be loaded.'})))}
 
 // The map window
 // It works in its own window, or on the map view when that is showing
@@ -600,6 +654,8 @@ try{const was=localStorage.getItem('ski-back');if(['photo','snow'].includes(was)
 const fadeStart=()=>{if(!fadeMoved)$('fade').value={terrain:100,photo:50,snow:30}[kind];overlay?.setOpacity($('fade').value/100)};   // the colors would hide a picture at full strength
 const SENTINEL='https://planetarycomputer.microsoft.com/api/';
 const day=el('select'),dayNote=el('p',{className:'soft'}),dayBox=el('div',{className:'day'},el('label',{},'Up to ',day),dayNote);dayNote.setAttribute('role','status');
+// The date of the picture at the middle of the map, also on the map itself
+const shot=el('div',{id:'shot',hidden:true}),daily=()=>day.selectedOptions[0]?.textContent??'',dated=(note,date)=>{dayNote.textContent=note;if(date)shot.textContent='Picture: '+date;shot.hidden=kind!=='snow'||!shot.textContent};
 for(let n=1;n<=10;n++){const d=new Date(Date.now()-n*DAY);day.append(new Option(d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}),d.toISOString().slice(0,10)))}   // today's picture is not finished
 const ask=async(path,body)=>{const a=await fetch(SENTINEL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!a.ok)throw Error(a.status);return a.json()};
 // Sentinel-2 passes with little cloud in the 45 days up to the chosen one, newest first
@@ -613,15 +669,15 @@ async function snowPictures(group){
   try{const {searchid}=await ask('data/v1/mosaic/register',passes());if(mine_!==snowAsk)return;
     group.addLayer(sheet(`${SENTINEL}data/v1/mosaic/${searchid}/tiles/WebMercatorQuad/{z}/{x}/{y}?collection=sentinel-2-l2a&assets=B04&assets=B03&assets=B02&nodata=0&format=png&rescale=1000,12000&color_formula=Gamma+RGB+1.6`,
       {zIndex:2,minZoom:9,maxNativeZoom:14,updateWhenZooming:false,attribution:'Contains modified Copernicus Sentinel data, via <a href="https://planetarycomputer.microsoft.com">Microsoft Planetary Computer</a>'}));
-    snowDate()}catch{if(mine_===snowAsk)dayNote.textContent='Sharp pictures could not be loaded. Showing NASA’s daily picture.'}}
+    snowDate()}catch{if(mine_===snowAsk)dated('Sharp pictures could not be loaded. Showing NASA’s daily picture.',daily())}}
 // When the picture in the middle of the map was taken
 let dateAsk=0;
 async function snowDate(){
   if(kind!=='snow')return;const n=++dateAsk;
-  if(big.getZoom()<9){dayNote.textContent='Zoom in for sharper pictures.';return}
+  if(big.getZoom()<9){dated('Zoom in for sharper pictures.',daily());return}
   const c=big.getCenter().wrap();
   try{const {features:[f]}=await ask('stac/v1/search',{...passes(),intersects:{type:'Point',coordinates:[c.lng,c.lat]},limit:1});if(n!==dateAsk)return;
-    dayNote.textContent=f?`Map center: taken about ${new Date(f.properties.datetime).toLocaleDateString([],{month:'short',day:'numeric'})}.`:'No clear sharp picture here in the last 45 days.'}catch{if(n===dateAsk)dayNote.textContent=''}}
+    const taken=f&&new Date(f.properties.datetime).toLocaleDateString([],{month:'short',day:'numeric'});taken?dated(`Map center: taken about ${taken}.`,'about '+taken):dated('No clear sharp picture here in the last 45 days.',daily())}catch{if(n===dateAsk)dayNote.textContent=''}}
 // Roads, trails, lifts and names over the pictures (features.js). The terrain map has its own
 let features=true,drawn=null;try{features=localStorage.getItem('ski-features')!=='off'}catch{}
 const featureBox=el('input',{type:'checkbox',checked:features}),featureNote=el('p',{className:'soft'}),featureRow=el('div',{className:'day'},el('label',{},featureBox,' Roads, trails and names'),featureNote);featureNote.setAttribute('role','status');
@@ -640,9 +696,10 @@ function background(){
       sheet('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',{maxNativeZoom:15,attribution:'<a href="https://cloudless.eox.at">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)'}),
       sheet('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',{zIndex:2,minZoom:10,maxNativeZoom:16,bounds:[[24,-125],[49.4,-66.5]],attribution:'USGS The National Map'})]),
     snow=L.layerGroup(),all_={terrain,photo,snow};
-  const pick=()=>{dayBox.hidden=kind!=='snow';if(kind==='snow')snowPictures(snow);else snowAsk++;fadeStart();showFeatures()};
+  const pick=()=>{dayBox.hidden=kind!=='snow';if(kind==='snow')snowPictures(snow);else snowAsk++;if(kind!=='snow')shot.hidden=true;fadeStart();showFeatures()};
   const control=L.control.layers({'Terrain':terrain,'Satellite':photo,'Recent snow cover':snow},null,{position:innerWidth>760?'topright':'bottomright'}).addTo(big);
   const box=control.getContainer();box.querySelector('section').append(featureRow,dayBox);const toggle=box.querySelector('.leaflet-control-layers-toggle');toggle.title='Base map';toggle.setAttribute('aria-label','Base map');
+  const corner=L.control({position:'bottomright'});corner.onAdd=()=>shot;corner.addTo(big);
   all_[kind].addTo(big);pick();
   big.on('baselayerchange',e=>{kind=Object.keys(all_).find(k=>all_[k]===e.layer);try{localStorage.setItem('ski-back',kind)}catch{}pick()});
   big.on('popupopen',()=>{control.collapse();document.body.classList.add('popped')});big.on('popupclose',()=>document.body.classList.remove('popped'));

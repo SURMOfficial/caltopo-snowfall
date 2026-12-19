@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+import air
 import gauges
 import models
 import nbm
@@ -129,6 +130,11 @@ def main():
             print(f"{count} map squares for custom locations")
         except Exception as e:
             missing("Custom locations", e)
+        try:
+            count = air.publish(SITE / "ski" / "data" / "any" / "air", run, land[1], crs, transform, air.load_surface(run), air.load_free(run))
+            print(f"{count} map squares with temperature and wind")
+        except Exception as e:
+            missing("Temperature and wind", e)
 
     info = {
         "updated": now.isoformat(timespec="seconds"),
