@@ -35,7 +35,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:8px 6px;text-align:right;border-top:1px solid var(--line);font-weight:400}
 thead th{border:0;color:var(--ink2);font-size:.8125rem;padding-bottom:4px}tbody th{text-align:left}
 td b{font-size:1.2rem;font-weight:600}td span,th span{display:block;color:var(--ink2);font-size:.75rem}
-.row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 6px}.set{display:flex;gap:6px;flex-wrap:wrap}.set button{padding:4px 9px;font-size:.875rem}
+.row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 6px}.set{display:flex;gap:6px;flex-wrap:wrap}.links{margin:12px 0 4px}.button{display:inline-block;padding:7px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);text-decoration:none}.button:hover{background:var(--hover)}.set button{padding:4px 9px;font-size:.875rem}
 .plot{position:relative;touch-action:pan-y;user-select:none}.plot svg{display:block;width:100%;height:300px;cursor:crosshair}
 .plot text{fill:var(--ink2);font-size:12px}
 .tip{position:absolute;top:8px;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.8125rem;box-shadow:0 4px 14px #0003;white-space:nowrap}
@@ -294,7 +294,7 @@ function add(id){if(!mine.includes(id)){mine.unshift(id);keep();ensureCard(id,tr
 const STATUS='https://raw.githubusercontent.com/SURMOfficial/caltopo-snowfall/status/status.json';
 let open={};const statuses=fetch(STATUS).then(r=>{if(!r.ok)throw 0;return r.json()}).then(s=>{open=s.areas;compare();return open}).catch(()=>null);
 const safe=u=>/^https?:\/\//i.test(u||'')?u:null,STATE={open:['Open','yes'],part:['Partly open','part'],closed:['Closed','no']};
-async function mountain(box,area){const all=await statuses,s=all?.[area.id],name=area.name,page=safe(s?.page),site=page||safe(area.web);
+async function mountain(box,area){const all=await statuses,s=all?.[area.id],name=area.name,page=safe(s?.page),site=safe(area.web);
   box.append(el('h3',{textContent:'Open terrain now'}));
   if(s?.runs){const when=new Date(s.checked),late=Date.now()-when>3*HOUR;
     const more=[s.acres&&`${s.acres[0].toLocaleString()} of ${s.acres[1].toLocaleString()} acres`,`${s.runs[0]} of ${s.runs[1]} runs`,s.lifts&&`${s.lifts[0]} of ${s.lifts[1]} lifts`].filter(Boolean).join(', ');
@@ -306,7 +306,9 @@ async function mountain(box,area){const all=await statuses,s=all?.[area.id],name
         el('ul',{className:'runs'},...[...g.runs].sort((a,b)=>order[a[1]]-order[b[1]]||a[0].localeCompare(b[0])).map(([n,v])=>el('li',{},n,el('b',{className:STATE[v][1],textContent:STATE[v][0]})))))};
     box.append(list)}
   else box.append(el('p',{className:'soft',textContent:all?'This ski area does not share its run status in a form this page can read.':'Run status could not be loaded.'}));
-  if(site)box.append(el('p',{},el('a',{href:site,target:'_blank',rel:'noopener',textContent:(page?'Current conditions at ':'Website of ')+name})))}
+  const links=[[page!==site&&page,'Resort conditions'],[site,'Resort website']].filter(([u])=>u).map(([href,textContent])=>{
+    const a=el('a',{className:'button',href,target:'_blank',rel:'noopener',textContent});a.setAttribute('aria-label',`${textContent}, ${name}, opens in a new tab`);return a});
+  if(links.length)box.append(el('div',{className:'set links'},...links))}
 
 async function card(id,first){
   const box=el('article',{id:'a-'+id});box.hidden=id!==chosen;first?$('cards').prepend(box):$('cards').append(box);
