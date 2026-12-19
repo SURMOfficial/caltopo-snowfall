@@ -1,10 +1,10 @@
 // Cloudflare Worker: snowfall map tiles at any zoom.
-// Zooms 0-9 are passed through from GitHub Pages. Closer ones are drawn here
+// Zooms 0-7 are passed through from GitHub Pages. Closer ones are drawn here
 // from the numbers GitHub publishes (values/, see tiles.py).
 const ORIGIN = "https://surmofficial.github.io/caltopo-snowfall";
 const BASE = 7;          // zoom of the number grids
 const SIDE = 258;        // 256 values plus a 1-value border
-const STORED_TO = 9;     // deepest zoom passed through
+const STORED_TO = 7;     // deepest zoom passed through
 const MAX_ZOOM = 22;
 const BANDS = [0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36, 48, 72, 100, 150].map(v => v * 100); // hundredths of an inch
 const COLORS = [[190, 225, 250], [135, 195, 240], [80, 155, 225], [35, 110, 200], [15, 65, 160],
@@ -142,6 +142,19 @@ async function solid(band) {
   return solids[band];
 }
 
+// The numbers of a grid: packed as in tiles.py, or plain as they were before that. Null when unreadable
+async function numbers(raw) {
+  if (raw.byteLength === SIDE * SIDE * 2) return new Uint16Array(raw);
+  try {
+    const b = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+    const n = SIDE * SIDE, v = new Uint16Array(n);
+    if (b.length !== n * 2) return null;
+    for (let r = 0, i = 0; r < SIDE; r++)
+      for (let c = 0, left = 0; c < SIDE; c++, i++) { left += b[i] | b[n + i] << 8; v[i] = left + (r ? v[i - SIDE] : 0); }
+    return v;
+  } catch { return null; }
+}
+
 // Smoothly enlarge the number grid and give each pixel its color band.
 // Returns a single band number when the whole tile is one color.
 function draw(values, z, x, y) {
@@ -219,9 +232,9 @@ async function lowHigh(origin, layer, z, x, y, row) {
       const r = await fetch(`${origin}/values/${layer}-${end}/${Math.floor(x / shift)}/${Math.floor(y / shift)}.bin`,
         { cf: { cacheEverything: true } });
       if (r.status === 404) return 0;
-      const raw = r.ok ? await r.arrayBuffer() : new ArrayBuffer(0);
-      if (raw.byteLength !== SIDE * SIDE * 2) throw new Error("unreadable");
-      return valueAt(new Uint16Array(raw), RANGE_BASE, z, x, y, row);
+      const values = r.ok && await numbers(await r.arrayBuffer());
+      if (!values) throw new Error("unreadable");
+      return valueAt(values, RANGE_BASE, z, x, y, row);
     }));
   } catch { return null; }
 }
@@ -254,9 +267,8 @@ export default {
     if (source.status === 404) return reply(await solid(0));
     if (!source.ok) return reply("Forecast unavailable", 503, "text/plain");
     if (z <= STORED_TO) return reply(source.body);
-    const raw = await source.arrayBuffer();
-    if (raw.byteLength !== SIDE * SIDE * 2) return reply("Forecast unavailable", 503, "text/plain");
-    const values = new Uint16Array(raw);
+    const values = await numbers(await source.arrayBuffer());
+    if (!values) return reply("Forecast unavailable", 503, "text/plain");
     const drawn = draw(values, z, x, y);
     const [name, row] = LAYERS[m[1]];
     let label = null;

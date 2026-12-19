@@ -1,7 +1,21 @@
-// The snowfall colors on the ski page's map, from the files of tiles.py: ready-made pictures to zoom 9, and closer in
+// The snowfall colors on the ski page's map, from the files of tiles.py: ready-made pictures to zoom 7, and closer in
 // drawn here from the number grids, just as worker/worker.js does for CalTopo. So the page needs no requests to that Worker.
 globalThis.snowMap = (() => {
-  const STORED_TO = 9, BASE = 7, SIDE = 258;   // as in worker/worker.js
+  const STORED_TO = 7, BASE = 7, SIDE = 258;   // as in worker/worker.js
+
+  // The numbers of a file packed by tiles.pack
+  async function unpack(zipped) {
+    const b = new Uint8Array(await new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+    const n = b.length / 2, out = new Uint16Array(n);
+    for (let i = 0; i < n; i++) out[i] = b[i] | b[n + i] << 8;
+    return out;
+  }
+  // Undoes tiles.corners, in place
+  function fill(v, wide) {
+    for (let i = 0; i < v.length; i++) if (i % wide) v[i] += v[i - 1];
+    for (let i = wide; i < v.length; i++) v[i] += v[i - wide];
+    return v;
+  }
 
   // The color band of each of a tile's 256 x 256 pixels, 0 being none; one number when all are the same
   function paint(values, z, x, y, edges) {   // edges: where the bands start, in hundredths of an inch
@@ -45,9 +59,9 @@ globalThis.snowMap = (() => {
         if (grids.size > 40) grids.delete(grids.keys().next().value);
         grids.set(key, get(`values/${name}/${key}.bin`).then(async r => {
           if (!r) return null;
-          const raw = await r.arrayBuffer();
-          if (raw.byteLength !== SIDE * SIDE * 2) throw Error("unreadable");
-          return new Uint16Array(raw);
+          const values = fill(await unpack(await r.arrayBuffer()), SIDE);
+          if (values.length !== SIDE * SIDE) throw Error("unreadable");
+          return values;
         }).catch(e => { grids.delete(key); throw e }));
       }
       return grids.get(key);
@@ -77,5 +91,124 @@ globalThis.snowMap = (() => {
     });
     return new Layer(options);
   }
-  return { layer, paint };
+
+  // Row and column on one of the forecast's grids, with fractions; whole numbers are the middles of cells. The same projections as in point.js
+  function projector({ projection: P, transform: [a, , c, , e, f] }) {
+    const rad = Math.PI / 180;
+    if (P.polar) {
+      const k = P.r * (1 + Math.sin(P.polar * rad));
+      return (lat, lon) => { const rho = k * Math.tan(Math.PI / 4 - lat * rad / 2), turn = (lon - P.lon0) * rad;
+        return [(P.y0 - rho * Math.cos(turn) - f) / e - .5, (P.x0 + rho * Math.sin(turn) - c) / a - .5] };
+    }
+    const n = Math.sin(P.lat * rad), t = v => Math.tan(Math.PI / 4 + v * rad / 2) ** n, F = P.r * Math.cos(P.lat * rad) * t(P.lat) / n, rho0 = F / t(P.lat0);
+    return (lat, lon) => { const rho = F / t(lat), turn = n * ((((lon - P.lon0 + 540) % 360 + 360) % 360) - 180) * rad;
+      return [(P.y0 + rho0 - rho * Math.cos(turn) - f) / e - .5, (P.x0 + rho * Math.sin(turn) - c) / a - .5] };
+  }
+
+  // The snow between any two times, from the files of ranges.py. homes: their folders, the first one wins where they overlap
+  function range(homes, { bands, colors }, options) {
+    const DETAIL = 8, rgba = new Uint32Array([0, ...colors.map(c => (165 << 24 | parseInt(c.slice(5, 7), 16) << 16 | parseInt(c.slice(3, 5), 16) << 8 | parseInt(c.slice(1, 3), 16)) >>> 0)]);
+    const edges = bands.map(b => b - .025);   // half of what the amounts are rounded to, so that the edge of light snow does not follow the cells
+    const ask = async url => { const r = await fetch(url); if (!r.ok) throw Error(url + " " + r.status); return r };
+    const keep = (cache, most, key, make) => {
+      let got = cache.get(key);
+      if (got) cache.delete(key); else got = make().catch(e => { cache.delete(key); throw e });
+      cache.set(key, got);
+      if (cache.size > most) cache.delete(cache.keys().next().value);
+      return got;
+    };
+    const areas = homes.map(home => {
+      const wholes = new Map(), squares = new Map();
+      let index;
+      const ready = () => index ??= fetch(home + "index.json", { cache: "no-cache" }).then(r => { if (!r.ok) throw Error(home + " " + r.status); return r.json() })
+        .then(ix => ({ ...ix, at: projector(ix), from: +new Date(ix.start), has: new Set(ix.tiles), v: "?v=" + encodeURIComponent(ix.start) })).catch(e => { index = undefined; throw e });
+      return { ready,
+        whole: (ix, i) => keep(wholes, 10, i, async () => fill(await unpack(await (await ask(`${home}all-${i}.bin${ix.v}`)).arrayBuffer()), ix.wide[1])),
+        square: (ix, name) => keep(squares, 48, name, async () => {   // every step of one square
+          const v = await unpack(await (await ask(`${home}${name}.bin${ix.v}`)).arrayBuffer()), n = ix.tile ** 2, all = new Uint16Array(v.length + n);
+          for (let i = n; i < all.length; i++) all[i] = all[i - n] + v[i - n];
+          return all;
+        }) };
+    });
+    // The steps around a moment, and how much of each
+    function parts(ix, time) {
+      const h = Math.min(Math.max((time - ix.from) / 36e5, 0), ix.hours.at(-1));
+      let i = 0; while (i < ix.hours.length - 2 && ix.hours[i + 1] <= h) i++;
+      const f = (h - ix.hours[i]) / (ix.hours[i + 1] - ix.hours[i]);
+      return [[i, 1 - f], [i + 1, f]].filter(p => p[1] > 1e-6);
+    }
+    const inches = new Map();   // the far view's numbers for the chosen times, so that its tiles share them
+    function far(area, ix, [from, to]) {
+      return keep(inches, 4, homes[areas.indexOf(area)] + from + "/" + to, async () => {
+        const all = await Promise.all([...parts(ix, to), ...parts(ix, from).map(([i, w]) => [i, -w])].map(async ([i, w]) => [await area.whole(ix, i), w * ix.unit]));
+        const out = new Float32Array(all[0][0].length);
+        for (const [v, w] of all) for (let i = 0; i < out.length; i++) out[i] += v[i] * w;
+        return { data: out, wide: ix.wide[1], high: ix.wide[0], top: 0, left: 0, step: ix.coarse };
+      });
+    }
+    async function near(area, ix, [from, to], r0, r1, c0, c1) {
+      const S = ix.tile, wide = c1 - c0 + 1, high = r1 - r0 + 1, data = new Float32Array(wide * high), use = [...parts(ix, to), ...parts(ix, from).map(([i, w]) => [i, -w])], jobs = [];
+      for (let a = Math.floor(r0 / S); a <= Math.floor(r1 / S); a++) for (let b = Math.floor(c0 / S); b <= Math.floor(c1 / S); b++) if (ix.has.has(a + "-" + b)) jobs.push([a, b, area.square(ix, a + "-" + b)]);
+      for (const [a, b, job] of jobs) {
+        const v = await job;
+        for (const [i, w] of use) for (let r = Math.max(r0, a * S); r <= Math.min(r1, a * S + S - 1); r++) for (let c = Math.max(c0, b * S); c <= Math.min(c1, b * S + S - 1); c++)
+          data[(r - r0) * wide + c - c0] += v[(i * S + r - a * S) * S + c - b * S] * w * ix.unit;
+      }
+      return { data, wide, high, top: r0, left: c0, step: 1 };
+    }
+    const STEP = 16, N = 256 / STEP + 1;
+    async function picture({ x, y, z }, span) {
+      const world = 2 ** z, lon = t => t / world * 360 - 180, lat = t => Math.atan(Math.sinh(Math.PI * (1 - 2 * t / world))) * 180 / Math.PI;
+      const sheets = [];
+      for (const area of areas) {
+        const ix = await area.ready(), rows = new Float64Array(N * N), cols = new Float64Array(N * N), [H, W] = ix.shape;
+        let r0 = Infinity, r1 = -Infinity, c0 = Infinity, c1 = -Infinity, whole = true;
+        for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
+          const [r, c] = ix.at(lat(y + j * STEP / 256), lon(x + i * STEP / 256));
+          rows[k] = r; cols[k] = c; r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c);
+          if (!(r >= 0 && c >= 0 && r <= H - 1 && c <= W - 1)) whole = false;
+        }
+        if (!(r1 < 0 || c1 < 0 || r0 > H - 1 || c0 > W - 1)) {
+          const cut = (v, n) => Math.min(Math.max(Math.floor(v), 0), n - 1);
+          sheets.push({ rows, cols, H, W, from: z < DETAIL ? await far(area, ix, span) : await near(area, ix, span, cut(r0, H), cut(r1 + 1, H), cut(c0, W), cut(c1 + 1, W)) });
+        }
+        if (whole) break;
+      }
+      const out = new Uint32Array(65536);
+      for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) {
+        const a = j / STEP | 0, b = i / STEP | 0, k = a * N + b, g = (j + .5) / STEP - a, f = (i + .5) / STEP - b;
+        const mesh = m => (m[k] * (1 - f) + m[k + 1] * f) * (1 - g) + (m[k + N] * (1 - f) + m[k + N + 1] * f) * g;
+        for (const s of sheets) {
+          let r = mesh(s.rows), c = mesh(s.cols);
+          if (!(r >= 0 && c >= 0 && r <= s.H - 1 && c <= s.W - 1)) continue;
+          const { data, wide, high, top, left, step } = s.from;
+          r = Math.min(Math.max((r + .5) / step - .5 - top, 0), high - 1); c = Math.min(Math.max((c + .5) / step - .5 - left, 0), wide - 1);
+          const p = Math.min(r | 0, Math.max(high - 2, 0)), q = Math.min(c | 0, Math.max(wide - 2, 0)), u = r - p, t = c - q, o = p * wide + q, down = high > 1 ? wide : 0, right = wide > 1 ? 1 : 0;
+          const v = (data[o] * (1 - t) + data[o + right] * t) * (1 - u) + (data[o + down] * (1 - t) + data[o + down + right] * t) * u;
+          let n = 0; while (n < bands.length && v >= edges[n]) n++;
+          out[j * 256 + i] = rgba[n]; break;
+        }
+      }
+      return out;
+    }
+    const Layer = L.GridLayer.extend({
+      span: [0, 0],
+      createTile(at, done) {
+        const canvas = Object.assign(document.createElement("canvas"), { width: 256, height: 256 });
+        this._paint(canvas, at).then(() => done(null, canvas), e => done(e, canvas));
+        return canvas;
+      },
+      async _paint(canvas, at) {   // the last call for a canvas wins
+        const span = canvas.span = this.span, got = await picture(at, span);
+        if (canvas.span === span) canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(got.buffer), 256, 256), 0, 0);
+      },
+      // New times, painted over the tiles that are there, so the map does not blink
+      setSpan(from, to) {
+        this.span = [from, to];
+        return Promise.all(Object.values(this._tiles ?? {}).map(t => this._paint(t.el, t.coords).catch(() => this.fire("tileerror"))));
+      }
+    });
+    return new Layer(options);
+  }
+  return { layer, range, paint, unpack, fill };
 })();

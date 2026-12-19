@@ -1,0 +1,108 @@
+import gzip
+import json
+import os
+import shutil
+import subprocess
+
+import numpy as np
+import pytest
+from rasterio.warp import transform as project
+
+import between
+import tiles
+import timing
+from test_spots import CRS, RUN, TRANSFORM, outlook, resorts, spots
+from datetime import timedelta
+from affine import Affine
+
+node = pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="needs Node; runs on GitHub")
+
+
+@pytest.fixture(scope="module")
+def made(tmp_path_factory):
+    """Smooth made-up weather, published the way build.py does"""
+    from rasterio.crs import CRS as Crs
+    crs = Crs.from_string(CRS)
+    out, rng, shape = tmp_path_factory.mktemp("any"), np.random.default_rng(4), (128, 128)
+    r, c = np.mgrid[:128, :128] / 128
+    height = (1500 + 800 * np.sin(5 * c)).astype("float32")
+    land = (height * .03 + 20).astype("float32"), height
+    blend = {h: (.4 + .3 * np.sin(h + 6 * r) + .2 * c) * (h % 24 != 0) for h in range(6, 169, 6)}
+    ratios = {h: (12 + 3 * c).astype("float32") for h in range(6, 265, 6)}
+
+    def fields(step, late):
+        n = round(25 / step)
+        y, x = np.mgrid[:n, :n] / n
+
+        def one(h):
+            rain = (1 + np.sin(h + 4 * x)).astype("float32")
+            return {"precip": rain, "snow": rain * .7, "temp": (271 + 3 * y).astype("float32"), "half": np.full((n, n), 10 + h % 30, "uint8")}
+        return RUN - timedelta(hours=late), {h: one(h) for h in range(6, 193, 6)}, Affine(step, 0, -125, 0, -step, 48)
+    weather = {"gfs": fields(.25, 0), "ecmwf": fields(.1, 6)}
+    weather["ecmwf"][1][90].pop("half")
+    at = {h: (list(a := rng.gamma(.5, 1, (31, 1, 1)).astype("float32") * np.ones((31, 50, 50), "float32")), list(a)) for h in outlook.LONG}
+    ensemble = RUN, at, {h: np.full((50, 50), 268, "float32") for h in outlook.LONG}, Affine(.5, 0, -125.25, 0, -.5, 48.25)
+    clock = {h: np.sort(rng.integers(0, 51, (5, 1, 1)), axis=0).astype("uint8") * np.ones((1, *shape), "uint8") for h in range(6, 49, 6) if h != 12}
+    assert spots.publish(out, RUN, blend, ratios, land, crs, TRANSFORM, weather, ensemble, clock) == 4
+    assert between.publish(out, out / "between", 2) == 4
+    return out
+
+
+def lat_lon(r, c):
+    x, y = TRANSFORM * (c + .5, r + .5)
+    return [round(v[0], 5) for v in project(CRS, "EPSG:4326", [x], [y])][::-1]
+
+
+def unpack(path, wide):
+    b = np.frombuffer(gzip.decompress(path.read_bytes()), "uint8").reshape(2, -1)
+    return (b[0] | b[1].astype("uint16") << 8).reshape(-1, wide)
+
+
+@node
+def test_totals_match_the_forecast_for_a_spot(made):
+    index, cells = json.loads((made / "between" / "index.json").read_text()), [(20, 30), (70, 90), (100, 10)]
+    assert index["hours"] == [*range(49), *range(51, 169, 3), *range(174, 385, 6)]
+    heights = [between.read(made / f"{r // 64}-{c // 64}.bin")[1]["height"].reshape(64, 64)[r % 64, c % 64] for r, c in cells]
+    out = subprocess.run(["node", "tests/run_point.mjs", str(made), *("%s,%s,%s" % (*lat_lon(*p), h) for p, h in zip(cells, heights))],
+                         capture_output=True, text=True, check=True).stdout.splitlines()
+    for (r, c), line in zip(cells, out):
+        want = json.loads(line)
+        got = between.square(made, f"{r // 64}-{c // 64}")[:, r % 64, c % 64] * between.UNIT
+        six = [index["hours"].index(h) for h in range(0, 385, 6)]
+        assert np.allclose(got[six], want["best"], atol=.06, rtol=.01)
+        for s in range(28):   # inside the steps too
+            curve, (a, b) = want["timing"]["best"][s], np.array(want["best"])[[s, s + 1]]
+            n = 6 if s < timing.EARLY else 2
+            curve = [100 * i / n for i in range(1, n)] if not curve else curve
+            inner = got[six[s] + 1:six[s + 1]]
+            assert len(inner) == len(curve) and np.allclose(inner, a + (b - a) * np.array(curve) / 100, atol=.12), s
+
+
+@node
+def test_the_map_shows_the_snow_between_two_times(made):
+    asks = [(r, c, *span, z) for r, c in ((20, 30), (63, 64), (100, 100)) for span in ((0, 24), (5.5, 31), (60, 200), (0, 360)) for z in (5, 7, 8, 11)]
+    out = subprocess.run(["node", "tests/run_between.mjs", str(made / "between"), *(",".join(map(str, (*lat_lon(r, c), *rest))) for r, c, *rest in asks)],
+                         capture_output=True, text=True, check=True).stdout.split()
+    hours, seen = between.steps(json.loads((made / "index.json").read_text())), set()
+    for (r, c, a, b, z), band in zip(asks, map(int, out)):
+        line = between.square(made, f"{r // 64}-{c // 64}")[:, r % 64, c % 64] * between.UNIT
+        inches = np.interp(b, hours, line) - np.interp(a, hours, line)
+        slack = .15 + .03 * inches
+        assert tiles.classify(inches - slack) <= band <= tiles.classify(inches + slack), (r, c, a, b, z, inches, band)
+        seen.add(band)
+    assert len(seen) > 3
+
+
+def test_the_far_view_is_the_average_of_the_close_one(made):
+    index = json.loads((made / "between" / "index.json").read_text())
+    high, wide = index["wide"]
+    whole = np.cumsum(np.cumsum(unpack(made / "between" / "all-60.bin", wide), axis=0, dtype="uint16"), axis=1, dtype="uint16")
+    assert whole.shape == (high, wide) == (64, 64)
+    assert np.allclose(whole[:32, :32], between.square(made, "0-0")[60].reshape(32, 2, 32, 2).mean(axis=(1, 3)), atol=.51)
+
+
+def test_packing_survives_any_numbers():
+    a = np.random.default_rng(0).integers(0, 65536, (258, 258))
+    raw = np.frombuffer(gzip.decompress(tiles.pack(tiles.corners(a))), "uint8").reshape(2, -1)
+    v = (raw[0] | raw[1].astype("uint16") << 8).reshape(258, 258)
+    assert (np.cumsum(np.cumsum(v, axis=0, dtype="uint16"), axis=1, dtype="uint16") == a).all()

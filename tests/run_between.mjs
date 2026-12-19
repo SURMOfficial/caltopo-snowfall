@@ -1,0 +1,17 @@
+// Usage: node run_between.mjs <folder of between.py> <lat,lon,from hour,to hour,zoom>...   Prints the color band of the map at each spot
+import { readFile } from "node:fs/promises";
+const [dir, ...asks] = process.argv.slice(2);
+globalThis.fetch = async url => { try { const b = await readFile(`${dir}/${url.split("?")[0]}`); return new Response(b) } catch { return new Response(null, { status: 404 }) } };
+globalThis.L = { GridLayer: { extend: p => function () { Object.assign(this, p) } } };
+globalThis.ImageData = class { constructor(data) { this.data = data } };
+(0, eval)(await readFile("snow.js", "utf8"));
+const bands = [0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36, 48, 72, 100, 150], layer = snowMap.range([""], { bands, colors: bands.map((_, i) => "#0000" + (i + 1).toString(16).padStart(2, "0")) });
+const start = +new Date(JSON.parse(await readFile(`${dir}/index.json`, "utf8")).start);
+for (const ask of asks) {
+  const [lat, lon, from, to, z] = ask.split(",").map(Number), n = 2 ** z * 256, px = (lon + 180) / 360 * n, py = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n;
+  let got;
+  const canvas = { getContext: () => ({ putImageData: i => got = i.data }) };
+  layer.span = [start + from * 36e5, start + to * 36e5];
+  await layer._paint(canvas, { x: Math.floor(px / 256), y: Math.floor(py / 256), z });
+  console.log(got[((Math.floor(py) % 256) * 256 + Math.floor(px) % 256) * 4 + 2]);
+}
