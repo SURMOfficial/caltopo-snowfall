@@ -229,7 +229,7 @@ async function lowHigh(origin, layer, z, x, y, row) {
 function reply(body, status = 200, type = "image/png") {
   return new Response(body, { status, headers: {
     "Content-Type": type, "Access-Control-Allow-Origin": "*",
-    "Cache-Control": status === 200 ? "public, max-age=600" : "no-store" } });
+    "Cache-Control": status === 200 ? "public, max-age=3600" : "no-store" } });
 }
 
 export default {
