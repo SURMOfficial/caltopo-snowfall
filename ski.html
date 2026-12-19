@@ -76,6 +76,11 @@ body.full #views,body.full #which{margin:0 10px 0 0}body.full #views button,body
 body.full #fold{display:block;margin:10px 0 0;padding:0;border:0;background:none;color:var(--best);font-size:.875rem}body.full #onmap{margin:10px 0 0}body.full #viewing{padding:10px;margin:0 0 10px}
 body.full.folded #top>:is(h1,#when,#find,#mapbar){display:none}
 #about{width:min(720px,96vw);height:fit-content;max-height:90dvh;overflow:auto;padding:16px}#about[open]{display:block}#about button{margin-bottom:12px}
+/* See-through panels: the blur and the tint keep the words readable over any map */
+body.full{--dim:brightness(1.35);--tint:50%}@media (prefers-color-scheme:dark){body.full{--dim:brightness(.6);--tint:38%}}body.full #q::placeholder{color:var(--ink);opacity:.75}
+body.full #top,#key{background:color-mix(in srgb,var(--card) var(--tint),transparent);-webkit-backdrop-filter:blur(4px) var(--dim);backdrop-filter:blur(4px) var(--dim)}
+body.full :is(#top,#key) :is(.soft,#legend,#legend div){color:var(--ink)}body.full #top :is(#q,#onmap,button:not(#fold,#save),select){background:color-mix(in srgb,var(--card) 45%,transparent)}body.full :is(#fold,#more){color:var(--ink)!important;text-decoration:underline}
+body.full #top option{background:var(--card)}
 @media (max-width:760px){body.full #top{left:8px;right:8px;top:8px;width:auto;padding:9px 10px}#key{left:8px;right:8px;bottom:8px;width:auto;padding:8px 10px}
 body.full #overmap .leaflet-bottom{bottom:calc(var(--low,90px) + 6px)}body.full #views,body.full #which{margin:0 6px 0 0}body.full #views button,body.full #which button{font-size:.8125rem;padding:4px 7px}body.full #when{display:none}}
 </style>
@@ -88,7 +93,7 @@ body.full #overmap .leaflet-bottom{bottom:calc(var(--low,90px) + 6px)}body.full 
 <div id="which" class="set" role="group" aria-label="Places shown" hidden><button data-all="">My places</button><button data-all="1">All ski areas</button></div>
 <button id="fold" aria-expanded="true">Hide controls</button>
 <div class="row" id="mapbar" hidden><label>Timespan <select id="span"></select></label><label>Model <select id="model"></select></label><span class="set" id="heights" role="group" aria-label="Elevation of the amounts on the icons"></span>
-<label>Background <select id="back"><option value="terrain">Terrain</option><option value="photo">Satellite</option><option value="snow">Recent snow cover</option></select></label><label id="dayrow" hidden>Day <select id="day"></select></label><label>Snowfall colors <input id="fade" type="range" min="0" max="100" step="5" value="100"></label></div>
+<label>Background <select id="back"><option value="terrain">Terrain</option><option value="photo">Satellite</option><option value="snow">Recent snow cover</option></select></label><label id="dayrow" hidden>Day <select id="day"></select></label><label>Forecast Overlay <input id="fade" type="range" min="0" max="100" step="5" value="100"></label></div>
 <div id="onmap" hidden></div></div>
 <dialog id="picker" aria-labelledby="title">
 <div id="ptop"><h2 id="title">Add a custom location</h2><p class="soft" id="say" role="status"></p><div id="picks">
@@ -459,7 +464,7 @@ function colorPins(){if(!layers||!overlay)return;
     e.querySelector('b').textContent=text;e.setAttribute('aria-label',text)}}
 for(const [k,name] of LEVELS){const b=el('button',{textContent:name,onclick(){height=k;big?.closePopup();colorPins()}});b.dataset.k=k;$('heights').append(b)}
 function drawOverlay(){const m=layers.models[$('model').value],d=$('span').value,t=x=>new Date(x).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric'});
-  overlay?.remove();let broken=false;const text=`New snow in inches, ${t(m.start)} to ${t(m.end[d])}. Choose a place, or click anywhere, for a quick forecast.`;
+  overlay?.remove();let broken=false;const text=`New snow in inches, ${t(m.start)} to ${t(m.end[d])}. Choose a place, or ${matchMedia('(pointer:coarse)').matches?'press and hold':'right-click'} any spot, for a quick forecast.`;
   overlay=L.tileLayer(`${TILES}${m.prefix}${d}day/{z}/{x}/{y}.png?plain=1`,{zIndex:5,opacity:$('fade').value/100,minZoom:3,maxZoom:17,bounds:[[24,-138.5],[57.2,-59]]}).on('tileerror',()=>{if(!broken){broken=true;$('mapsay').textContent='Some of the snowfall layer could not be loaded. Try again in a moment. '+text}}).addTo(big);
   $('mapsay').textContent=text;colorPins()}
 function setUpOverlay(){
@@ -525,14 +530,15 @@ async function overview(){
   if(!big){big=L.map('overmap',{maxZoom:17,minZoom:3,zoomControl:false});L.control.zoom({position:'bottomright'}).addTo(big);L.control.scale({position:'bottomright'}).addTo(big);
     new ResizeObserver(()=>document.body.style.setProperty('--low',$('key').offsetHeight+'px')).observe($('key'));
     background();
-    const names=()=>{$('overmap').classList.toggle('named',big.getZoom()>=9);$('overmap').classList.toggle('near',big.getZoom()>=8)};big.on('zoomend',names);big.on('click',e=>{const g=e.latlng.wrap();onMap()?place(picking,g.lat,g.lng):quickSpot(g.lat,g.lng)});big.setView([43,-112],5);names();
+    const names=()=>{$('overmap').classList.toggle('named',big.getZoom()>=9);$('overmap').classList.toggle('near',big.getZoom()>=8)};big.on('zoomend',names);big.on('click',e=>{const g=e.latlng.wrap();if(onMap())place(picking,g.lat,g.lng)});big.on('contextmenu',e=>{const g=e.latlng.wrap();if(!onMap())quickSpot(g.lat,g.lng)});   // a long press on touch screens
+    big.setView([43,-112],5);names();
     layerList().then(x=>{layers=x;setUpOverlay()}).catch(()=>{$('mapsay').textContent='Could not load the snowfall layers. Try refreshing the page.'})}
   big.invalidateSize();
   const list=places(),wanted=new Set(list),own=new Set(mine);
   for(const id in pins)if(!wanted.has(id)){pins[id].remove();delete pins[id]}
   const added=[];
   for(const id of list){const a=info(id),listed=own.has(id);
-    if(!pins[id]){if(listed)added.push(id);pins[id]=L.marker([a.lat,a.lon],{icon:L.divIcon({className:'spot',iconSize:[28,28],html:el('div',{},el('i'),el('b',{textContent:label(a)}))}),alt:label(a),riseOnHover:true}).on('click',()=>choosePin(id)).addTo(big);pins[id].getElement().setAttribute('aria-label',label(a))}
+    if(!pins[id]){if(listed)added.push(id);pins[id]=L.marker([a.lat,a.lon],{icon:L.divIcon({className:'spot',iconSize:[28,28],html:el('div',{},el('i'),el('b',{textContent:label(a)}))}),alt:label(a),riseOnHover:true}).on('click contextmenu',()=>choosePin(id)).addTo(big);pins[id].getElement().setAttribute('aria-label',label(a))}
     const c=pins[id].getElement().classList;c.toggle('new',id===fresh);c.toggle('other',!listed);pins[id].setZIndexOffset(listed?2000:0)}
   colorPins();
   if(added.length&&!(big._fitted&&added.every(id=>big.getBounds().contains(pins[id].getLatLng())))){big._fitted=true;big.fitBounds(mine.map(id=>pins[id].getLatLng()),{paddingTopLeft:freeSpace()[0].map(x=>x+24),paddingBottomRight:freeSpace()[1].map(x=>x+24),maxZoom:10})}}
