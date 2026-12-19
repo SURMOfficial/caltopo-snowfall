@@ -46,7 +46,7 @@ td b{font-size:1.2rem;font-weight:600}.sum{position:relative;padding-bottom:14px
 #views,#which{display:inline-flex;margin:0 18px 10px 0}#views[hidden],#which[hidden]{display:none}#compare .act{width:1%;white-space:nowrap;padding-right:0}#compare .act button,.choose .act{padding:3px 9px;font-size:.8125rem;border-color:var(--best);color:var(--best)}#compare .act span{display:inline;font-size:.8125rem}#mapbar{margin:0 0 10px}#mapbar label{display:inline-flex;gap:6px;align-items:center}#fade{padding:0;width:110px;accent-color:var(--best)}#dayrow[hidden],#mapbar[hidden],#fold,body.full #notes{display:none}select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 8px;max-width:100%}
 #overmap{height:min(68vh,620px);min-height:300px;border-radius:8px;position:relative;z-index:0;background:var(--page)}
 #overmap .gray{filter:grayscale(1) contrast(.85) brightness(1.1)}@media (max-width:560px){#overmap{height:56vh}}
-#legend{display:flex;margin:10px 0 4px;font-size:.75rem;color:var(--ink2)}#legend div{flex:1;min-width:0}#legend i{display:block;height:12px}#mapsay{margin:4px 0 0}
+#legend{display:flex;margin:10px 0 4px;font-size:.75rem;color:var(--ink2)}#legend div{flex:1;min-width:0}#legend i{display:block;height:12px}#mapsay{margin:4px 0 0}#mapsay:empty{display:none}
 .quick section{min-height:150px;margin-top:8px}.quick h4{margin:0;font-size:.8125rem}.quick.quick .read{margin:0 0 2px;color:var(--ink)}.quick svg{display:block;width:100%;cursor:crosshair;touch-action:none}.quick svg text{fill:var(--ink2);font-size:11px}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card)!important;color:var(--ink)!important}.leaflet-popup-content-wrapper{border:1px solid #4cc9ff40;box-shadow:0 8px 30px #000a!important}.leaflet-popup-close-button{color:var(--ink2)!important}.quick{color:var(--ink);font:13px/1.4 Sora,system-ui,sans-serif}.quick h3{margin:0 20px 6px 0}.quick.quick p{margin:6px 0 0;color:var(--ink2)}.quick.quick .ask{color:var(--ink)}.quick th,.quick td{padding:4px 5px}.quick td{font-weight:600}.quick thead th{font-size:.75rem}.quick div{display:flex;gap:6px;align-items:center;margin-top:8px}.quick button{flex:1;padding:5px 8px;background:var(--hover)}.quick .act{color:var(--best);border-color:var(--best)}.quick span{color:var(--ink2)}
 #onmap{border:1px solid var(--best);border-radius:8px;padding:10px 12px;margin:0 0 10px}#onmap[hidden]{display:none}#onmap #foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#onmap #name{flex:1;min-width:160px}.picking,.picking .spot{cursor:crosshair}
@@ -137,9 +137,11 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 <p class="soft" id="syncsay" role="status"></p><div class="set"><button id="syncclose">Close</button></div></div></dialog>
 <dialog id="remover" aria-labelledby="removetitle"><div><h2 id="removetitle"></h2><p class="soft" id="removenote"></p><div class="set"><button id="removeno">Cancel</button><button id="removeyes">Remove</button></div></div></dialog>
 <article id="compare" hidden></article>
-<article id="mapview" hidden><div id="overmap"></div><div id="key"><div id="legend"></div><p class="soft" id="mapsay" role="status"></p><p class="soft" id="mapall" hidden>Smaller dots are ski areas that are not in your list.</p><p><button class="more">About this forecast</button></p></div></article>
+<article id="mapview" hidden><div id="overmap"></div><div id="key"><div id="legend"></div><p class="soft" id="mapsay" role="status"></p><p><button class="more">About this forecast</button></p></div></article>
 <div id="cards"></div>
 <dialog id="about" aria-labelledby="abouttitle"><header><h2 id="abouttitle">About this forecast</h2><button id="aboutclose">Close</button></header>
+<p class="soft" id="when">Loading…</p>
+<p class="soft" id="period" hidden></p>
 <p class="soft">Forecasts are inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts; measured snow often lands outside it. Days 1–7 use the model mix: half NWS blend, half ECMWF, GFS and Canada's GDPS adjusted for terrain. For the first 48 hours of a forecast, the NWS blend's hourly snowfall sets when the snow falls; then the graphs use 3-hour steps from the models that have them, and 6-hour steps after a week. After day 7 the line follows the average of 31 GFS ensemble runs, so it shows whether a snowy or dry stretch is likely rather than a dependable amount.</p>
 <p class="soft">On the map, colors show the chosen model over each spot. Icons show new snow from now on at the elevation you choose, so they can differ from the color around them. Quick forecasts use the model mix. The satellite base map is not recent. Recent snow cover uses the newest mostly clear Sentinel-2 pictures, about 30 feet per dot, which can be days or weeks old and come from different days. Zoomed out, and where there is no clear one, it shows NASA's blurrier picture of the chosen day. Clouds look white too. Roads, trails, lifts and names over the pictures come from OpenStreetMap. Some are missing there, and a trail or road on the map may be closed or under snow.</p>
 <p class="soft">Temperature and wind use the NWS blend for 11 days, moved to each elevation by how the GFS model's air changes with height. After that, temperature follows the average of the 31 GFS runs and wind follows the GFS alone. Ridges and gullies can be much windier or calmer than shown. Measured readings come straight from National Weather Service and Environment Canada stations and are not all checked; to find them, the page sends those services the place's rounded location.</p>
@@ -148,7 +150,7 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 <p class="soft">Base, middle and upper amounts are estimates from mapped heights, not measurements or resort reports. Not an official forecast, and not for judging avalanche conditions. Your list, including custom locations, is saved in this browser and in the page address, so you can bookmark or share it. With Sync on, an encrypted copy is also kept on Cloudflare until you delete it, and the address no longer shows your list.</p>
 <p class="soft"><a href="../">Map layers for CalTopo</a>. Ski areas: <a href="https://openskimap.org">OpenSkiMap</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Data, modified here: NOAA/NWS NBM, GFS and GEFS; ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); Environment and Climate Change Canada GDPS and weather stations (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Snow depth: USDA NRCS. Roads, trails and names: <a href="https://openfreemap.org">OpenFreeMap</a>, © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>. State and province outlines: US Census Bureau; Statistics Canada, <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>. Heights you pick: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> on AWS. Terrain: CHELSA V2.1 and NOAA ETOPO 2022.</p>
 </dialog>
-<div id="notes"><p class="soft" id="when">Loading…</p><p class="soft">Inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts. The 15-day column is only a rough guide. Not an official forecast, and not for judging avalanche conditions. <button class="more">About this forecast</button></p></div>
+<div id="notes"><p class="soft">Inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts. The 15-day column is only a rough guide. Not an official forecast, and not for judging avalanche conditions. <button class="more">About this forecast</button></p></div>
 </main>
 <script src="point.js"></script>
 <script src="sync.js"></script>
@@ -241,8 +243,7 @@ function compare(){
   if(chosen&&!info(chosen))chosen=null;
   if(chosen)ensureCard(chosen);   // a place that is not in the list can be looked at too
   for(const box of [...$('cards').children]){const id=box.id.slice(2);if(id!==chosen&&!mine.includes(id)){box.remove();continue}box.hidden=id!==chosen;box.update()}
-  $('compare').hidden=!!chosen||mode==='map';$('mapview').hidden=!!chosen||mode!=='map';$('views').hidden=$('which').hidden=$('find').hidden=!!chosen;$('mapall').hidden=!all;$('mapbar').hidden=$('mapview').hidden;document.body.classList.toggle('full',!$('mapview').hidden);
-  if($('mapview').hidden)$('notes').prepend($('when'));else $('mapall').after($('when'));
+  $('compare').hidden=!!chosen||mode==='map';$('mapview').hidden=!!chosen||mode!=='map';$('views').hidden=$('which').hidden=$('find').hidden=!!chosen;$('mapbar').hidden=$('mapview').hidden;document.body.classList.toggle('full',!$('mapview').hidden);
   for(const b of $('which').children)b.setAttribute('aria-pressed',!!b.dataset.all===all);
   for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.view===mode);
   if(!$('mapview').hidden)overview();
@@ -587,11 +588,12 @@ function colorPins(){if(!layers||!overlay)return;
     e.querySelector('b').textContent=text;e.setAttribute('aria-label',text)}}
 for(const [k,name] of LEVELS){const b=el('button',{textContent:name,onclick(){height=k;big?.closePopup();colorPins()}});b.dataset.k=k;$('heights').append(b)}
 function drawOverlay(){const m=layers.models[$('model').value],d=$('span').value,t=x=>new Date(x).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric'});
-  overlay?.remove();let broken=false;const text=`New snow in inches, ${t(m.start)} to ${t(m.end[d])}. Choose a place, or ${matchMedia('(pointer:coarse)').matches?'press and hold':'right-click'} any spot, for a quick forecast.`;
-  overlay=L.tileLayer(`${TILES}${m.prefix}${d}day/{z}/{x}/{y}.png?plain=1`,{zIndex:5,opacity:$('fade').value/100,minZoom:3,maxZoom:17,bounds:[[24,-138.5],[57.2,-59]]}).on('tileerror',()=>{if(!broken){broken=true;$('mapsay').textContent='Some of the snowfall layer could not be loaded. Try again in a moment. '+text}}).addTo(big);
-  $('mapsay').textContent=text;colorPins()}
+  overlay?.remove();let broken=false;$('period').hidden=false;$('mapsay').textContent='';
+  $('period').textContent=`The map colors show new snow in inches from ${t(m.start)} to ${t(m.end[d])}. Choose a place, or ${matchMedia('(pointer:coarse)').matches?'press and hold':'right-click'} any spot, for a quick forecast. With All ski areas on, smaller dots are ski areas that are not in your list.`;
+  overlay=L.tileLayer(`${TILES}${m.prefix}${d}day/{z}/{x}/{y}.png?plain=1`,{zIndex:5,opacity:$('fade').value/100,minZoom:3,maxZoom:17,bounds:[[24,-138.5],[57.2,-59]]}).on('tileerror',()=>{if(!broken){broken=true;$('mapsay').textContent='Some of the snowfall layer could not be loaded. Try again in a moment.'}}).addTo(big);
+  colorPins()}
 function setUpOverlay(){
-  layers.bands.forEach((b,i)=>{const bar=el('i');bar.style.background=layers.colors[i];$('legend').append(el('div',{},bar,b+(i===layers.bands.length-1?'+':'')))});
+  layers.bands.forEach((b,i)=>{const bar=el('i');bar.style.background=layers.colors[i];$('legend').append(el('div',{},bar,b+(i===layers.bands.length-1?'+':'')+'"'))});
   const spans=[...new Set(layers.models.flatMap(m=>Object.keys(m.end)))].sort((a,b)=>a-b),has=d=>layers.models.findIndex(m=>m.end[d]);
   $('span').append(...spans.map(d=>new Option(d==='1'?'Next 24 hours':`Next ${d} days`,d)));$('model').append(...layers.models.map((m,i)=>new Option(m.name,i)));
   if(spans.includes('7'))$('span').value='7';
@@ -768,6 +770,6 @@ fetch('data/list.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.js
   areas=list.areas;areas.forEach(a=>{byId.set(a.id,a);a.key=plain(a.name+' '+a.region+' '+(REGIONS[a.region]||''))});
   now=Math.max(now,+new Date(list.start));$('old').hidden=now-new Date(list.start)<48*HOUR;
   $('when').textContent='Updated '+new Date(list.updated).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'. New forecasts arrive twice a day.';
-  chosen=history.state?.place??null;show();syncLight();syncer.sync()}).catch(()=>{$('when').textContent='Could not load the forecasts. Try refreshing the page.'});
+  chosen=history.state?.place??null;show();syncLight();syncer.sync()}).catch(()=>{$('old').textContent='Could not load the forecasts. Try refreshing the page.';$('old').hidden=false});
 </script>
 </html>
