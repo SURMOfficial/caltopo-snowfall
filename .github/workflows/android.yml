@@ -1,7 +1,8 @@
 name: Android app
 on:
   push:
-    branches: [android-app]
+    branches: [main, android-app]
+    paths: [android/**, .github/workflows/android.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,3 +35,25 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: {name: pictures, path: pictures}
+  publish:   # https://github.com/SURMOfficial/caltopo-snowfall/releases/latest/download/SnowStake.apk
+    needs: try
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write   # for the release
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and sign
+        env:
+          KEY: ${{ secrets.ANDROID_KEY }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          printf %s "$KEY" | base64 -d > "$RUNNER_TEMP/key.jks"
+          bash android/build.sh SnowStake.apk ${{ github.run_number }} "$RUNNER_TEMP/key.jks" snowstake
+          rm "$RUNNER_TEMP/key.jks"
+      - name: Publish
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh release create android-${{ github.run_number }} SnowStake.apk --latest --target "$GITHUB_SHA" --title "Snow Stake for Android 1.${{ github.run_number }}" \
+            --notes "Open SnowStake.apk on an Android phone (Android 8 or newer) to install it. It shows https://surmofficial.github.io/caltopo-snowfall/ski/ over the whole screen, so new features of the page need no update of the app."
