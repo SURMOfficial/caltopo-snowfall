@@ -46,7 +46,8 @@ td b{font-size:1.2rem;font-weight:600}td span,th span{display:block;color:var(--
 #overmap{height:min(68vh,620px);min-height:300px;border-radius:8px;position:relative;z-index:0;background:var(--page)}
 #overmap .gray{filter:grayscale(1) contrast(.85) brightness(1.1)}@media (max-width:560px){#overmap{height:56vh}}
 #legend{display:flex;margin:10px 0 4px;font-size:.75rem;color:var(--ink2)}#legend div{flex:1;min-width:0}#legend i{display:block;height:12px}#mapsay{margin:4px 0 0}
-.quick{color:#191919;font:13px/1.4 system-ui,sans-serif}.quick h3{margin:0 20px 6px 0}.quick.quick p{margin:6px 0 0;color:#555}.quick.quick .ask{color:#191919}.quick th,.quick td{padding:4px 5px;border-color:#ddd}.quick td{font-weight:600}.quick thead th{font-size:.75rem;color:#555}.quick div{display:flex;gap:6px;align-items:center;margin-top:8px}.quick button{flex:1;padding:5px 8px;color:#191919;background:#fff;border-color:#bbb}.quick .act{color:#1763b5;border-color:#257de0}.quick span{color:#555}
+.quick section{min-height:150px;margin-top:8px}.quick h4{margin:0;font-size:.8125rem}.quick.quick .read{margin:0 0 2px;color:#191919}.quick svg{display:block;width:100%;cursor:crosshair;touch-action:none}.quick svg text{fill:#555;font-size:11px}
+.quick{--ink2:#666;--line:#e3e5e8;--best:#257de0;color:#191919;font:13px/1.4 system-ui,sans-serif}.quick h3{margin:0 20px 6px 0}.quick.quick p{margin:6px 0 0;color:#555}.quick.quick .ask{color:#191919}.quick th,.quick td{padding:4px 5px;border-color:#ddd}.quick td{font-weight:600}.quick thead th{font-size:.75rem;color:#555}.quick div{display:flex;gap:6px;align-items:center;margin-top:8px}.quick button{flex:1;padding:5px 8px;color:#191919;background:#fff;border-color:#bbb}.quick .act{color:#1763b5;border-color:#257de0}.quick span{color:#555}
 #onmap{border:1px solid var(--best);border-radius:8px;padding:10px 12px;margin:0 0 10px}#onmap[hidden]{display:none}#onmap #foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#onmap #name{flex:1;min-width:160px}.picking,.picking .spot{cursor:crosshair}
 .spot{cursor:pointer}.spot i{position:absolute;inset:0;box-sizing:border-box;border-radius:50%;border:2px solid #fff;box-shadow:0 0 5px #000;background:#8a8a8a;color:#fff;font:700 11px/24px system-ui,sans-serif;text-align:center}.spot.new i{border-color:#ffd23e}
 .spot b{display:none;position:absolute;left:32px;top:4px;padding:1px 7px;border-radius:6px;background:#191919e0;color:#fff;font:600 12px/18px system-ui,sans-serif;white-space:nowrap}.spot:hover{z-index:9999!important}.spot:hover b,.spot:focus-visible b,.named .spot b{display:block}
@@ -81,7 +82,7 @@ body.full{--dim:brightness(1.35);--tint:50%}@media (prefers-color-scheme:dark){b
 body.full #top,#key{background:color-mix(in srgb,var(--card) var(--tint),transparent);-webkit-backdrop-filter:blur(4px) var(--dim);backdrop-filter:blur(4px) var(--dim)}
 body.full :is(#top,#key) :is(.soft,#legend,#legend div){color:var(--ink)}body.full #top :is(#q,#onmap,button:not(#fold,#save),select){background:color-mix(in srgb,var(--card) 45%,transparent)}body.full :is(#fold,#more){color:var(--ink)!important;text-decoration:underline}
 body.full #top option{background:var(--card)}
-@media (max-width:760px){body.full #top{left:8px;right:8px;top:8px;width:auto;padding:9px 10px}#key{left:8px;right:8px;bottom:8px;width:auto;padding:8px 10px}
+@media (max-width:760px){#overmap .leaflet-control-scale{display:none}body.full #top{left:8px;right:8px;top:8px;width:auto;padding:9px 10px}#key{left:8px;right:8px;bottom:8px;width:auto;padding:8px 10px}
 body.full #overmap .leaflet-bottom{bottom:calc(var(--low,90px) + 6px)}body.full #views,body.full #which{margin:0 6px 0 0}body.full #views button,body.full #which button{font-size:.8125rem;padding:4px 7px}body.full #when{display:none}}
 </style>
 <main>
@@ -481,17 +482,43 @@ function setUpOverlay(){
 // A quick forecast in a popup: for a place, or for any spot on the map
 const quickTable=(d,levels)=>el('table',{},el('thead',{},el('tr',{},el('th'),...SPANS.map(([h])=>el('th',{scope:'col',textContent:h<168?h+' h':'7 days'})))),
   el('tbody',{},...levels.map(([k,name])=>el('tr',{},el('th',{scope:'row',textContent:name}),...SPANS.map(([h])=>el('td',{textContent:inches(total(d,k,h)[0])+'"'}))))));
-const quickNote=()=>el('p',{textContent:'New snow from now, model mix'});
+const quickNote=()=>el('p',{textContent:'New snow from now, model mix. Less certain after the dotted line.'});
+// The running total for 15 days with its range, small enough for a popup. Point at it, drag along it or use the arrow keys to read values
+function quickGraph(box,d,level,where){
+  const L=d.levels[level],start=+new Date(d.start),end=Math.min(now+15*DAY,start+(L.best.length-1)*6*HOUR),ts=[now];
+  for(let t=start;t<end;t+=6*HOUR)if(t>now)ts.push(t);ts.push(end);
+  const since=(k,t)=>at(L[k],start,t)-at(L[k],start,now),best=ts.map(t=>since('best',t)),low=ts.map((t,i)=>Math.max(0,Math.min(since('low',t),best[i]))),high=ts.map((t,i)=>Math.max(since('high',t),best[i]));
+  const W=264,H=112,l=30,right=8,t0=8,b=18,raw=Math.max(...high,1)/3,p=10**Math.floor(Math.log10(raw)),step=Math.max(1,[1,2,5,10].find(m=>m*p>=raw)*p),top=Math.ceil(Math.max(...high,1)/step)*step;
+  const X=t=>l+(t-now)/(end-now)*(W-l-right),Y=v=>H-b-v/top*(H-t0-b),path=(a,order=ts.map((_,i)=>i))=>order.map((i,n)=>(n?'L':'M')+X(ts[i]).toFixed(1)+' '+Y(a[i]).toFixed(1)).join('');
+  const g=svg('svg',{viewBox:`0 0 ${W} ${H}`,role:'img',tabindex:0}),mark=svg('g'),read=el('p',{className:'read'}),day=t=>new Date(t).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
+  for(let v=0;v<=top+1e-6;v+=step)g.append(svg('line',{x1:l,x2:W-right,y1:Y(v),y2:Y(v),stroke:'var(--line)'}),svg('text',{x:l-5,y:Y(v)+4,'text-anchor':'end'},v+'"'));
+  const t=new Date(now);t.setHours(0,0,0,0);
+  for(let i=0;+t<=end;i++,t.setDate(t.getDate()+1))if(i%4===1)g.append(svg('line',{x1:X(+t),x2:X(+t),y1:H-b,y2:H-b+3,stroke:'var(--ink2)'}),svg('text',{x:X(+t),y:H-4,'text-anchor':'middle'},t.toLocaleDateString([],{month:'numeric',day:'numeric'})));
+  g.append(svg('path',{d:path(high)+path(low,ts.map((_,i)=>ts.length-1-i)).replace('M','L')+'Z',fill:'var(--best)',opacity:.18}));
+  if(start+7*DAY<end)g.append(svg('line',{x1:X(start+7*DAY),x2:X(start+7*DAY),y1:t0,y2:H-b,stroke:'var(--ink2)','stroke-dasharray':'2 4'}));
+  g.append(svg('path',{d:path(best),fill:'none',stroke:'var(--best)','stroke-width':2,'stroke-linejoin':'round'}),mark);
+  let on=null;
+  const show=i=>{on=i;const n=i??ts.length-1,lo=Math.round(low[n]),hi=Math.round(high[n]);mark.replaceChildren();
+    read.replaceChildren(el('b',{textContent:inches(best[n])+'"'}),` by ${i==null?day(ts[n]):new Date(ts[n]).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric'})}`+(lo===hi?'':`, range ${lo}–${hi}"`));
+    if(i!=null)mark.append(svg('line',{x1:X(ts[n]),x2:X(ts[n]),y1:t0,y2:H-b,stroke:'var(--ink2)'}),svg('circle',{cx:X(ts[n]),cy:Y(best[n]),r:4,fill:'var(--best)',stroke:'#fff','stroke-width':2}))};
+  const move=e=>{const r=g.getBoundingClientRect(),x=now+((e.clientX-r.left)/r.width*W-l)/(W-l-right)*(end-now);let n=0;ts.forEach((t,i)=>{if(Math.abs(t-x)<Math.abs(ts[n]-x))n=i});show(n)};
+  g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);move(e)};g.onpointermove=move;g.onpointerleave=g.onblur=()=>show(null);
+  g.onkeydown=e=>{const by={ArrowLeft:-1,ArrowRight:1}[e.key];if(!by)return;e.preventDefault();e.stopPropagation();show(Math.max(0,Math.min(ts.length-1,(on??0)+by)))};
+  g.setAttribute('aria-label',`Total new snow${where} over 15 days: about ${inches(best.at(-1))} inches by ${day(end)}. Arrow keys read values.`);
+  show(null);box.replaceChildren(el('h4',{textContent:'Total new snow'+where}),read,g)}
+const quickPlot=()=>el('section',{},el('p',{textContent:'Loading the graph…'}));
 // The part of the map that the floating panels leave free, as paddings
 function freeSpace(){const top=$('top').getBoundingClientRect(),key=$('key').getBoundingClientRect(),wide=innerWidth>760;
-  return wide?[[top.right+16,16],[16,40]]:[[16,top.bottom+12],[16,innerHeight-key.top+12]]}
-const popup=(at,body)=>{const [a,b]=freeSpace();return L.popup({autoPanPaddingTopLeft:a,autoPanPaddingBottomRight:b,offset:[0,-6],minWidth:230,maxWidth:290}).setLatLng(at).setContent(body).openOn(big)};
+  return wide?[[top.right+16,16],[16,40]]:[[16,top.bottom+12],[16,innerHeight-(document.querySelector('#overmap .leaflet-control-zoom')?.getBoundingClientRect().top??key.top)+8]]}
+const popup=(at,body)=>{const [a,b]=freeSpace();return L.popup({autoPanPaddingTopLeft:a,autoPanPaddingBottomRight:b,offset:[0,-6],minWidth:264,maxWidth:290}).setLatLng(at).setContent(body).openOn(big)};
 const addButton=id=>{const done=()=>el('span',{textContent:'✓ Added'});if(mine.includes(id))return done();
   const b=el('button',{className:'act',textContent:'+ Add',onclick(e){e.stopPropagation();quickAdd(id);b.replaceWith(done())}});b.setAttribute('aria-label',`Add ${label(info(id))} to my list`);return b};
 async function quickPlace(id){const body=el('div',{className:'quick'},el('h3',{textContent:label(info(id))}),el('p',{textContent:'Loading…'})),open_=open[id],p=popup(pins[id].getLatLng(),body);
   const buttons=el('div',{},el('button',{textContent:'Full forecast',onclick(){big.closePopup();openPlace(id)}}),addButton(id));
   try{const d=loaded[id]||brief?.[id]||await forecast(info(id));
-    body.lastChild.replaceWith(quickTable(d,LEVELS),quickNote(),...(open_?.runs?[el('p',{textContent:(open_.open?'':'Reported closed, ')+open_.percent+`% of ${open_.by==='area'?'terrain':'runs'} open`})]:[]),buttons)}
+    const plot=quickPlot();
+    (loaded[id]?Promise.resolve(loaded[id]):forecast(info(id))).then(all=>quickGraph(plot,all,height,`, ${height} elevation`)).catch(()=>plot.replaceChildren(el('p',{textContent:'Graph not available.'}))).then(()=>p.update());   // the short list has no 15 days
+    body.lastChild.replaceWith(quickTable(d,LEVELS),plot,quickNote(),...(open_?.runs?[el('p',{textContent:(open_.open?'':'Reported closed, ')+open_.percent+`% of ${open_.by==='area'?'terrain':'runs'} open`})]:[]),buttons)}
   catch{body.lastChild.replaceWith(el('p',{textContent:'Forecast not available.'}),buttons)}
   p.update()}
 async function quickSpot(lat,lon){const body=el('div',{className:'quick'},el('h3',{textContent:'This spot'}),el('p',{textContent:'Loading…'})),p=popup([lat,lon],body);
@@ -500,7 +527,8 @@ async function quickSpot(lat,lon){const body=el('div',{className:'quick'},el('h3
     const m=await heightAt(lat,lon),levels=await point.forecast(lat,lon,m),{start}=await point.ready();
     const use=(kind,text)=>el('button',{textContent:text,onclick(e){e.stopPropagation();big.closePopup();pickSpot(null,{kind,lat,lon})}});
     body.firstChild.textContent=`This spot, ${feet(m).toLocaleString()} ft`;
-    body.lastChild.replaceWith(quickTable({start,levels:{spot:levels}},[['spot','Snow']]),quickNote(),el('p',{className:'ask',textContent:'Add a custom location with this spot as its:'}),el('div',{},use('base','Base'),use('top','Top')));p.update()}
+    const here={start,levels:{spot:levels}},plot=quickPlot();quickGraph(plot,here,'spot','');
+    body.lastChild.replaceWith(quickTable(here,[['spot','Snow']]),plot,quickNote(),el('p',{className:'ask',textContent:'Add a custom location with this spot as its:'}),el('div',{},use('base','Base'),use('top','Top')));p.update()}
   catch{say('Could not load the forecast here. Try again in a moment.')}}
 function choosePin(id){if(onMap()){const g=pins[id].getLatLng();place(picking,g.lat,g.lng);return}
   const at=big.latLngToContainerPoint(pins[id].getLatLng()),close=Object.keys(pins).filter(x=>big.latLngToContainerPoint(pins[x].getLatLng()).distanceTo(at)<(mine.includes(x)||big.getZoom()>=8?20:9)).sort((a,b)=>mine.includes(b)-mine.includes(a));
