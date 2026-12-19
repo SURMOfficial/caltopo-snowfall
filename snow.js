@@ -108,6 +108,7 @@ globalThis.snowMap = (() => {
   // The snow between any two times, from the files of ranges.py. homes: their folders, the first one wins where they overlap
   function range(homes, { bands, colors }, options) {
     const DETAIL = 8, rgba = new Uint32Array([0, ...colors.map(c => (165 << 24 | parseInt(c.slice(5, 7), 16) << 16 | parseInt(c.slice(3, 5), 16) << 8 | parseInt(c.slice(1, 3), 16)) >>> 0)]);
+    const edges = bands.map(b => b - .025);   // half of what the amounts are rounded to, so that the edge of light snow does not follow the cells
     const ask = async url => { const r = await fetch(url); if (!r.ok) throw Error(url + " " + r.status); return r };
     const keep = (cache, most, key, make) => {
       let got = cache.get(key);
@@ -184,7 +185,7 @@ globalThis.snowMap = (() => {
           r = Math.min(Math.max((r + .5) / step - .5 - top, 0), high - 1); c = Math.min(Math.max((c + .5) / step - .5 - left, 0), wide - 1);
           const p = Math.min(r | 0, Math.max(high - 2, 0)), q = Math.min(c | 0, Math.max(wide - 2, 0)), u = r - p, t = c - q, o = p * wide + q, down = high > 1 ? wide : 0, right = wide > 1 ? 1 : 0;
           const v = (data[o] * (1 - t) + data[o + right] * t) * (1 - u) + (data[o + down] * (1 - t) + data[o + down + right] * t) * u;
-          let n = 0; while (n < bands.length && v >= bands[n]) n++;
+          let n = 0; while (n < bands.length && v >= edges[n]) n++;
           out[j * 256 + i] = rgba[n]; break;
         }
       }
