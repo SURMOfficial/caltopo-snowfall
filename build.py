@@ -115,6 +115,7 @@ def main():
                         resorts.forecast(places, run, steps, ratios, land, crs, transform, weather, ensemble, clock), depths)
         shutil.copy("ski.html", SITE / "ski" / "index.html")
         shutil.copy("sync.js", SITE / "ski")
+        shutil.copy("features.js", SITE / "ski")
         shutil.copy("regions.json", SITE / "ski")
         print(f"{len(places)} ski areas")
     except Exception as e:

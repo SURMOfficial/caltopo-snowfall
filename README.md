@@ -29,6 +29,8 @@ https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour an
 
 **Custom locations:** pick a base and a top on a map. `spots.py` publishes the data behind the forecasts in small files, and `point.js` does the same sums in the browser as `resorts.py`, each level at its own point (the middle is halfway between the two, in place and height). `tests/test_spots.py` checks that both give the same numbers. `leaflet/` is the Leaflet 1.9.4 map library (BSD-2-Clause); the map is OpenTopoMap and the heights come from the public Terrain Tiles on AWS. `resorts.json` is the list (from OpenSkiMap / OpenStreetMap, ODbL; areas without mapped elevations are left out), `resorts.py` makes the forecasts and `ski.html` is the page.
 
+**Map details:** `features.js` draws roads, trails, lifts and names over the satellite pictures, with MapLibre GL JS (BSD-3-Clause, loaded from jsDelivr) and OpenFreeMap's OpenStreetMap data.
+
 ## How it works
 GitHub Actions builds the map images for zooms 3-9 and the forecast numbers (`values/`), and publishes them on GitHub Pages. The Cloudflare Worker in `worker/worker.js` passes through zooms 0-9 and draws closer ones from those numbers. It is deployed by hand: after changing it, paste it into the Worker's editor in the Cloudflare dashboard.
 
