@@ -429,7 +429,7 @@ function graph(box,d,start,weather){
   const snow=panel('New snow',150),sum=panel('Total new snow from now',270),warm=panel('Temperature',160),blow=panel('Wind, mph',160),tip=el('div',{className:'tip',hidden:true}),waiting=el('p',{className:'soft',textContent:'Loading temperature and wind…'});
   sum.plot.append(tip);const arrows=svg('svg',{class:'arrows','aria-hidden':true});blow.plot.before(arrows);warm.box.hidden=blow.box.hidden=true;
   box.append(el('div',{className:'row span'},heights,range),snow.box,sum.box,models,warm.box,blow.box,waiting,
-    el('p',{className:'soft',textContent:'Drag across any graph to zoom in on all of them. Double-click or double-tap to see all 15 days. Shading on the total is the range between forecasts; on wind it reaches up to the gusts. Arrows point the way the wind blows, and letters say where it comes from. After 7 days, all of this is only a rough guide.'}));
+    el('p',{className:'soft',textContent:'Drag across any graph to zoom in on all of them. Double-click or double-tap to see all 15 days. Shading on the total is the range between forecasts; on wind it reaches up to the gusts.'}));
   weather.then(a=>{air=a;warm.box.hidden=blow.box.hidden=false;waiting.remove();draw()}).catch(()=>{waiting.textContent='Temperature and wind are not available for this place right now.'});
 
   const since=(k,t)=>{const a=d.levels[level][k],c=curvesOf(d.levels[level],k);return at(a,start,t,c)-at(a,start,now,c)};
