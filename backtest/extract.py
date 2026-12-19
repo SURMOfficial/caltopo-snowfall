@@ -2,7 +2,7 @@
 
 python backtest/extract.py 20260114 out.npz [hours,for,a,trial]
 """
-import csv, json, re, sys, time, urllib.error, urllib.request
+import csv, json, re, sys, threading, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import eccodes
 import numpy as np
@@ -13,6 +13,7 @@ date, out = sys.argv[1:3]
 HOURS = [int(h) for h in sys.argv[3].split(",")] if len(sys.argv) > 3 else list(range(6, 169, 6))
 rows = list(csv.reader(open("backtest/stations.csv")))
 LAT, LON = (np.array([float(r[i]) for r in rows]) for i in (1, 2))
+LOCK = threading.Lock()   # eccodes is not safe across threads
 NEW = date >= "20261101"
 
 
@@ -36,6 +37,10 @@ def record(idx, pat):
 
 
 def latlon(blob):
+    with LOCK: return _latlon(blob)
+
+
+def _latlon(blob):
     """Bilinear values at the stations from a regular lat/lon message."""
     m = eccodes.codes_new_from_message(blob)
     k = lambda n: eccodes.codes_get(m, n)
