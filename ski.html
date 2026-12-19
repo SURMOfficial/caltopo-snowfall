@@ -11,7 +11,7 @@
 --best:#4cc9ff;--nbm:#e76624;--ecmwf:#00a888;--gfs:#d28e05;--gdps:#e24d8b;--gefs:#0aac23;--rain:#35c98b;--minus:#ff6b66}
 @font-face{font-family:Sora;font-weight:100 800;font-display:swap;src:url("https://cdn.jsdelivr.net/npm/@fontsource-variable/sora@5.2.8/files/sora-latin-wght-normal.woff2") format("woff2")}
 *{box-sizing:border-box}
-/* --top: room for the camera where the Android app fills the screen; 0 anywhere else */
+/* --top: room for the camera while the map fills the screen in the Android app; 0 anywhere else */
 :root{--top:0px}
 body{font:15px/1.5 Sora,system-ui,sans-serif;margin:0;padding-top:var(--top);min-height:100vh;background:var(--page);color:var(--ink)}
 body:not(.full){background:radial-gradient(900px 420px at 75% -120px,#16508455,transparent) no-repeat,radial-gradient(700px 380px at 12% -80px,#4b2a8a44,transparent) no-repeat,var(--page)}
@@ -401,7 +401,7 @@ function compare(){
   mine.forEach(id=>ensureCard(id));if(chosen)ensureCard(chosen);   // a place that is not in the list can be looked at too
   for(const box of [...$('cards').children]){const id=box.id.slice(2);if(id!==chosen&&!mine.includes(id)){box.remove();continue}box.hidden=id!==chosen;box.update()}
   const split=beside(),away=!!chosen&&!split;document.body.classList.toggle('split',split);
-  $('compare').hidden=away||mode==='map';$('mapview').hidden=!!chosen||mode!=='map';$('views').hidden=$('which').hidden=listPick.hidden=$('find').hidden=away;$('mapbar').hidden=$('mapview').hidden;document.body.classList.toggle('full',!$('mapview').hidden);
+  $('compare').hidden=away||mode==='map';$('mapview').hidden=!!chosen||mode!=='map';$('views').hidden=$('which').hidden=listPick.hidden=$('find').hidden=away;$('mapbar').hidden=$('mapview').hidden;document.body.classList.toggle('full',!$('mapview').hidden);globalThis.SnowStakeApp?.full?.(!$('mapview').hidden);
   const under=$($('mapview').hidden?'viewing':'fold');if($('find').nextElementSibling!==under)under.before($('find'));   // the search box is last in the map's panel, first elsewhere
   $('which').setAttribute('aria-pressed',all);
   $('views').lastElementChild.textContent=mode==='map'?'Table view':'Map view';
