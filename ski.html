@@ -300,7 +300,7 @@ function compare(){
   const names=[...groups.keys()];if(sorted==='name')names.sort((a,b)=>a.localeCompare(b)*(backward?-1:1));
   if(groups.has(CUSTOM))names.push(...names.splice(names.indexOf(CUSTOM),1));
   const bodies=names.map(g=>el('tbody',{},...(g?[el('tr',{className:'region'},el('th',{scope:'rowgroup',colSpan:SPANS.length+1+all,textContent:g}))]:[]),...groups.get(g)));
-  const byRegion=el('button',{textContent:'Group by region',onclick(){grouped=!grouped;try{localStorage.setItem('ski-group',grouped?'region':'')}catch{}compare()}});byRegion.setAttribute('aria-pressed',grouped);
+  const byRegion=el('button',{textContent:'Group by state/province',onclick(){grouped=!grouped;try{localStorage.setItem('ski-group',grouped?'region':'')}catch{}compare()}});byRegion.setAttribute('aria-pressed',grouped);
   $('compare').replaceChildren(el('div',{className:'row'},el('h2',{textContent:'Forecast totals'}),el('div',{className:'row tools'},byRegion,...(all?[]:[el('button',{textContent:'Clear list',onclick:clearList})]),heights)),el('table',{},el('thead',{},head),...bodies),...(all&&!brief?[el('p',{className:'soft',textContent:briefFailed?'Could not load all ski areas. Try refreshing the page.':'Loading all ski areas…'})]:[]),el('p',{className:'soft',textContent:(all&&brief?`All ${byId.size} ski areas and your custom locations. `:'')+'Choose a place for its graphs of snow, temperature and wind, plus conditions there now.'}))}
 
 const bare=()=>history.replaceState(history.state,'',location.pathname+location.search);
