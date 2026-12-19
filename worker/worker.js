@@ -29,38 +29,59 @@ const LAYERS = {
 const RANGE_BASE = 5;    // zoom of the low and high grids some layers have
 const HAS_RANGE = /^(mix|gefs)-/;
 const LABEL_FROM = 10;   // print the amount on each tile from this zoom in
-const INK = COLORS.length + 1, HALO = INK + 1;   // at most 15
-const TEXT_HEIGHT = 16;
-// Letter shapes: width, then one hex number per row (lowest bit = left pixel)
-const FONT = {
-  "0": [11, "0 f8 3fe 38e 78f 707 707 707 707 707 707 707 78f 38e 3fe f8"],
-  "1": [7, "0 78 7e 7f 77 70 70 70 70 70 70 70 70 70 70 70"],
-  "2": [11, "0 1f8 3fc 78e 70e 707 700 380 3c0 1e0 f0 78 3c 1e 7ff 7ff"],
-  "3": [11, "0 1f8 3fc 70e 70e 700 7c0 3f0 3e0 780 700 707 707 78e 3fe 1fc"],
-  "4": [12, "0 380 3c0 3e0 3e0 3f0 3b8 3b8 39c 38e 38f fff 380 380 380 380"],
-  "5": [12, "0 ffc 7fc 1c c c 3fe 7fe f1e e0c e00 e0e e0e 71e 7fc 1f8"],
-  "6": [11, "0 1f8 3fc 78e 70e 7 1ff 3ff 78f 707 707 707 707 38e 3fe fc"],
-  "7": [11, "0 7ff 7ff 380 380 1c0 1c0 e0 e0 70 70 38 38 1c 1c e"],
-  "8": [11, "0 1f8 3fc 78e 70e 70e 79c 3f8 3fe 38f 707 707 707 78f 3fe 1fc"],
-  "9": [11, "0 fc 3fe 38f 707 707 707 78f 7de 7fc 700 707 387 38e 1fe fc"],
-  '"': [6, "3f 3f 3f 3f 3f 0 0 0 0 0 0 0 0 0 0 0"],
-  "<": [10, "0 0 0 0 0 380 1e0 f8 3e f 7 1e 78 1e0 380 0"],
-  "d": [12, "e00 e00 e00 e00 ff8 ffc f0e f0f e07 e07 e07 e07 f0f f0e ffe ff8"],
-  "E": [11, "0 7ff 3ff 7 7 7 7 7 3ff 7 7 7 7 7 3ff 7ff"],
-  "C": [14, "0 7f0 ffc 1e1e 1c0e 380f 7 7 7 7 7 3c0f 1c0e 1e1e ffc 7f0"],
-  "G": [15, "0 7f0 1ffc 1e1c 3c0e 380f 7 7 7 3f87 3807 380f 3c0e 3e1e 3ffc 3bf0"],
-  "F": [11, "0 7ff 3ff 7 7 7 7 7 3ff 7 7 7 7 7 7 7"],
-  "S": [12, "0 3f8 7fc 70e e0e e 1e fc 3f8 780 f00 e06 e0f f0e 7fc 3f8"],
-  "D": [13, "0 1ff 7ff f07 e07 1e07 1c07 1c07 1c07 1c07 1c07 1e07 e07 f07 7ff 1ff"],
-  "P": [11, "0 1ff 3ff 787 707 707 707 387 1ff 7 7 7 7 7 7 7"],
-  "M": [16, "0 f00f f81f f81f f81f fc3f fc3f fc3f ee77 ee77 ee77 e7e7 e7e7 e7e7 e3c7 e3c7"],
-  "I": [3, "0 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7"],
-  "T": [13, "0 1fff 1fff e0 e0 e0 e0 e0 e0 e0 e0 e0 e0 e0 e0 e0"],
-  "H": [13, "0 1c07 1c07 1c07 1c07 1c07 1c07 1fff 1fff 1c07 1c07 1c07 1c07 1c07 1c07 1c07"],
-  "X": [15, "0 3c0e 1c1c e3c f38 770 3f0 3e0 1e0 3e0 3f0 778 f38 e1c 1c1e 380e"],
-  "(": [6, "1c c c e e 6 6 6 6 6 6 6 e e c c"],
-  ")": [5, "6 e c c 1c 1c 18 18 18 18 18 1c 1c c c e"],
-  "-": [5, "0 0 0 0 0 0 0 0 0 1f 0 0 0 0 0 0"] };
+// From zoom 14 a tile is smaller than a forecast grid cell (2.5 km), so fewer tiles get a number: one in 4, then
+// one in 8 in staggered rows. The same tiles for every layer, so stacked labels stay together
+const labeled = (z, x, y) => z >= LABEL_FROM && (z < 14 || (z === 14 ? x % 2 === 0 && y % 2 === 0 : y % 2 === 0 && (x + y) % 4 === 0));
+const INK = [20, 24, 40], SOFT = [62, 70, 96];   // the amount; the name and range beside it
+const EDGE = [0.3, 0.62, 0.86];                 // the white glow around letters, from outside in
+// Letter shapes, made by font.py: width, then darkness 0-7 of each pixel, row by row
+const AMOUNT = {
+  '0': [11, "00000000000000134310000047777740003777677730077710177702775000577237730003773477200027744772000277447720002774377300037732775000577207771017770037776777300047777740000013431"],
+  '1': [11, "000000000000000024410000016777200004777772000177777720001762477200002004772000000047720000000477200000004772000000047720000000477200000004772000000047720000000477200000002441"],
+  '2': [11, "0000000000000024431000005777773000477767771007760047730177300277401661003773000000067710000005774000000477600000047761000003776100000277710000027776666630477777777402444444442"],
+  '3': [11, "00000000000000034420000027777761001777677760047730067710676000477203420006770000025677300000477773000003677771133000047732773000277417761005773057776777600167777761000023442"],
+  '4': [11, "0000000000000000024410000001777200000057772000002777720000067777200004777772000177547720006771477200377404772017775467752477777777743666666776300000047720000000477200000002441"],
+  '5': [11, "00000000000014444444200477777775004776666640057600000000676344200007777777500177776777402776002777015510005771144000047723773000577127760027760067776777200167777730000024431"],
+  '6': [11, "00000000000000034320000027777750001777677740057710177701775344566037777777500477776777404776102777047730005771477200047723773000577117761027760047776777200057777730000024431"],
+  '7': [11, "00000000000244444444424777777777436666667772000000277500000005772000000277500000006771000000277500000006771000000377500000006771000000377400000006771000000377400000002441"],
+  '8': [11, "00000000000000244420000157777761005777677750177610167712774000477217760006771057765677300277777772006777677760377500167714772000477237750016771177776777500267777750000023432"],
+  '9': [11, "0000000000000024431000015777773000577767772027760027750477300057704772000577137750016772177765677720277777777114545546770377300077602776004773006776677600016777761000003442"],
+  '"': [8, "0000000002455420047777400477774004777740047777400245542"],
+  '<': [11, "00000000000000000000000000000000000000000000000000000000000000142000000147740000037777200036777300004777400000047762000000157776200000025777510000002677400000000264"],
+};
+const NAME = {
+  '0': [9, "000000000000000000000000000000000000000000000000000000002777610007723760027400671037300472047300472037300472027400671007723760002777610000122"],
+  '1': [9, "000000000000000000000000000000000000000000000000000000001577300007777300006247300000047300000047300000047300000047300000047300000047300000012"],
+  '2': [9, "00000000000000000000000000000000000000000000000000000000267773000672267102740047200210067100000574000005750000057500000576111004777777201222222"],
+  '3': [9, "000000000000000000000000000000000000000000000000000000002677740007722671027400472000013760000067750000013671047100472027522671004777620000122"],
+  '4': [9, "0000000000000000000000000000000000000000000000000000000000167300000577300003777300017647300057247300375257400777777730222257400000047300000012"],
+  '5': [9, "000000000000000000000000000000000000000000000000000000006777770007511110017411000017777620027623770013100572037200472027623770004777620000122"],
+  '6': [9, "000000000000000000000000000000000000000000000000000000001677720006722770027411461037777620047723770047300572037300472007622770003777620000122"],
+  '7': [9, "0000000000000000000000000000000000000000000000000000000577777720111127600000057200000176000000572000002750000005710000027500000057100000022"],
+  '8': [9, "000000000000000000000000000000000000000000000000000000004777730027622671047300472027623660006777750027623771047300472027522671005777730000122"],
+  '9': [9, "000000000000000000000000000000000000000000000000000000003777620017623760037300471037300572017623772003777772026321670017623740004777500000121"],
+  'd': [9, "00000000000000000000000000000000000000000000000000000000000047300012247300277777301762377303740057304730047303740057301762377300377777300012112"],
+  'E': [8, "00000000000000000000000000000000000000000000000004777777047311110473000004742221047777750474222104730000047311110477777701222222"],
+  'C': [10, "00000000000000000000000000000000000000000000000000000000000000047777400047522574017600007603730000230473000000037300002201760001760057522573000577774000001221"],
+  'G': [11, "0000000000000000000000000000000000000000000000000000000000000000000004777762000475224771017600005730374001222004730067772037400126730176000067300575225773000577776730000122112"],
+  'F': [8, "000000000000000000000000000000000000000000000000047777770473111104730000047422210477777404742221047300000473000004730000012"],
+  'S': [9, "000000000000000000000000000000000000000000000000000000004777620027523760037300461027753100003677730000014771066000472047522671005777730000122"],
+  'M': [12, "00000000000000000000000000000000000000000000000000000000000000000000000004772000377304774000577304777001777304767203767304747405747304736717547304734757247304731777047304730675047301200121012"],
+  'I': [4, "000000000000000000000000047304730473047304730473047304730473012"],
+  'X': [9, "000000000000000000000000000000000000000000000000000000047400177006720572001763740000477600000177300000577710002753750017610573057200167022000012"],
+  'D': [10, "000000000000000000000000000000000000000000000000000000000000047777740004731257400473000670047300057204730004720473000572047300176004731267300477777300012222"],
+  'P': [9, "000000000000000000000000000000000000000000000000000000047777730047312671047300472047422671047777730047422000047300000047300000047300000012"],
+  '(': [5, "0000000000000000000000000001650047100760027400373004730037300274000760004710016500012"],
+  ')': [5, "00000000000000000000000000650003730007600057100472004720047200571007600373006500021"],
+  '-': [5, "0000000000000000000000000000000000000000000000000000000067730122"],
+  ' ': [4, ""],
+};
+// Colors of a tile with a label: the bands, each band under each strength of glow, then 7 shades of each ink
+const glow = (c, a, w) => { const out = w + a * (1 - w); return [...c.map(v => Math.round((255 * w + v * a * (1 - w)) / out)), Math.round(255 * out)] };
+const PLAIN = [[0, 0, 0, 0], ...COLORS.map(c => [...c, ALPHA])];
+const PALETTE = [...PLAIN, ...EDGE.flatMap(w => PLAIN.map(([r, g, b, a]) => glow([r, g, b], a / 255, w))),
+  ...[INK, SOFT].flatMap(ink => [1, 2, 3, 4, 5, 6, 7].map(n => [...ink.map(v => Math.round(255 + (v - 255) * n / 7)), Math.round(219 + 36 * n / 7)]))];
+const FIRST_INK = PLAIN.length * (EDGE.length + 1);
 
 const CRC = new Uint32Array(256).map((_, n) => {
   for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
@@ -78,17 +99,21 @@ function chunk(type, data) {
   return out;
 }
 
-async function png(pixels) {
-  const rows = new Uint8Array(256 * 129);      // 4 bits per pixel, one filter byte per row
-  for (let y = 0, p = 0; y < 256; y++)
-    for (let x = 0, o = y * 129 + 1; x < 128; x++, p += 2) rows[o + x] = pixels[p] << 4 | pixels[p + 1];
+async function png(pixels, palette = PLAIN) {
+  const small = palette.length <= 16, wide = small ? 129 : 257;      // 4 or 8 bits per pixel, one filter byte per row
+  const rows = new Uint8Array(256 * wide);
+  for (let y = 0, p = 0; y < 256; y++) {
+    const o = y * wide + 1;
+    if (small) for (let x = 0; x < 128; x++, p += 2) rows[o + x] = pixels[p] << 4 | pixels[p + 1];
+    else { rows.set(pixels.subarray(p, p + 256), o); p += 256; }
+  }
   const packed = new Uint8Array(await new Response(
     new Blob([rows]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
   return new Blob([
     new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk("IHDR", new Uint8Array([0, 0, 1, 0, 0, 0, 1, 0, 4, 3, 0, 0, 0])),
-    chunk("PLTE", new Uint8Array([0, 0, 0, ...COLORS.flat(), 20, 24, 40, 255, 255, 255])),
-    chunk("tRNS", new Uint8Array([0, ...COLORS.map(() => ALPHA), 255, 255])),
+    chunk("IHDR", new Uint8Array([0, 0, 1, 0, 0, 0, 1, 0, small ? 4 : 8, 3, 0, 0, 0])),
+    chunk("PLTE", new Uint8Array(palette.flatMap(c => c.slice(0, 3)))),
+    chunk("tRNS", new Uint8Array(palette.map(c => c[3]))),
     chunk("IDAT", packed), chunk("IEND", new Uint8Array(0))], { type: "image/png" });
 }
 
@@ -141,25 +166,34 @@ function valueAt(values, base, z, x, y, row) {
   return values[at(y, row) * SIDE + at(x, 128)];
 }
 
+// What to print: [name, amount, range]
 function labelFor(v, name, range) {
-  if (v < BANDS[0]) return "";
+  if (v < BANDS[0]) return null;
   const [low, high] = range ? [Math.min(range[0], v), Math.max(range[1], v)].map(n => Math.round(n / 100)) : [0, 0];
-  return `${name} ${v < 100 ? "<1" : Math.round(v / 100)}"`.trim() + (high > low ? ` (${low}-${high})` : "");
+  return [name, `${v < 100 ? "<1" : Math.round(v / 100)}"`, high > low ? `(${low}-${high})` : ""];
 }
 
-function print(pixels, text, row) {
-  const shapes = [...text].map(c => FONT[c] ?? [4, ""]);
-  let left = 128 - Math.round(shapes.reduce((n, s) => n + s[0] + 2, -2) / 2);
-  const ink = [];
-  for (const [width, rows] of shapes) {
-    rows.split(" ").forEach((hex, j) => {
-      const bits = parseInt(hex, 16) || 0;
-      for (let i = 0; i < width; i++) if (bits >> i & 1) ink.push((row - (TEXT_HEIGHT >> 1) + j) * 256 + left + i);
-    });
-    left += width + 2;
+function print(pixels, [name, amount, range], row) {
+  const parts = [[name, NAME, 1], [amount, AMOUNT, 0], [range, NAME, 1]].filter(p => p[0]);
+  const wide = ([text, font]) => [...text].reduce((n, c) => n + font[c][0], 0), gap = 4;
+  let left = 128 - Math.round((parts.reduce((n, p) => n + wide(p), 0) + gap * (parts.length - 1)) / 2);
+  const ink = new Map(), edge = new Map();
+  for (const [text, font, soft] of parts) {
+    for (const c of text) {
+      const [width, shades] = font[c];
+      for (let i = 0; i < shades.length; i++) if (shades[i] !== "0")
+        ink.set((row - 9 + Math.floor(i / width)) * 256 + left + i % width, soft * 7 + +shades[i]);
+      left += width;
+    }
+    left += gap;
   }
-  for (const p of ink) for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) pixels[p + j * 256 + i] = HALO;
-  for (const p of ink) pixels[p] = INK;
+  for (const [p, shade] of ink) if ((shade - 1) % 7 >= 2)
+    for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) {
+      const far = i * i + j * j, level = far <= 2 ? 3 : far <= 5 ? 2 : far <= 9 ? 1 : 0, q = p + j * 256 + i;
+      if (level > (edge.get(q) ?? 0)) edge.set(q, level);
+    }
+  for (const [p, level] of edge) pixels[p] += level * PLAIN.length;
+  for (const [p, shade] of ink) pixels[p] = FIRST_INK + shade - 1;
 }
 
 // The low and high amounts at a label, or null (label without a range) if they cannot be read
@@ -210,8 +244,8 @@ export default {
     const values = new Uint16Array(raw);
     const drawn = draw(values, z, x, y);
     const [name, row] = LAYERS[m[1]];
-    let label = "";
-    if (z >= LABEL_FROM && !new URL(request.url).searchParams.has("plain")) {   // ?plain: no numbers, for the ski page
+    let label = null;
+    if (labeled(z, x, y) && !new URL(request.url).searchParams.has("plain")) {   // ?plain: no numbers, for the ski page
       const v = valueAt(values, BASE, z, x, y, row);
       const range = v >= BANDS[0] && HAS_RANGE.test(m[1]) ? await lowHigh(origin, m[1], z, x, y, row) : null;
       label = labelFor(v, name, range);
@@ -219,6 +253,6 @@ export default {
     if (!label) return reply(typeof drawn === "number" ? await solid(drawn) : await png(drawn));
     const pixels = typeof drawn === "number" ? new Uint8Array(65536).fill(drawn) : drawn;
     print(pixels, label, row);
-    return reply(await png(pixels));
+    return reply(await png(pixels, PALETTE));
   },
 };

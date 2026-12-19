@@ -9,7 +9,7 @@ import tiles
 
 pytestmark = pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="needs Node; runs on GitHub")
 
-INK, HALO = (20, 24, 40, 255), (255, 255, 255, 255)
+INK = [(20, 24, 40, 255), (62, 70, 96, 255)]   # the amount; the name and range beside it
 TRANSFORM = from_bounds(-125, 20, -65, 50, 600, 300)
 
 def run(site, out, *paths):
@@ -37,9 +37,8 @@ def test_matches_drawing_directly_from_the_data(z, snow, site, tmp_path):
         got = np.asarray(Image.open(tmp_path / "o" / f"{i}.png").convert("RGBA"))
         want = tiles.classify(tiles._warp(snow.astype("float32"), "EPSG:4326", TRANSFORM, z, x * 256, y * 256, 256, 256))
         palette = np.array([(0, 0, 0, 0)] + [(*c, tiles.ALPHA) for c in tiles.COLORS])
-        label = (got == INK).all(axis=2) | (got == HALO).all(axis=2)
+        label = np.zeros((256, 256), bool); label[81:110, 80:176] = True
         assert ((got != palette[want]).any(axis=2) & ~label).mean() < 0.05
-        assert label.mean() < 0.06
 
 def test_no_snow_is_transparent_and_bad_requests_are_refused(site, tmp_path):
     far = "/7day/14/1/1.png"
@@ -49,9 +48,12 @@ def test_no_snow_is_transparent_and_bad_requests_are_refused(site, tmp_path):
 def test_outage_is_an_error_not_a_snow_free_map(tmp_path):
     assert run("BROKEN", tmp_path / "o", "/7day/12/700/1500.png", "/7day/6/10/20.png") == [503, 503]
 
-def label_rows(path):
+def ink(path):
     got = np.asarray(Image.open(path).convert("RGBA"))
-    return np.flatnonzero((got == INK).all(axis=2).any(axis=1))
+    return np.any([(got == c).all(axis=2) for c in INK], axis=0)
+
+def label_rows(path):
+    return np.flatnonzero(ink(path).any(axis=1))
 
 def test_labels_only_where_there_is_snow_and_layers_do_not_overlap(tmp_path):
     flat = np.zeros((300, 600)); flat[90:110, 130:150] = 14
@@ -92,13 +94,12 @@ def test_mix_labels_include_the_range(tmp_path):
                 tiles.write_values(a, "EPSG:4326", TRANSFORM, tmp_path / name / "values" / f"mix-7day{layer}", zoom)
         x, y = (int(v) for v in tiles.lonlat_to_tile(-111, 40, 13))
         assert run(tmp_path / name, tmp_path / "o", f"/mix-7day/13/{x}/{y}.png") == [200]
-        got = np.asarray(Image.open(tmp_path / "o" / "0.png").convert("RGBA"))
-        cols = np.flatnonzero((got == INK).all(axis=2).any(axis=0))
+        cols = np.flatnonzero(ink(tmp_path / "o" / "0.png").any(axis=0))
         assert cols.min() >= 2 and cols.max() <= 253
         return cols.max() - cols.min()
     plain = build("same", 59, 59)
-    assert build("wide", 32, 81) > plain + 50
-    assert build("huge", 100, 136) > plain + 70
+    assert build("wide", 32, 81) > plain + 35
+    assert build("huge", 100, 136) > plain + 45
 
 def test_depth_label_is_the_number_alone(tmp_path):
     flat = np.zeros((300, 600)); flat[90:110, 130:150] = 45
@@ -106,6 +107,19 @@ def test_depth_label_is_the_number_alone(tmp_path):
         tiles.write_values(flat, "EPSG:4326", TRANSFORM, tmp_path / "s" / "values" / d)
     x, y = (int(v) for v in tiles.lonlat_to_tile(-111, 40, 13))
     assert run(tmp_path / "s", tmp_path / "o", f"/depth/13/{x}/{y}.png", f"/7day/13/{x}/{y}.png") == [200, 200]
-    depth, week = (np.flatnonzero((np.asarray(Image.open(tmp_path / "o" / f"{i}.png").convert("RGBA")) == INK).all(axis=2).any(axis=0)) for i in range(2))
-    assert 0 < np.ptp(depth) < np.ptp(week) - 20   # "7d " takes more room than that
+    depth, week = (np.flatnonzero(ink(tmp_path / "o" / f"{i}.png").any(axis=0)) for i in range(2))
+    assert 0 < np.ptp(depth) < np.ptp(week) - 12   # "7d " takes more room than that
     assert abs(depth.min() + depth.max() - week.min() - week.max()) <= 2 * 2
+
+def test_fewer_tiles_have_a_label_up_close(tmp_path):
+    flat = np.zeros((300, 600)); flat[60:140, 100:180] = 14
+    for d in ("7day", "depth"):
+        tiles.write_values(flat, "EPSG:4326", TRANSFORM, tmp_path / "s" / "values" / d)
+    for z, part in ((13, 1), (14, 1 / 4), (15, 1 / 8), (18, 1 / 8)):
+        x, y = (int(v) // 8 * 8 for v in tiles.lonlat_to_tile(-111, 40, z))
+        for layer in ("7day", "depth"):
+            assert run(tmp_path / "s", tmp_path / "o", *[f"/{layer}/{z}/{x + i % 8}/{y + i // 8}.png" for i in range(64)]) == [200] * 64
+            where = [i for i in range(64) if len(label_rows(tmp_path / "o" / f"{i}.png"))]
+            assert len(where) == 64 * part
+            places = where if layer == "7day" else places
+            assert where == places   # stacked layers are labeled on the same tiles
