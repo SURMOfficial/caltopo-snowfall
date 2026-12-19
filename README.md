@@ -17,7 +17,9 @@ https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour an
 
 **Regions:** `regions.json` (state and province outlines, made once by `regions.py`) lets the page put custom locations in the right group without sending them anywhere.
 
-**Map view:** the ski page can show the list on a map over the same snowfall layers as CalTopo, read from the tile Worker and `info.json`.
+**Map view:** the ski page can show the list on a map over the same snowfall layers as CalTopo, read from the tile Worker and `info.json`. The icons use the same forecasts as the table, at the chosen elevation.
+
+**All ski areas:** both views can show every listed area. `data/table.json` (7-day totals) and `data/lines-{model}.json` (each model's own line, for the icons) hold them all, so the page does not load 758 files.
 
 **Sync code:** optional, keeps a list the same on several devices without accounts. `sync.js` encrypts the list in the browser with a random 130-bit code and merges changes; `worker/sync.js` is a separate Cloudflare Worker (`caltopo-snowfall-sync`, D1 database bound as `DB`) that stores only the encrypted list under an id derived from the code.
 

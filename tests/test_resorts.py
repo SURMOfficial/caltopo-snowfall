@@ -56,6 +56,11 @@ def test_forecast_gives_more_snow_higher_up_when_the_base_is_rainy(late, tmp_pat
     assert upper["best"][60] == pytest.approx(60, rel=.05)
     resorts.publish(tmp_path, places, RUN, RUN, result)
     assert json.loads((tmp_path / "x.json").read_text())["levels"]["base"]["m"] == 1000
+    short = json.loads((tmp_path / "table.json").read_text())["areas"]["x"]["upper"]
+    assert len(short["best"]) == 37 and short["best"][28] == upper["best"][28]
+    gfs = json.loads((tmp_path / "lines-gfs.json").read_text())
+    assert gfs["areas"]["x"]["middle"] == middle["gfs"] and gfs["start"] == RUN.isoformat()
+    assert not (tmp_path / "lines-best.json").exists()
 
 def test_the_areas_the_page_opens_with_are_listed():
     import re

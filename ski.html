@@ -42,13 +42,14 @@ td b{font-size:1.2rem;font-weight:600}td span,th span{display:block;color:var(--
 .tip div{display:flex;gap:6px;align-items:center}.key{display:inline-block;width:16px;height:0;border-top:2px solid;flex:none}
 .keys label{display:inline-flex;gap:6px;align-items:center;font-size:.875rem;cursor:pointer}.box{width:16px;height:10px;background:var(--best);opacity:.2}
 #compare thead th:first-child{text-align:left}#compare thead button{border:0;padding:2px 0;background:none;font-size:.8125rem;color:var(--ink2)}#compare thead [aria-sort] button{color:var(--ink);font-weight:600}
-#views{margin:0 0 10px}#mapview .row{margin:0 0 10px}select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 8px;max-width:100%}
+#views,#which{display:inline-flex;margin:0 18px 10px 0}#views[hidden],#which[hidden]{display:none}#compare .act{width:1%;white-space:nowrap;padding-right:0}#compare .act button,.choose .act{padding:3px 9px;font-size:.8125rem;border-color:var(--best);color:var(--best)}#compare .act span{display:inline;font-size:.8125rem}#mapview .row{margin:0 0 10px}select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 8px;max-width:100%}
 #overmap{height:min(68vh,620px);min-height:300px;border-radius:8px;position:relative;z-index:0;background:var(--page)}
 #overmap .gray{filter:grayscale(1) contrast(.85) brightness(1.1)}@media (max-width:560px){#overmap{height:56vh}}
 #legend{display:flex;margin:10px 0 4px;font-size:.75rem;color:var(--ink2)}#legend div{flex:1;min-width:0}#legend i{display:block;height:12px}#mapsay{margin:4px 0 0}
 .spot{cursor:pointer}.spot i{position:absolute;inset:0;box-sizing:border-box;border-radius:50%;border:2px solid #fff;box-shadow:0 0 5px #000;background:#8a8a8a;color:#fff;font:700 11px/24px system-ui,sans-serif;text-align:center}.spot.new i{border-color:#ffd23e}
 .spot b{display:none;position:absolute;left:32px;top:4px;padding:1px 7px;border-radius:6px;background:#191919e0;color:#fff;font:600 12px/18px system-ui,sans-serif;white-space:nowrap}.spot:hover{z-index:9999!important}.spot:hover b,.spot:focus-visible b,.named .spot b{display:block}
-.choose button{display:block;width:100%;margin:4px 0;text-align:left;color:#191919;background:#fff;border-color:#bbb}
+.spot.other i{inset:7px;border-width:1px;font-size:0;box-shadow:0 0 3px #000}.near .spot.other i{inset:0;border-width:2px;font-size:11px}
+.choose{max-height:240px;overflow:auto}.choose div{display:flex;gap:6px;margin:4px 0;align-items:center}.choose button{flex:1;text-align:left;color:#191919;background:#fff;border-color:#bbb}.choose .act{flex:none;color:#1763b5;border-color:#257de0}.choose span{flex:none;color:#555;padding:0 4px}
 #compare tbody a{color:inherit;font-weight:600}#compare tbody tr:not(.region){cursor:pointer}#compare .region th{padding:14px 6px 5px;border:0;color:var(--ink2);font-size:.8125rem;font-weight:600}#compare .tools{margin:0}#compare .tools>button{padding:4px 9px;font-size:.875rem}#compare tbody tr:not(.region):hover,#compare .fresh{background:var(--hover)}.back{margin:0 0 12px}#compare td b{font-size:1rem}#compare .row{margin:0 0 6px;justify-content:space-between}
 h3{font-size:.9375rem;font-weight:600;margin:14px 0 6px}
 .days{display:flex;gap:2px;margin:0;padding:0 0 4px;list-style:none;overflow-x:auto;font-size:.75rem;color:var(--ink2);text-align:center}
@@ -77,9 +78,10 @@ details{margin:6px 0}summary{cursor:pointer;color:var(--best)}details h4{margin:
 <p class="soft" id="syncsay" role="status"></p><div class="set"><button id="syncclose">Close</button></div></div></dialog>
 <article id="viewing" hidden><span>You are looking at a list from a link. Changes here do not affect your synced list.</span><button id="own">Show my list</button></article>
 <div id="views" class="set" role="group" aria-label="View" hidden><button data-view="table">Table</button><button data-view="map">Map</button></div>
+<div id="which" class="set" role="group" aria-label="Places shown" hidden><button data-all="">My places</button><button data-all="1">All ski areas</button></div>
 <article id="compare" hidden></article>
-<article id="mapview" hidden><div class="row"><label>Timespan <select id="span"></select></label><label>Model <select id="model"></select></label></div>
-<div id="overmap"></div><div id="legend"></div><p class="soft" id="mapsay" role="status"></p></article>
+<article id="mapview" hidden><div class="row"><label>Timespan <select id="span"></select></label><label>Model <select id="model"></select></label><span class="set" id="heights" role="group" aria-label="Elevation of the amounts on the icons"></span></div>
+<div id="overmap"></div><div id="legend"></div><p class="soft" id="mapsay" role="status"></p><p class="soft" id="mapall" hidden>The smaller dots are ski areas that are not in your list. Choose one to add it or see its forecast.</p></article>
 <div id="cards"></div>
 <p class="soft">Forecasts are inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts; measured snow often lands outside it. Days 1–7 use the model mix: half NWS blend, half ECMWF, GFS and Canada's GDPS adjusted for terrain. After that the line follows the average of 31 GFS ensemble runs, so it shows whether a snowy or dry stretch is likely rather than a dependable amount.</p>
 <p class="soft">Open terrain comes from the resorts' own reports, checked about once an hour. The percentage is by area where the resort gives acres, otherwise by number of runs. Always check the resort's conditions page before you go.</p>
@@ -111,7 +113,7 @@ function spot(id){const m=/^~([^~]*)((?:~-?[\d.]+_-?[\d.]+_-?\d+){2})$/.exec(id)
   let name;try{name=decodeURIComponent(m[1])}catch{name=m[1]}
   const middle={lat:(base.lat+top.lat)/2,lon:(base.lon+top.lon)/2,m:(base.m+top.m)/2};
   return {id,name:name.slice(0,60)||'Custom location',lat:middle.lat,lon:middle.lon,base:base.m,top:top.m,points:{base,middle,upper:top}}}
-const info=id=>spot(id)||areas.find(a=>a.id===id),label=a=>a.name+(a.region?', '+a.region:'');
+const byId=new Map(),info=id=>spot(id)||byId.get(id),label=a=>a.name+(a.region?', '+a.region:'');
 const point=createPoint(async url=>{const r=await fetch('data/any/'+url,url==='index.json'?{cache:'no-cache'}:{});if(!r.ok)throw Error(url+' '+r.status);return r.arrayBuffer()});
 // The same choice as near() in gauges.py
 async function gaugesNear(a){const list=await fetch('data/gauges.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),rad=Math.PI/180;
@@ -131,6 +133,15 @@ const cell=([v,lo,hi])=>el('td',{},el('b',{textContent:inches(v)+'"'}),el('span'
 let backward=false;   // only when sorted by name
 // The page shows either the table or one place. Opening a place adds a step to the browser's history, so Back closes it.
 let mode='table';try{if(localStorage.getItem('ski-view')==='map')mode='map'}catch{}
+// All ski areas or only the list. data/table.json has the totals of them all, data/lines-*.json each model's own line for the map
+let all=false;try{all=localStorage.getItem('ski-all')==='1'}catch{}
+let brief=null,briefFile,briefFailed=false;
+const places=()=>all?[...new Set([...mine,...byId.keys()])]:mine;
+const getJson=url=>fetch(url,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
+function loadBrief(){briefFile??=getJson('data/table.json').then(t=>{brief=Object.fromEntries(Object.entries(t.areas).map(([id,levels])=>[id,{start:t.start,levels}]));briefFailed=false;compare()})
+  .catch(()=>{briefFailed=true;compare();setTimeout(()=>{briefFile=null},10000)})}
+const ensureCard=(id,first)=>{document.getElementById('a-'+id)||card(id,first)};
+function quickAdd(id){if(!mine.includes(id)){mine.unshift(id);keep();ensureCard(id,true)}compare()}
 let grouped=false;try{grouped=localStorage.getItem('ski-group')==='region'}catch{}
 const CUSTOM='Custom locations',regionOf=id=>{const a=info(id),code=a.points?stateAt(a.lat,a.lon):a.region;return REGIONS[code]||code||CUSTOM};
 // Which state or province a custom location is in, worked out here from regions.json (made by regions.py). Null until it has loaded, or outside all of them
@@ -155,30 +166,36 @@ addEventListener('popstate',e=>{const was=chosen;chosen=e.state?.place??null;
   if(was&&!chosen){scrollTo(0,listTop);document.querySelector(`#compare a[data-id="${CSS.escape(was)}"]`)?.focus({preventScroll:true});if(mode==='map')pins[was]?.getElement()?.focus({preventScroll:true})}});
 function compare(){
   if(!areas.length)return;
-  if(!mine.includes(chosen))chosen=null;
-  for(const box of $('cards').children)box.hidden=box.id!=='a-'+chosen;
-  $('compare').hidden=!!chosen||mode==='map';$('mapview').hidden=!!chosen||mode!=='map';$('views').hidden=!!chosen;
+  if(chosen&&!info(chosen))chosen=null;
+  if(chosen)ensureCard(chosen);   // a place that is not in the list can be looked at too
+  for(const box of [...$('cards').children]){const id=box.id.slice(2);if(id!==chosen&&!mine.includes(id)){box.remove();continue}box.hidden=id!==chosen;box.update()}
+  $('compare').hidden=!!chosen||mode==='map';$('mapview').hidden=!!chosen||mode!=='map';$('views').hidden=$('which').hidden=!!chosen;$('mapall').hidden=!all;
+  for(const b of $('which').children)b.setAttribute('aria-pressed',!!b.dataset.all===all);
   for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.view===mode);
   if(!$('mapview').hidden)overview();
-  if(!mine.length){$('compare').replaceChildren(el('p',{textContent:'Your list is empty. Search for a ski area above, or add a custom location.'}));return}
-  const waiting=mine.filter(id=>!loaded[id]);
-  const rows=mine.filter(id=>loaded[id]).map(id=>({id,d:loaded[id],by:sorted==='name'?0:total(loaded[id],height,sorted)[0]})).sort((a,b)=>sorted==='name'?label(a.d).localeCompare(label(b.d),undefined,{numeric:true})*(backward?-1:1):b.by-a.by);
+  if($('compare').hidden)return;
+  if(all&&!brief)loadBrief();
+  if(!mine.length&&!all){$('compare').replaceChildren(el('p',{textContent:'Your list is empty. Search for a ski area above, add a custom location, or choose All ski areas.'}));return}
+  const list=all&&brief?places():mine,data=id=>loaded[id]||all&&brief?.[id],waiting=list.filter(id=>!data(id)),collate=new Intl.Collator(undefined,{numeric:true});
+  const rows=list.filter(data).map(id=>({id,d:data(id),name:label(info(id)),by:sorted==='name'?0:total(data(id),height,sorted)[0]})).sort((a,b)=>sorted==='name'?collate.compare(a.name,b.name)*(backward?-1:1):b.by-a.by);
   const heights=el('div',{className:'set'},...LEVELS.map(([k,name])=>{const b=el('button',{textContent:name,onclick(){height=k;compare()}});b.setAttribute('aria-pressed',k===height);return b}));
   const byName=sorted==='name',name=el('th',{scope:'col'},el('button',{textContent:'Name'+(byName?backward?' ▼':' ▲':''),title:byName&&!backward?'Sort by name, Z to A':'Sort by name, A to Z',onclick(){backward=byName&&!backward;sorted='name';compare()}}));
   if(byName)name.setAttribute('aria-sort',backward?'descending':'ascending');
   const head=el('tr',{},name,...SPANS.map(([h,name])=>{const on=h===sorted,th=el('th',{scope:'col'},el('button',{textContent:name+(on?' ▼':''),title:'Sort by '+name,onclick(){sorted=h;compare()}}));
-    if(on)th.setAttribute('aria-sort','descending');return th}));
-  const line=(id,d,...more)=>{const a=el('a',{href:'#',textContent:label(d),onclick(e){e.preventDefault()}});a.dataset.id=id;
+    if(on)th.setAttribute('aria-sort','descending');return th}),...(all?[el('td',{className:'act'})]:[]));
+  const quick=id=>{if(!all)return [];if(mine.includes(id))return [el('td',{className:'act'},el('span',{textContent:'✓ Added'}))];
+    const b=el('button',{textContent:'+ Add',onclick(e){e.stopPropagation();quickAdd(id);document.querySelector(`#compare a[data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true})}});b.setAttribute('aria-label',`Add ${label(info(id))} to my list`);return [el('td',{className:'act'},b)]};
+  const line=(id,d,...more)=>{const a=el('a',{href:'#',textContent:label(info(id)),onclick(e){e.preventDefault()}});a.dataset.id=id;
     return el('tr',{className:id===fresh?'fresh':'',onclick:()=>openPlace(id)},el('th',{scope:'row'},a,...more))};
-  const body=rows.map(({id,d})=>{const tr=line(id,d,...(open[id]?.runs?[el('span',{textContent:(open[id].open?'':'Reported closed, ')+open[id].percent+`% of ${open[id].by==='area'?'terrain':'runs'} open`})]:[]));tr.append(...SPANS.map(([h])=>cell(total(d,height,h))));return tr});
-  for(const id of waiting){const tr=line(id,info(id));tr.append(el('td',{colSpan:SPANS.length},el('span',{textContent:failed[id]?'Forecast not available':'Loading…'})));body.push(tr)}
+  const body=rows.map(({id,d})=>{const tr=line(id,d,...(open[id]?.runs?[el('span',{textContent:(open[id].open?'':'Reported closed, ')+open[id].percent+`% of ${open[id].by==='area'?'terrain':'runs'} open`})]:[]));tr.append(...SPANS.map(([h])=>cell(total(d,height,h))),...quick(id));return tr});
+  for(const id of waiting){const tr=line(id,info(id));tr.append(el('td',{colSpan:SPANS.length},el('span',{textContent:failed[id]?'Forecast not available':'Loading…'})),...quick(id));body.push(tr)}
   const order=[...rows.map(x=>x.id),...waiting],groups=new Map();   // by snowfall, the region with the deepest place comes first
   order.forEach((id,i)=>{const g=grouped?regionOf(id):'';groups.has(g)||groups.set(g,[]);groups.get(g).push(body[i])});
   const names=[...groups.keys()];if(sorted==='name')names.sort((a,b)=>a.localeCompare(b)*(backward?-1:1));
   if(groups.has(CUSTOM))names.push(...names.splice(names.indexOf(CUSTOM),1));
-  const bodies=names.map(g=>el('tbody',{},...(g?[el('tr',{className:'region'},el('th',{scope:'rowgroup',colSpan:SPANS.length+1,textContent:g}))]:[]),...groups.get(g)));
+  const bodies=names.map(g=>el('tbody',{},...(g?[el('tr',{className:'region'},el('th',{scope:'rowgroup',colSpan:SPANS.length+1+all,textContent:g}))]:[]),...groups.get(g)));
   const byRegion=el('button',{textContent:'Group by region',onclick(){grouped=!grouped;try{localStorage.setItem('ski-group',grouped?'region':'')}catch{}compare()}});byRegion.setAttribute('aria-pressed',grouped);
-  $('compare').replaceChildren(el('div',{className:'row'},el('h2',{textContent:'Who gets the most'}),el('div',{className:'row tools'},byRegion,heights)),el('table',{},el('thead',{},head),...bodies),el('p',{className:'soft',textContent:'Choose a place for its daily snow, 15-day graph, snow depth and open terrain.'}))}
+  $('compare').replaceChildren(el('div',{className:'row'},el('h2',{textContent:'Who gets the most'}),el('div',{className:'row tools'},byRegion,heights)),el('table',{},el('thead',{},head),...bodies),...(all&&!brief?[el('p',{className:'soft',textContent:briefFailed?'Could not load all ski areas. Try refreshing the page.':'Loading all ski areas…'})]:[]),el('p',{className:'soft',textContent:(all&&brief?`All ${byId.size} ski areas and your custom locations. `:'')+'Choose a place for its daily snow, 15-day graph, snow depth and open terrain.'}))}
 
 // New snow in the 24 hours up to 8 AM each morning; the first one counts from now.
 function mornings(d,level){const a=d.levels[level].best,start=+new Date(d.start),end=Math.min(now+15*DAY,start+(a.length-1)*6*HOUR),out=[],t=new Date(now);
@@ -196,8 +213,8 @@ function keep(){if(!viewing){try{localStorage.setItem('ski-areas',JSON.stringify
     if(syncer.code()){bare();syncer.sync();return}}
   history.replaceState(history.state,'','#'+mine.join(','))}
 function setList(list){mine=[...new Set(list)].filter(id=>info(id));
-  for(const box of [...$('cards').children])if(!mine.includes(box.id.slice(2)))box.remove();
-  for(const id of mine)if(!document.getElementById('a-'+id))card(id);
+  for(const box of [...$('cards').children])if(!mine.includes(box.id.slice(2))&&box.id!=='a-'+chosen)box.remove();
+  for(const id of mine)ensureCard(id);
   if(mine.some((id,i)=>$('cards').children[i]?.id!=='a-'+id))$('cards').append(...mine.map(id=>document.getElementById('a-'+id)));
   compare()}
 
@@ -242,7 +259,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncer.syn
 addEventListener('storage',e=>{   // another tab of this page
   if(e.key==='sync-code'){syncPanel();show()}
   if(e.key==='ski-areas'&&syncer.code()&&!viewing)setList(saved()??[])});
-function add(id){if(!mine.includes(id)){mine.unshift(id);keep();card(id,true)}
+function add(id){if(!mine.includes(id)){mine.unshift(id);keep();ensureCard(id,true)}
   $('q').value='';$('hits').replaceChildren();fresh=id;const point=()=>{compare();document.querySelector('#compare .fresh')?.scrollIntoView({block:'nearest'})};chosen?closePlace(point):point()}
 
 // Updated every hour by .github/workflows/status.yml, on its own branch
@@ -265,9 +282,10 @@ async function mountain(box,area){const all=await statuses,s=all?.[area.id],name
 
 async function card(id,first){
   const box=el('article',{id:'a-'+id});box.hidden=id!==chosen;first?$('cards').prepend(box):$('cards').append(box);
-  const area=info(id),remove=el('button',{textContent:'Remove',onclick:()=>closePlace(()=>{mine=mine.filter(x=>x!==id);box.remove();keep();compare()})});
-  remove.setAttribute('aria-label','Remove '+area.name);
-  box.append(el('button',{className:'back',textContent:'← All places',onclick:()=>closePlace()}),el('header',{},el('h2',{},label(area)),el('div',{className:'set'},...(area.points?[el('button',{textContent:'Edit',onclick:()=>pickSpot(id)})]:[]),remove)));
+  const area=info(id),edit=el('button',{textContent:'Edit',onclick:()=>pickSpot(id)});
+  const remove=el('button',{onclick:()=>mine.includes(id)?closePlace(()=>{mine=mine.filter(x=>x!==id);box.remove();keep();compare()}):quickAdd(id)});
+  box.update=()=>{const has=mine.includes(id);edit.hidden=!has||!area.points;remove.textContent=has?'Remove':'+ Add to my list';remove.setAttribute('aria-label',has?'Remove '+area.name:`Add ${area.name} to my list`)};box.update();
+  box.append(el('button',{className:'back',textContent:'← All places',onclick:()=>closePlace()}),el('header',{},el('h2',{},label(area)),el('div',{className:'set'},edit,remove)));
   let d;try{d=await forecast(area)}
   catch(e){failed[id]=1;compare();box.append(el('p',{textContent:e instanceof RangeError?'This spot is outside the area the forecast covers.':'Could not load this forecast. Try refreshing the page.'}));return}
   if(!box.isConnected)return;
@@ -392,25 +410,28 @@ $('save').onclick=()=>{const id=spotId($('name').value.trim()||'Custom location'
 $('name').onkeydown=e=>{if(e.key==='Enter'&&!$('save').disabled)$('save').click()};
 
 // The map view: every place on the list over the same snowfall layers CalTopo uses (worker/worker.js)
-const TILES='https://caltopo-snowfall.surmofficial.workers.dev/',pins={},GRIDS='https://surmofficial.github.io/caltopo-snowfall/values/',grids={};let big,overlay,layers,layersFile;
+const TILES='https://caltopo-snowfall.surmofficial.workers.dev/',pins={};let big,overlay,layers,layersFile;
 const layerList=()=>layersFile??=fetch('../info.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{layersFile=null;throw e});
-// The same numbers and smoothing the overlay is drawn from: 258 x 258 hundredths of an inch per zoom 7 tile, with a 1-cell border
-const grid=path=>grids[path]??=fetch(GRIDS+path,{cache:'no-cache'}).then(async r=>{
-  if(r.status===404){if(path.endsWith('ok')||!await grid(path.split('/')[0]+'/ok'))throw Error('no layer');return null}   // nothing stored means no snow
-  if(!r.ok)throw Error(r.status);const raw=await r.arrayBuffer();if(path.endsWith('ok'))return true;
-  if(raw.byteLength!==258*258*2)throw Error('unreadable');return new Uint16Array(raw)}).catch(e=>{delete grids[path];throw e});
-async function amountAt(layer,lat,lon){const n=128,x=(lon+180)/360*n,f=lat*Math.PI/180,y=(1-Math.asinh(Math.tan(f))/Math.PI)/2*n,v=await grid(`${layer}/${Math.floor(x)}/${Math.floor(y)}.bin`);
-  if(!v)return 0;const c=(x%1)*256+.5,r=(y%1)*256+.5,i=Math.floor(c),j=Math.floor(r),g=c-i,h=r-j,k=j*258+i;
-  return ((v[k]*(1-g)+v[k+1]*g)*(1-h)+(v[k+258]*(1-g)+v[k+259]*g)*h)/100}
 const bright=hex=>[1,3,5].reduce((n,i,k)=>n+parseInt(hex.slice(i,i+2),16)*[.3,.59,.11][k],0)>140;
-function colorPins(){if(!layers||!overlay)return;const m=layers.models[$('model').value],d=$('span').value,want=m.prefix+d+'day';
-  for(const id in pins){const pin=pins[id];if(pin.layer===want)continue;pin.layer=want;const a=info(id),{lat,lng}=pin.getLatLng();
-    const paint=(v)=>{if(pin.layer!==want||pins[id]!==pin)return;const e=pin.getElement(),dot=e.querySelector('i'),band=v==null?-1:layers.bands.filter(b=>v>=b).length-1;
-      dot.textContent=v==null?'?':inches(v);dot.style.background=v==null?'':band<0?'#fff':layers.colors[band];dot.style.color=v!=null&&(band<0||bright(layers.colors[band]))?'#111':'';
-      const text=label(a)+(v==null?': no forecast':`: ${inches(v)}"`);e.querySelector('b').textContent=text;e.setAttribute('aria-label',text)};
-    amountAt(want,lat,lng).then(paint,()=>{paint(null);pin.layer=null})}}
+// Icons use the same forecasts as the table, at the chosen elevation, so they can differ from the overlay around them
+const lineFiles={};
+function lineFile(name){const f=lineFiles[name]??={};
+  if(!f.asked){f.asked=true;getJson(`data/lines-${name}.json`).then(d=>{f.data=d;colorPins()}).catch(()=>{f.failed=true;colorPins();setTimeout(()=>{delete lineFiles[name]},10000)})}
+  return f}
+function colorPins(){if(!layers||!overlay)return;
+  const m=layers.models[$('model').value],hours=$('span').value*24,line={'mix-':'best','':'nbm'}[m.prefix]??m.prefix.slice(0,-1);
+  for(const b of $('heights').children)b.setAttribute('aria-pressed',b.dataset.k===height);
+  let file=null;if(all)if(line==='best')loadBrief();else file=lineFile(line);
+  for(const id in pins){const pin=pins[id],d=loaded[id]||(line==='best'?brief?.[id]:null),a=d?.levels[height][line]||file?.data?.areas[id]?.[height],start=+new Date(d?.start||file?.data?.start);
+    const waiting=!a&&!failed[id]&&(mine.includes(id)?!d:line==='best'?!briefFailed:!file?.data&&!file?.failed);
+    const v=a?at(a,start,now+hours*HOUR)-at(a,start,now):null,band=v==null?-1:layers.bands.filter(b=>v>=b).length-1;
+    const show=waiting?'…':v==null?'?':inches(v),key=show+band;pin.amount=v;if(pin.key===key)continue;pin.key=key;
+    const e=pin.getElement(),dot=e.querySelector('i'),text=label(info(id))+(waiting?'':v==null?': no forecast':`: ${show}"`);
+    dot.textContent=show;dot.style.background=v==null?'':band<0?'#fff':layers.colors[band];dot.style.color=v!=null&&(band<0||bright(layers.colors[band]))?'#111':'';
+    e.querySelector('b').textContent=text;e.setAttribute('aria-label',text)}}
+for(const [k,name] of LEVELS){const b=el('button',{textContent:name,onclick(){height=k;big?.closePopup();colorPins()}});b.dataset.k=k;$('heights').append(b)}
 function drawOverlay(){const m=layers.models[$('model').value],d=$('span').value,t=x=>new Date(x).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric'});
-  overlay?.remove();let broken=false;const text=`Inches of new snow from ${t(m.start)} to ${t(m.end[d])}. No color means under 0.1". Each place shows the amount from this layer, which can differ from the table's base, middle and upper estimates.`;
+  overlay?.remove();let broken=false;const text=`Inches of new snow from ${t(m.start)} to ${t(m.end[d])}. No color means under 0.1". Icons show new snow from now on at the elevation you choose, so they can differ from the color around them.`;
   overlay=L.tileLayer(`${TILES}${m.prefix}${d}day/{z}/{x}/{y}.png`,{minZoom:3,maxZoom:17,bounds:[[24,-138.5],[57.2,-59]]}).on('tileerror',()=>{if(!broken){broken=true;$('mapsay').textContent='Some of the snowfall layer could not be loaded. Try again in a moment. '+text}}).addTo(big);
   $('mapsay').textContent=text;colorPins()}
 function setUpOverlay(){
@@ -424,25 +445,30 @@ function setUpOverlay(){
   $('span').onchange=()=>{const d=$('span').value;if(layers.models[usual].end[d])$('model').value=usual;else if(!model().end[d])$('model').value=has(d);drawOverlay()};
   $('model').onchange=()=>{usual=$('model').value;if(!model().end[$('span').value])$('span').value=model().end[7]?'7':Object.keys(model().end)[0];drawOverlay()};
   drawOverlay()}
-function choosePin(id){const at=big.latLngToContainerPoint(pins[id].getLatLng()),close=mine.filter(x=>pins[x]&&big.latLngToContainerPoint(pins[x].getLatLng()).distanceTo(at)<20);
-  if(close.length<2){openPlace(id);return}
-  L.popup({offset:[0,-6]}).setLatLng(pins[id].getLatLng()).setContent(el('div',{className:'choose'},...close.map(x=>el('button',{textContent:label(info(x)),onclick(){big.closePopup();openPlace(x)}})))).openOn(big)}
+function choosePin(id){const at=big.latLngToContainerPoint(pins[id].getLatLng()),close=Object.keys(pins).filter(x=>big.latLngToContainerPoint(pins[x].getLatLng()).distanceTo(at)<(mine.includes(x)||big.getZoom()>=8?20:9)).sort((a,b)=>mine.includes(b)-mine.includes(a));
+  if(close.length<2&&mine.includes(id)){openPlace(id);return}
+  if(close.length>8&&big.getZoom()<12){big.setView(pins[id].getLatLng(),big.getZoom()+2);return}
+  L.popup({offset:[0,-6]}).setLatLng(pins[id].getLatLng()).setContent(el('div',{className:'choose'},...close.map(x=>{const row=el('div',{},el('button',{textContent:label(info(x))+(pins[x].amount==null?'':`: ${inches(pins[x].amount)}"`),onclick(){big.closePopup();openPlace(x)}}));
+    if(all){const done=()=>el('span',{textContent:'✓ Added'}),b=el('button',{className:'act',textContent:'+ Add',onclick(e){e.stopPropagation();quickAdd(x);b.replaceWith(done())}});b.setAttribute('aria-label',`Add ${label(info(x))} to my list`);row.append(mine.includes(x)?done():b)}
+    return row}))).openOn(big)}
 async function overview(){
   try{await library()}catch{$('mapsay').textContent='Could not load the map. Check your connection and try again.';return}
   if($('mapview').hidden)return;
   if(!big){big=L.map('overmap',{maxZoom:17,minZoom:3});L.control.scale().addTo(big);
     L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{className:'gray',maxZoom:17,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'}).addTo(big);
-    const names=()=>$('overmap').classList.toggle('named',big.getZoom()>=9);big.on('zoomend',names);big.setView([43,-112],5);names();
+    const names=()=>{$('overmap').classList.toggle('named',big.getZoom()>=9);$('overmap').classList.toggle('near',big.getZoom()>=8)};big.on('zoomend',names);big.setView([43,-112],5);names();
     layerList().then(x=>{layers=x;setUpOverlay()}).catch(()=>{$('mapsay').textContent='Could not load the snowfall layers. Try refreshing the page.'})}
   big.invalidateSize();
-  for(const id in pins)if(!mine.includes(id)){pins[id].remove();delete pins[id]}
+  const list=places(),wanted=new Set(list),own=new Set(mine);
+  for(const id in pins)if(!wanted.has(id)){pins[id].remove();delete pins[id]}
   let added=false;
-  for(const id of mine){const a=info(id);
-    if(!pins[id]){added=true;pins[id]=L.marker([a.lat,a.lon],{icon:L.divIcon({className:'spot',iconSize:[28,28],html:el('div',{},el('i'),el('b',{textContent:label(a)}))}),alt:label(a),riseOnHover:true}).on('click',()=>choosePin(id)).addTo(big);pins[id].getElement().setAttribute('aria-label',label(a))}
-    pins[id].getElement().classList.toggle('new',id===fresh)}
+  for(const id of list){const a=info(id),listed=own.has(id);
+    if(!pins[id]){added||=listed;pins[id]=L.marker([a.lat,a.lon],{icon:L.divIcon({className:'spot',iconSize:[28,28],html:el('div',{},el('i'),el('b',{textContent:label(a)}))}),alt:label(a),riseOnHover:true}).on('click',()=>choosePin(id)).addTo(big);pins[id].getElement().setAttribute('aria-label',label(a))}
+    const c=pins[id].getElement().classList;c.toggle('new',id===fresh);c.toggle('other',!listed);pins[id].setZIndexOffset(listed?2000:0)}
   colorPins();
-  if(added&&!mine.every(id=>big._fitted&&big.getBounds().contains(pins[id].getLatLng()))){big._fitted=true;big.fitBounds(mine.map(id=>pins[id].getLatLng()),{padding:[40,40],maxZoom:10})}}
+  if(added&&mine.length&&!mine.every(id=>big._fitted&&big.getBounds().contains(pins[id].getLatLng()))){big._fitted=true;big.fitBounds(mine.map(id=>pins[id].getLatLng()),{padding:[40,40],maxZoom:10})}}
 for(const b of $('views').children)b.onclick=()=>{mode=b.dataset.view;try{localStorage.setItem('ski-view',mode)}catch{}compare()};
+for(const b of $('which').children)b.onclick=()=>{all=!!b.dataset.all;try{localStorage.setItem('ski-all',all?'1':'')}catch{}compare()};
 
 let pick=0;
 function search(){const words=plain($('q').value).split(/[\s,]+/).filter(Boolean);pick=0;
@@ -463,7 +489,7 @@ function show(){const offer=/^#sync=(.+)$/.exec(location.hash);   // the code le
   $('cards').replaceChildren();mine.forEach(id=>card(id));compare()}
 addEventListener('hashchange',e=>{if(e.newURL===location.href)show()});
 fetch('data/list.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(list=>{
-  areas=list.areas;areas.forEach(a=>a.key=plain(a.name+' '+a.region+' '+(REGIONS[a.region]||'')));
+  areas=list.areas;areas.forEach(a=>{byId.set(a.id,a);a.key=plain(a.name+' '+a.region+' '+(REGIONS[a.region]||''))});
   now=Math.max(now,+new Date(list.start));$('old').hidden=now-new Date(list.start)<48*HOUR;
   $('when').textContent='Updated '+new Date(list.updated).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'. New forecasts arrive twice a day.';
   chosen=history.state?.place??null;show();$('sync').textContent=syncer.code()?'Sync: on':'Sync';syncer.sync()}).catch(()=>{$('when').textContent='Could not load the forecasts. Try refreshing the page.'});

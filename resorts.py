@@ -159,5 +159,12 @@ def publish(out, places, run, now, result, depths=None):
     for p, levels in zip(places, result):
         (out / f"{p['id']}.json").write_text(json.dumps(p | {"start": run.isoformat(), "gauges": depths and depths[p["id"]], "levels": levels}, ensure_ascii=False,
                                                         separators=(",", ":")), encoding="utf8")
+    # What the table of all ski areas needs: totals up to 7 days ahead, for a page opened up to 2 days after the run
+    short = {p["id"]: {k: {n: L[n][:37] for n in ("best", "low", "high")} for k, L in levels.items()} for p, levels in zip(places, result)}
+    (out / "table.json").write_text(json.dumps({"start": run.isoformat(), "areas": short}, separators=(",", ":")), encoding="utf8")
+    # One file for each model's own line, for the map of all ski areas
+    for n in sorted({n for levels in result for n in levels["base"]} - {"m", "best", "low", "high"}):
+        lines = {p["id"]: {k: L[n] for k, L in levels.items()} for p, levels in zip(places, result) if n in levels["base"]}
+        (out / f"lines-{n}.json").write_text(json.dumps({"start": run.isoformat(), "areas": lines}, separators=(",", ":")), encoding="utf8")
     (out / "list.json").write_text(json.dumps({"updated": now.isoformat(timespec="seconds"), "start": run.isoformat(), "areas": places},
                                               ensure_ascii=False, separators=(",", ":")), encoding="utf8")
