@@ -220,7 +220,7 @@ body.split #cards header{position:sticky;top:-2px;z-index:3;margin:0 -6px 12px;p
 <div id="notes"><p class="soft">Inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts. The 15-day column is only a rough guide. Not an official forecast, and not for judging avalanche conditions. <button class="more">About this forecast</button></p></div>
 </main>
 <script src="point.js"></script>
-<script src="sync.js"></script>
+<script src="sync.js"></script><script src="snow.js"></script>
 <script>
 const $=id=>document.getElementById(id),HOUR=3600e3,DAY=24*HOUR;
 const LEVELS=[['upper','Upper mountain'],['middle','Mid mountain'],['base','Base']],SIDES=[...LEVELS].reverse(),levelName=k=>LEVELS.find(([x])=>x===k)[1].toLowerCase();
@@ -850,7 +850,7 @@ $('name').onkeydown=e=>{if(e.key==='Enter'&&!$('save').disabled)$('save').click(
 
 // The map view: every place on the list over the same snowfall layers CalTopo uses (worker/worker.js)
 let era='next',span='7',model=0;   // what the map shows: recent snow, the forecast or the depth now; days; and the place in the list of models
-const TILES='https://caltopo-snowfall.surmofficial.workers.dev/',pins={};let big,overlay,layers,layersFile;
+const pins={};let big,overlay,layers,layersFile;
 const layerList=()=>layersFile??=fetch('../info.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{layersFile=null;throw e});
 const bright=hex=>[1,3,5].reduce((n,i,k)=>n+parseInt(hex.slice(i,i+2),16)*[.3,.59,.11][k],0)>140;
 // Icons use the same forecasts as the table, at the chosen elevation, so they can differ from the overlay around them
@@ -875,7 +875,7 @@ function drawOverlay(){const p=layers.past,m=ago()?{prefix:'past-',start:new Dat
   overlay?.remove();let broken=false;$('period').hidden=false;$('mapsay').textContent='';
   $('period').textContent=`The map colors show ${ago()?'snow that fell':'new snow'}, in inches, from ${t(m.start)} to ${t(m.end[d])}. Choose a place, or ${matchMedia('(pointer:coarse)').matches?'press and hold':'right-click'} any spot, for a quick forecast. With Show all resorts on, smaller dots are ski areas that are not in your list.`;
   if(deep())$('period').textContent=`The map colors show the depth of the snow on the ground, in inches, at ${t(layers.depth)}. It is a daily NOAA estimate that does not cover Alaska or Canada north of about Edmonton. Choose a place, or ${matchMedia('(pointer:coarse)').matches?'press and hold':'right-click'} any spot, for a quick forecast.`;
-  overlay=L.tileLayer(`${TILES}${deep()?'depth':`${m.prefix}${d}day`}/{z}/{x}/{y}.png?plain=1`,{zIndex:5,opacity:$('fade').value/100,minZoom:3,maxZoom:17,bounds:layers.alaska?[[24,-180],[72,-59]]:[[24,-138.5],[57.2,-59]]}).on('tileerror',()=>{if(!broken){broken=true;$('mapsay').textContent='Some of the snowfall layer could not be loaded. Try again in a moment.'}}).addTo(big);
+  overlay=snowMap.layer('../',deep()?'depth':`${m.prefix}${d}day`,layers,{zIndex:5,opacity:$('fade').value/100,minZoom:3,maxZoom:17,bounds:layers.alaska?[[24,-180],[72,-59]]:[[24,-138.5],[57.2,-59]]}).on('tileerror',()=>{if(!broken){broken=true;$('mapsay').textContent='Some of the snowfall layer could not be loaded. Try again in a moment.'}}).addTo(big);
   colorPins()}
 function setUpOverlay(){
   layers.bands.forEach((b,i)=>{const bar=el('i');bar.style.background=layers.colors[i];$('legend').append(el('div',{},bar,b+(i===layers.bands.length-1?'+':''),el('u',{textContent:'"'})))});
@@ -1212,7 +1212,7 @@ function show(){const offer=/^#sync=(.+)$/.exec(location.hash);   // the code le
 if('serviceWorker' in navigator&&(location.protocol==='https:'||new URLSearchParams(location.search).has('app'))){
   const first=!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});
   // What loaded before sw.js took over is asked for again through it, so that the first visit can already be opened offline
-  if(first)navigator.serviceWorker.addEventListener('controllerchange',()=>performance.getEntriesByType('resource').map(r=>r.name).filter(u=>u.startsWith(new URL('./',location.href).href)&&!u.endsWith('.bin')).forEach(u=>fetch(u,{cache:'force-cache'}).catch(()=>{})),{once:true})}
+  if(first)navigator.serviceWorker.addEventListener('controllerchange',()=>setTimeout(()=>performance.getEntriesByType('resource').map(r=>r.name).filter(u=>u.startsWith(new URL('./',location.href).href)&&!u.endsWith('.bin')).forEach(u=>fetch(u,{cache:'force-cache'}).catch(()=>{})),5000),{once:true})   /* by then, what was still on its way has come */}
 let installing=null;const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const offerApp=()=>{$('app').hidden=installed();$('install').hidden=!installing;
   $('apphow').textContent=installing?'Adds Snow Stake to your home screen or desktop. It opens full screen, and shows the last forecast when you are offline.':'To use Snow Stake like an app, add it to your home screen: on an iPhone or iPad, open this page in Safari, tap Share, then Add to Home Screen. On Android, use Add to Home screen in the browser menu.'};
