@@ -30,6 +30,7 @@ dialog>div{padding:12px 14px}#map{flex:1;min-height:200px;padding:0;background:v
 .pin b{position:absolute;transform:translate(-50%,-100%);margin-top:-7px;padding:2px 8px;border-radius:6px;background:#191919;color:#fff;font:600 12px system-ui,sans-serif;white-space:nowrap}
 .pin::before{content:"";position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#257de0;border:2px solid #fff;box-shadow:0 0 3px #000}.pin.top::before{background:#f47230}
 #syncer{width:min(520px,96vw);height:fit-content;max-height:94dvh;overflow:auto}#syncer .set{margin:10px 0}#code{width:100%;font-family:ui-monospace,monospace}#syncer p{margin:0 0 10px}#viewing{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}#viewing[hidden]{display:none}
+#syncer .way2{display:block;width:100%;text-align:left;margin:0 0 10px;padding:10px 14px;border-radius:12px;border-color:#4cc9ff55}.way2 b{display:block;font-weight:600}.way2 small{display:block;color:var(--ink2);font-size:.8125rem;line-height:1.4;margin-top:2px}
 #remover{width:min(400px,92vw);height:fit-content;padding:6px}#remover p{margin:8px 0 16px}#remover .set{justify-content:flex-end}#remover button{padding:7px 16px;font-size:.9375rem}#removeyes{background:#c62f3f;border-color:#c62f3f;color:#fff;font-weight:600}
 #hits{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px #0003}
 #hits:empty{display:none}#hits button{display:block;width:100%;text-align:left;border:0}#hits button.on{background:var(--hover)}
@@ -328,6 +329,12 @@ const codeLink=()=>location.origin+location.pathname+'#sync='+syncer.code();
 async function copy(text,what){try{await navigator.clipboard.writeText(text);say(what+' copied.')}catch{say('Could not copy. Select the code and copy it yourself.')}}
 async function during(work){const all=[...$('syncbody').querySelectorAll('button')];all.forEach(b=>b.disabled=true);
   try{await work()}catch{say('Could not reach the sync service. Try again in a moment.')}all.forEach(b=>b.disabled=false)}
+// Both lists have places: add them together, or take the synced one
+function joinChoice(here,theirs,only,enter){const n=x=>x===1?'1 place':x+' places',names=only.map(info).filter(Boolean).map(a=>a.name),some=names.slice(0,3).join(', ')+(only.length>3&&names.length?` and ${only.length-Math.min(3,names.length)} more`:'');
+  const way=(title,text,replace)=>el('button',{className:'way2',onclick:()=>during(()=>enter(replace))},el('b',{textContent:title}),el('small',{textContent:text}));
+  const merge=way('Merge both lists',`You get all ${n(theirs.length+only.length)}, here and on every synced device.`,false);
+  $('syncbody').replaceChildren(el('p',{textContent:`This device has ${n(here.length)}. The synced list has ${n(theirs.length)}. What would you like to do?`}),merge,
+    way('Replace this device’s list',`You get only the ${n(theirs.length)} on the synced list, which stays as it is. ${only.length===1?'This one is':'These are'} only on this device and will be removed: ${some||n(only.length)}.`,true));say('');merge.focus()}
 // Before sync starts: with a list from a link open, this device's own places are kept too
 function gather(){if(!viewing&&!syncer.code()){mine=[...new Set([...mine,...(saved()??[]).filter(id=>info(id))])];keep()}}
 function syncPanel(offered){const body=$('syncbody'),code=syncer.code(),button=(textContent,onclick)=>el('button',{textContent,onclick});
@@ -335,10 +342,12 @@ function syncPanel(offered){const body=$('syncbody'),code=syncer.code(),button=(
   const input=el('input',{id:'code',value:offered||code||'',readOnly:!!code&&!offered,autocomplete:'off',spellcheck:false,placeholder:'Code from your other device'});
   input.setAttribute('aria-label','Sync code');if(input.readOnly)input.onfocus=()=>input.select();
   const join=button('Use this code',()=>during(async()=>{if(!syncer.tidy(input.value)){say('That is not a complete code. It has 26 letters and numbers.');return}
-    say('Looking for that list…');if(location.hash.length>1)gather();
-    if(await syncer.join(input.value)){viewing=false;bare();show();syncPanel()}else say('No list has that code. Check it against your other device.')}));
+    say('Looking for that list…');const typed=input.value,theirs=await syncer.peek(typed);if(!theirs){say('No list has that code. Check it against your other device.');return}
+    const enter=async replace=>{if(!replace&&location.hash.length>1)gather();if(await syncer.join(typed,replace)){viewing=false;bare();show();syncPanel()}else say('That list is no longer there.')};
+    const here=[...new Set([...(location.hash.length>1&&!viewing&&!code?mine:[]),...(saved()??[])])],only=here.filter(id=>!theirs.includes(id));
+    if(theirs.length&&only.length)joinChoice(here,theirs,only,enter);else await enter(false)}));
   input.onkeydown=e=>{if(e.key==='Enter'&&!input.readOnly)join.click()};
-  if(offered)body.replaceChildren(el('p',{textContent:(code?'This device already syncs with another code and would switch to this one. ':'')+'Use this code only if it is yours or from someone you trust. Your places will be added to its list, and everyone with the code can see and change them.'}),input,
+  if(offered)body.replaceChildren(el('p',{textContent:(code?'This device already syncs with another code and would switch to this one. ':'')+'Use this code only if it is yours or from someone you trust. Everyone with the code can see and change the list. If this device has other places, you can choose to merge the lists or replace yours.'}),input,
     el('div',{className:'set'},join,button('No thanks',()=>{syncPanel();$('syncer').close()})));
   else if(code){const erase=button('Delete synced list',()=>during(async()=>{if(!erase.dataset.sure){erase.dataset.sure=1;erase.textContent='Yes, delete it everywhere';say('This turns sync off on all your devices. Each one keeps its own copy of the list.');return}
       await syncer.erase();keep();syncPanel();say('Deleted. Sync is off.')}));
@@ -348,7 +357,7 @@ function syncPanel(offered){const body=$('syncbody'),code=syncer.code(),button=(
       el('div',{className:'set'},button('Stop syncing this device',()=>{syncer.stop();viewing=false;mine=saved()??mine;keep();show();syncPanel();say('Sync is off on this device. Your list is still here.')}),erase))}
   else body.replaceChildren(el('p',{textContent:'Keep the same list on all your devices, with no account. Your list is encrypted with your code before it is saved, so only someone with the code can read it.'}),
       el('div',{className:'set'},button('Create a sync code',()=>during(async()=>{gather();await syncer.create();viewing=false;bare();syncPanel()}))),
-      el('p',{textContent:'Already have a code? The places on this device are added to that list, and nothing is removed from it.'}),input,el('div',{className:'set'},join))}
+      el('p',{textContent:'Already have a code? If this device has other places, you can choose to merge the lists or replace this one.'}),input,el('div',{className:'set'},join))}
 $('sync').onclick=()=>{syncPanel();say(syncer.code()&&synced?'Synced '+synced.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.':'');$('syncer').showModal()};
 $('syncclose').onclick=()=>$('syncer').close();
 $('own').onclick=()=>{viewing=false;bare();show()};

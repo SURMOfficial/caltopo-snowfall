@@ -35,6 +35,13 @@ a.list = null; await a.sync.sync(); await b.sync.sync();
 for (const d of [a, b]) assert.deepEqual([...d.list].sort(), ["mine", "new"]);
 // new devices with nothing saved, an empty list, or the same code again remove nothing either
 for (const d of [device(null), device([]), b]) { await d.sync.join(code); await d.sync.sync(); await a.sync.sync(); for (const e of [d, a]) assert.deepEqual([...e.list].sort(), ["mine", "new"]); }
+// a device can also take the synced list as it is: its own places go, the synced list stays the same
+const e = device(["only here", "new"]);
+assert.deepEqual([...await e.sync.peek(code)].sort(), ["mine", "new"]); assert.equal(await e.sync.peek("nonsense"), null); assert.deepEqual(e.list, ["only here", "new"]);
+assert.equal(await e.sync.join(code, true), true); await a.sync.sync();
+for (const d of [e, a]) assert.deepEqual([...d.list].sort(), ["mine", "new"]);
+e.list = [...e.list, "later"]; await e.sync.sync(); await a.sync.sync(); assert.ok(a.list.includes("later"));
+e.list = e.list.filter(x => x !== "later"); await e.sync.sync(); await a.sync.sync(); await b.sync.sync(); assert.deepEqual([...a.list].sort(), ["mine", "new"]);
 // an emptied list is a real change
 b.list = []; await b.sync.sync(); await a.sync.sync(); assert.deepEqual(a.list, []);
 a.list = ["secret place"]; await a.sync.sync();

@@ -71,12 +71,19 @@ globalThis.createSync = ({ url, storage, read, apply, report, send = (...a) => f
   return {
     code: () => code() && show(code()), tidy, merge, sync, stop: forget,
     async create() { if (busy) await busy; storage.removeItem(BASE); storage.setItem(CODE, random()); await sync() },
-    async join(text) {   // false when there is no list with this code
+    async peek(text) {   // the list with this code, or null when there is none
       const c = tidy(text);
-      if (!c) return false;
-      if ((await call("GET", (await keys(c)).id)).status === 404) return false;
+      if (!c) return null;
+      const { id, key } = await keys(c), got = await call("GET", id);
+      return got.body ? unlock(key, got.body.data) : null;
+    },
+    // Adds this device's list to the one with this code, or with `replace` takes that one as it is. False when there is none
+    async join(text, replace) {
+      const c = tidy(text), theirs = await this.peek(text);
+      if (!theirs) return false;
       if (busy) await busy;
       storage.removeItem(BASE); storage.setItem(CODE, c);
+      if (replace) { apply(theirs); storage.setItem(BASE, JSON.stringify(theirs)) }
       await sync();
       return true;
     },
