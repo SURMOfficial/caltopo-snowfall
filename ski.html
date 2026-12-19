@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#070d18"><meta name="apple-mobile-web-app-title" content="Snow Stake"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{color-scheme:dark;--page:#070d18;--card:#0f1a2b;--ink:#eaf3ff;--ink2:#8ba2bf;--line:#1f3048;--hover:#15243a;--group:#16304d;--glow:linear-gradient(135deg,#4cc9ff,#7aa8ff);
---best:#4cc9ff;--nbm:#e76624;--ecmwf:#00a888;--gfs:#d28e05;--gdps:#e24d8b;--gefs:#0aac23;--rain:#35c98b}
+--best:#4cc9ff;--nbm:#e76624;--ecmwf:#00a888;--gfs:#d28e05;--gdps:#e24d8b;--gefs:#0aac23;--rain:#35c98b;--minus:#ff6b66}
 @font-face{font-family:Sora;font-weight:100 800;font-display:swap;src:url("https://cdn.jsdelivr.net/npm/@fontsource-variable/sora@5.2.8/files/sora-latin-wght-normal.woff2") format("woff2")}
 *{box-sizing:border-box}
 body{font:15px/1.5 Sora,system-ui,sans-serif;margin:0;min-height:100vh;background:var(--page);color:var(--ink)}
@@ -151,7 +151,7 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 #listpick{min-width:190px;max-width:100%;margin:0 0 10px}body.full #top #listpick{display:block;margin:10px 0 0}body.full #top #listpick[hidden],body.full.folded #top #listpick,body.popped #top #listpick{display:none}
 #compare .drop .pickbtn{min-width:200px}.head.withmenu{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}.heading{display:flex;align-items:center;gap:10px}
 .helper{flex:none;width:30px;height:30px;min-height:0!important;padding:0;border-radius:50%;border-color:#4cc9ff77;color:var(--best);font-weight:700;line-height:1;position:relative}.helper::after{content:"";position:absolute;inset:-7px}
-#compare .act .off{border-color:var(--line);color:var(--ink2)}#compare .act .off:hover{border-color:#ff8a80;color:#ff8a80}
+#compare .act button{font-weight:600;font-size:1.125rem;line-height:1;width:30px;height:30px;padding:0}#compare .act .off,.quick .minus{border-color:var(--minus);color:var(--minus)}
 #lister{width:min(480px,96vw);height:fit-content;max-height:92dvh}#lister>div{display:flex;flex-direction:column;gap:12px;padding:18px;overflow:auto}#lister p{margin:0}#lister .set button{padding:7px 12px}#lister .set.end{justify-content:flex-end}#lister .set.end button{padding:8px 16px}#lister .yes{background:var(--best);border-color:var(--best);color:#06121f;font-weight:600}#lister input:not([type=checkbox]){width:100%;padding:10px 14px}#lister label{display:flex;align-items:center;gap:8px;min-height:32px}#lister label input{width:18px;height:18px;accent-color:var(--best)}
 @media (max-width:430px){#lister>div{padding:14px}#lister .listrow .set{gap:5px}#lister .listrow .set button{padding:7px 10px;font-size:.8125rem}}.listrow{display:grid;gap:8px;padding:12px 12px;border:1px solid var(--line);border-radius:12px}.listrow b{display:block;font-weight:600;overflow-wrap:anywhere}.listrow small{color:var(--ink2);font-size:.8125rem}.way2{display:block;width:100%;text-align:left;padding:10px 14px;border-radius:12px;border-color:#4cc9ff55}.chips button{padding:7px 14px;border-radius:99px}
 /* Help */
@@ -163,6 +163,7 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 @media (max-width:760px){#help .helpcard,#help .helpcard.left{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:46dvh;transform:none}#help .helpcard.up{top:8px;bottom:auto}#compare .drop{flex:1 1 170px}#compare .drop .pickbtn{min-width:0}.helper{width:34px;height:34px}.head.withmenu .drop{flex:1 1 180px}}
 #overmap .asks svg{display:block;width:22px;height:22px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}#overmap .asks a{display:flex}#overmap .units .row{margin:0;justify-content:space-between;font-size:.875rem;flex-wrap:nowrap}#overmap .units .switch button{min-height:30px;padding:3px 12px;font-size:.8125rem}
 @media (max-width:560px){#compare .every .act button{position:relative;min-width:32px;width:32px}#compare .act button::after{content:"";position:absolute;inset:-4px -5px}#compare .gone td.sum{width:43px}#compare .every .edge+*{padding-left:4px}#compare .every tbody th{font-size:.875rem;overflow-wrap:break-word}}
+@media (max-width:400px){#compare .every tbody th{font-size:.8125rem}#compare .every .act button{min-width:30px;width:30px}}
 @media (max-width:760px){body.popped #overmap .leaflet-bottom.leaflet-right .leaflet-bar,body.popped #overmap .leaflet-control-layers{display:none}}
 #overmap .clearview{display:none}#overmap .clearview a{display:flex}#overmap .clearview svg{display:block;width:21px;height:21px;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:760px),(max-height:500px){#overmap .clearview{display:block;margin-bottom:46px}body.popped:not(.clear) #overmap .clearview{display:none}body.full.clear :is(#top,#sync,#key),body.full.clear #overmap .leaflet-right .leaflet-control:not(.leaflet-control-attribution){display:none}}
@@ -394,7 +395,7 @@ function compare(){
     if(on)th.setAttribute('aria-sort','descending');return th}),el('td',{className:'act'}));
   if(lineKey!=='best'&&rows.some(x=>!x.d.levels.upper[lineKey]))lineFile(lineKey);
   // The last column: take a place off the list, after asking, or put it on
-  const quick=id=>{const on=mine.includes(id),name=label(info(id)),b=el('button',{className:on?'off':'',title:on?'Remove from my list':'Add to my list',textContent:on?'✕':'+',onclick(e){e.stopPropagation();
+  const quick=id=>{const on=mine.includes(id),name=label(info(id)),b=el('button',{className:on?'off':'',title:on?'Remove from my list':'Add to my list',textContent:on?'−':'+',onclick(e){e.stopPropagation();
     if(on)askPlace(id,()=>{});else{quickAdd(id);rowLink(id)?.focus({preventScroll:true})}}});b.setAttribute('aria-label',on?`Remove ${name} from my list`:`Add ${name} to my list`);return [el('td',{className:'act'},b)]};
   const line=(id,d,...more)=>{const a=el('a',{href:'#',textContent:label(info(id)),onclick(e){e.preventDefault()}});a.dataset.id=id;if(split&&id===chosen)a.setAttribute('aria-current','true');
     return el('tr',{className:id===fresh?'fresh':split&&id===chosen?'picked':'',onclick:()=>openPlace(id)},el('th',{scope:'row'},a,...more))};
@@ -947,7 +948,7 @@ function askRemove(title,note,yes,then,...more){$('removemore').replaceChildren(
   $('removeyes').onclick=()=>{$('remover').close();then()};$('removeno').onclick=()=>$('remover').close();$('remover').showModal();$('removeno').focus()}
 const askPlace=(id,then)=>askRemove(`Remove ${label(info(id))}?`,info(id).points?'This custom location will leave your list. To get it back, you would have to pick its spots again.':'It will leave your list. You can add it back any time.','Remove',
   ()=>{mine=mine.filter(x=>x!==id);document.getElementById('a-'+id)?.remove();then();keep();compare()});
-const removeButton=id=>el('button',{textContent:'Remove',onclick(e){e.stopPropagation();askPlace(id,()=>big.closePopup())}});
+const removeButton=id=>{const b=el('button',{className:'plus minus',textContent:'−',title:'Remove from my list',onclick(e){e.stopPropagation();askPlace(id,()=>big.closePopup())}});b.setAttribute('aria-label',`Remove ${label(info(id))} from my list`);return b};
 // Add or Remove beside a place in the list of markers that overlap. The list stays open
 function listButton(id){const has=mine.includes(id),b=el('button',{className:'act'+(has?' off':''),textContent:has?'Remove':'+ Add',onclick(e){e.stopPropagation();
     const swap=()=>{const next=listButton(id);b.replaceWith(next);next.focus({preventScroll:true})};
@@ -957,14 +958,14 @@ function listButton(id){const has=mine.includes(id),b=el('button',{className:'ac
 function clearList(){const n=mine.length,own=mine.filter(id=>info(id)?.points).length;
   askRemove(`Clear ${viewing?'this list':currentList().name}?`,`${n===1?'The 1 place':`All ${n} places`} will leave the list${syncer.code()&&!viewing?' on every device you sync':''}. `+(own?`That includes ${own===1?'1 custom location':own+' custom locations'}, whose spots you would have to pick again.`:'You can add ski areas back any time.'),'Clear list',()=>{setList([]);keep()})}
 async function quickPlace(id){const name=el('button',{className:'go',title:'Full forecast',onclick(){big.closePopup();openPlace(id)}},label(info(id)));name.setAttribute('aria-label',`${label(info(id))}, full forecast`);
-  const body=el('div',{className:'quick'},el('h3',{className:'named'},name,...(mine.includes(id)?[]:[addButton(id)])),el('p',{textContent:'Loading…'})),open_=open[id],p=popup(pins[id].getLatLng(),body);
-  const buttons=mine.includes(id)?[el('div',{},removeButton(id))]:[];
+  const body=el('div',{className:'quick'},el('h3',{className:'named'},name,mine.includes(id)?removeButton(id):addButton(id)),el('p',{textContent:'Loading…'})),open_=open[id],p=popup(pins[id].getLatLng(),body);
+  
   try{const d=loaded[id]||brief?.[id]||await forecast(info(id));
     const plot=quickPlot(),sky=el('section',{className:'wx'},el('p',{textContent:'Loading the weather…'})),a=info(id);
     (loaded[id]?Promise.resolve(loaded[id]):forecast(info(id))).then(all=>quickGraph(plot,all,height,`, ${levelName(height)}`)).catch(()=>plot.replaceChildren(el('p',{textContent:'Graph not available.'}))).then(()=>settle(p));   // the short list has no 15 days
     {const at_=a.points?.[height]??a,m={base:a.base,middle:(a.base+a.top)/2,upper:a.top}[height];point.air(at_.lat,at_.lon,{q:m}).then(g=>quickWeather(sky,airLevel(g,'q'),at_.lat,at_.lon)).catch(noWeather(sky)).then(()=>settle(p))}
-    body.lastChild.replaceWith(sky,quickTable(d,LEVELS),...quickPast(d,height),...quickDepth(d,height),plot,...(open_?.runs?[el('p',{textContent:(open_.open?'':'Reported closed, ')+open_.percent+`% of ${open_.by==='area'?'terrain':'runs'} open`})]:[]),...buttons)}
-  catch{body.lastChild.replaceWith(el('p',{textContent:'Forecast not available.'}),...buttons)}
+    body.lastChild.replaceWith(sky,quickTable(d,LEVELS),...quickPast(d,height),...quickDepth(d,height),plot,...(open_?.runs?[el('p',{textContent:(open_.open?'':'Reported closed, ')+open_.percent+`% of ${open_.by==='area'?'terrain':'runs'} open`})]:[]))}
+  catch{body.lastChild.replaceWith(el('p',{textContent:'Forecast not available.'}))}
   settle(p)}
 // Where a spot is, from the nearest landmark: "3 mi SW of Truckee". Larger towns count from farther away. The names come from landmarks.py
 const landmarkFiles={};
@@ -1129,7 +1130,7 @@ const HELP={
     ['#heights','Elevation','Which part of the mountain the icons show, for snow and for depth. The map colors are always for the ground at each spot.'],['#mapbar>label','Forecast Overlay','Slide to fade the snow colors in or out.'],['#find','Add places','Type a name to add a ski area, or choose Ski passes to add every resort of a pass.'],['#fold','Hide controls','Makes this panel smaller, so you see more of the map.'],
     ['#overmap .clearview','Show only the map','Hides these controls for a clean look at the map. Tap it again to bring them back.'],['#sync','Sync','Keeps your lists the same on all your devices, with a private code and no account.'],['.asks','About and help','Where the forecasts come from, and this help.'],['#overmap .leaflet-control-layers','Base map','Terrain, satellite or recent snow cover, with ski runs, roads and names. Also sets feet or meters.'],['#overmap .leaflet-control-zoom','Zoom','Closer in, names and ski runs appear.'],['#legend','Colors','Inches of snow for each color, on the map and on the icons.']],
   table:()=>[['#compare tbody tr:not(.region) th','Places','Choose a place for its graphs of snow, temperature and wind, plus conditions there now.'],['#compare thead tr:last-child','Columns','Choose a column to sort by it. Depth is the snow on the ground now, recent snow already fell, and forecast is still to come.'],
-    ['#compare tbody tr:not(.region) td.sum','Amounts','Inches of snow. Small numbers show the range between forecasts. The bar has the same colors as the map.'],['#compare td.act button','Add or remove','✕ takes a place off your list, after asking. + adds it.'],
+    ['#compare tbody tr:not(.region) td.sum','Amounts','Inches of snow. Small numbers show the range between forecasts. The bar has the same colors as the map.'],['#compare td.act button','Add or remove','− takes a place off your list, after asking. + adds it.'],
     ['#compare .drop','Forecast model','Which weather model the table uses. Full forecasts, their graphs and the map follow it. The model mix is the best choice for most uses.'],['#compare .tools .switch','Elevation','Amounts for the base, the middle or the upper mountain.'],['#compare .row>.switch','Recent snow or Forecast','Switches the columns between snow that already fell, with depth, and snow to come.'],
     ['#compare .tools>button','Group by state/province','Puts places under a heading for each state or province.'],['#compare .tools>button+button','Clear list','Takes every place off this list, after asking.'],
     ['#listpick','Your lists','Chooses which list you see. You can also make, rename, merge, export and delete lists here.'],['#views','Map view','Switches between the table and the map.'],['#which','Show all resorts','Shows every ski area, not only the ones on your list.'],['#find','Add places','Type a name to add a ski area, or choose Ski passes to add every resort of a pass.'],['#sync','Sync','Keeps your lists the same on all your devices, with a private code and no account.']],
