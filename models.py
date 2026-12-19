@@ -177,12 +177,18 @@ def newest(model, now, load=_load):
     """Newest complete run from the last day and a half."""
     every = 6 if model == "gfs" else 12
     latest = now.replace(hour=now.hour // every * every, minute=0, second=0, microsecond=0)
+    broken = None
     for back in range(36 // every + 1):
         run = latest - timedelta(hours=every * back)
         try:
             return (run, *load(model, run))
         except LookupError as e:
             print(f"Skipping {model} run {run:%Y-%m-%d %H}Z: {e}")
+        except OSError as e:   # the server failed; an older run may still load, but do not wait on a dead one for long
+            if broken:
+                raise
+            broken = e
+            print(f"Skipping {model} run {run:%Y-%m-%d %H}Z: {e!r}")
     raise RuntimeError(f"no complete {model} run")
 
 

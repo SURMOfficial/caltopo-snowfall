@@ -2,10 +2,11 @@
 import json
 import math
 import statistics
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
+
+import nbm
 
 API = "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/"
 MILES = 15
@@ -14,8 +15,7 @@ FEET = 3.28084
 
 
 def _get(path):
-    with urllib.request.urlopen(API + quote(path, safe="?=&:,*"), timeout=60) as r:
-        return json.load(r)
+    return json.loads(nbm._get(API + quote(path, safe="?=&:,*")))   # tries four times
 
 
 def stations():
@@ -43,9 +43,13 @@ def readings(wanted, now):
     begin, end = ((now + timedelta(hours=h)).strftime("%Y-%m-%d %H:00") for h in (-60, 1))
 
     def one(batch):
-        return _get(f"data?stationTriplets={','.join(batch)}&elements=SNWD&duration=HOURLY&beginDate={begin}&endDate={end}")
+        try:
+            return _get(f"data?stationTriplets={','.join(batch)}&elements=SNWD&duration=HOURLY&beginDate={begin}&endDate={end}")
+        except (OSError, LookupError) as e:   # go on with the other gauges
+            print(f"::warning::{len(batch)} snow gauges could not be read: {e!r}")
+            return []
     out = {}
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(3) as pool:
         for part in pool.map(one, [ids[i:i + 40] for i in range(0, len(ids), 40)]):
             for s in part:
                 for d in s["data"]:
@@ -58,8 +62,11 @@ def readings(wanted, now):
 def current(now):
     """Every gauge outside Alaska with a recent reading."""
     found = {s["stationTriplet"]: s for s in stations() if s["stateCode"] != "AK"}
+    got = readings(found, now)
+    if found and not got:
+        raise RuntimeError("no gauge could be read")
     return [{"name": found[t]["name"], "lat": found[t]["latitude"], "lon": found[t]["longitude"], "ft": round(found[t]["elevation"]),
-             "inches": inches, "time": time} for t, (inches, time) in readings(found, now).items()]
+             "inches": inches, "time": time} for t, (inches, time) in got.items()]
 
 
 def near(place, found):

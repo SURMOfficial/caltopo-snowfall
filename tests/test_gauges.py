@@ -27,3 +27,11 @@ def test_current_skips_alaska_and_silent_gauges(monkeypatch):
     monkeypatch.setattr(gauges, "stations", lambda: [station("a", "CA"), station("b", "AK"), station("c", "CO")])
     monkeypatch.setattr(gauges, "readings", lambda wanted, now: {t: (30, "x") for t in wanted if t != "c"})
     assert gauges.current(NOW) == [{"name": "a", "lat": 39, "lon": -120, "ft": 7000, "inches": 30, "time": "x"}]
+
+def test_one_failed_batch_does_not_lose_the_others(monkeypatch):
+    def get(path):
+        if "s0," in path:
+            raise OSError("500")
+        return [{"stationTriplet": "s60", "data": [{"stationElement": {"storedUnitCode": "in"}, "values": hours(5, 5, 5)}]}]
+    monkeypatch.setattr(gauges, "_get", get)
+    assert gauges.readings({f"s{i}": {"dataTimeZone": -8} for i in range(80)}, NOW)["s60"][0] == 5

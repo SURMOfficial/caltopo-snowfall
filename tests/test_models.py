@@ -81,3 +81,17 @@ def test_ecmwf_uses_the_second_copy_when_the_first_fails(monkeypatch):
         return "data", "grid"
     monkeypatch.setattr(models, "_ecmwf_from", source)
     assert models._ecmwf_total(NOW, 6) == ("data", "grid")
+
+def test_a_server_error_falls_back_to_the_run_before_once():
+    from datetime import datetime, timezone
+    now, tried = datetime(2026, 12, 19, 1, tzinfo=timezone.utc), []
+    def load(model, run, broken=1):
+        tried.append(run.hour)
+        if len(tried) <= broken:
+            raise OSError("503")
+        return "steps", "grid"
+    assert models.newest("ecmwf", now, load)[0].hour == 12 and tried == [0, 12]
+    tried.clear()
+    with pytest.raises(OSError):
+        models.newest("ecmwf", now, lambda m, r: load(m, r, 9))
+    assert len(tried) == 2
