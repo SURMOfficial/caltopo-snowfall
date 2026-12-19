@@ -175,7 +175,7 @@ const REGIONS=Object.fromEntries('AL Alabama,AR Arkansas,DC District of Columbia
 const STARTERS=['f3545b1a07','fa7bea0bfe','01fc91766c','a2909bf21b','0bab310285','eac3283b22','1dd2321e1d','5267096488'];
 const el=(tag,props={},...kids)=>{const e=document.createElement(tag);Object.assign(e,props);e.append(...kids);return e};
 const svg=(tag,attrs={},text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e};
-const inches=v=>v<.1?'0':v<1?'<1':String(Math.round(v)),feet=m=>Math.round(m*3.28084/10)*10;
+const inches=v=>v<.1?'0':v<1?'<1':String(Math.round(v)),feet=m=>Math.round(m*3.28084/10)*10+0;
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 // Running total `a` (one value each 6 hours) at time t. `curves` says how each 6 hours' snow is spread inside it (timing.py); 0 or none is evenly
 const at=(a,start,t,curves)=>{const i=Math.max(0,Math.min(a.length-1,(t-start)/(6*HOUR))),j=Math.floor(i),k=Math.min(j+1,a.length-1),c=curves?.[j];let f=i-j;
