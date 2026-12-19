@@ -13,7 +13,7 @@ From zoom 10 in, labels such as `7d 14"` show the forecast new snow at that spot
 The web page has the legend, the forecast period and the last update time.
 
 ## Ski area dashboard
-https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour and 7-day totals at base, middle and upper elevation, and a zoomable 15-day graph, for any listed ski area. `resorts.json` is the list (from OpenSkiMap / OpenStreetMap, ODbL; areas without mapped elevations are left out), `resorts.py` makes the forecasts and `ski.html` is the page.
+https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour and 7-day totals at base, middle and upper elevation, and a zoomable 15-day graph, for any listed ski area. A table compares your areas, each area shows new snow by 8 AM each morning, and `gauges.py` adds snow depth now from nearby USDA NRCS mountain gauges (mostly western US). `resorts.json` is the list (from OpenSkiMap / OpenStreetMap, ODbL; areas without mapped elevations are left out), `resorts.py` makes the forecasts and `ski.html` is the page.
 
 ## How it works
 GitHub Actions builds the map images for zooms 3-9 and the forecast numbers (`values/`), and publishes them on GitHub Pages. The Cloudflare Worker in `worker/worker.js` passes through zooms 0-9 and draws closer ones from those numbers. It is deployed by hand: after changing it, paste it into the Worker's editor in the Cloudflare dashboard.

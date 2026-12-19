@@ -158,10 +158,11 @@ def forecast(places, run, ratios, land, crs, transform, weather, ensemble, blend
     return result
 
 
-def publish(out, places, run, now, result):
+def publish(out, places, run, now, result, depths=None):
+    """depths: {id: gauges} from gauges.py, or None when they could not be read"""
     out.mkdir(parents=True, exist_ok=True)
     for p, levels in zip(places, result):
-        (out / f"{p['id']}.json").write_text(json.dumps(p | {"start": run.isoformat(), "levels": levels}, ensure_ascii=False,
+        (out / f"{p['id']}.json").write_text(json.dumps(p | {"start": run.isoformat(), "gauges": depths and depths[p["id"]], "levels": levels}, ensure_ascii=False,
                                                         separators=(",", ":")), encoding="utf8")
     (out / "list.json").write_text(json.dumps({"updated": now.isoformat(timespec="seconds"), "start": run.isoformat(), "areas": places},
                                               ensure_ascii=False, separators=(",", ":")), encoding="utf8")

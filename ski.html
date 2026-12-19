@@ -31,6 +31,14 @@ td b{font-size:1.2rem;font-weight:600}td span,th span{display:block;color:var(--
 .tip{position:absolute;top:8px;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.8125rem;box-shadow:0 4px 14px #0003;white-space:nowrap}
 .tip div{display:flex;gap:6px;align-items:center}.key{display:inline-block;width:16px;height:0;border-top:2px solid;flex:none}
 .keys label{display:inline-flex;gap:6px;align-items:center;font-size:.875rem;cursor:pointer}.box{width:16px;height:10px;background:var(--best);opacity:.2}
+#compare thead button{border:0;padding:2px 0;background:none;font-size:.8125rem;color:var(--ink2)}#compare thead [aria-sort] button{color:var(--ink);font-weight:600}
+#compare tbody a{color:inherit;font-weight:600}#compare td b{font-size:1rem}#compare .row{margin:0 0 6px;justify-content:space-between}
+h3{font-size:.9375rem;font-weight:600;margin:14px 0 6px}
+.days{display:flex;gap:2px;margin:0;padding:0 0 4px;list-style:none;overflow-x:auto;font-size:.75rem;color:var(--ink2);text-align:center}
+.days li{flex:1 0 38px}.days b{display:block;color:var(--ink);font-size:.875rem;font-weight:600}
+.days i{display:flex;align-items:flex-end;justify-content:center;height:64px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.days i::before{content:"";width:min(24px,70%);height:var(--h);background:var(--best);border-radius:4px 4px 0 0}.days .later i::before{opacity:.45}
+.depth{margin:0 0 4px}.depth b{font-size:1.2rem;font-weight:600}
 .warn{color:#b3261e;font-weight:600}@media (prefers-color-scheme:dark){.warn{color:#ff8a80}}
 @media (max-width:560px){main{padding:10px}article{padding:12px}th,td{padding:7px 3px}td b{font-size:1.05rem}}
 </style>
@@ -38,10 +46,12 @@ td b{font-size:1.2rem;font-weight:600}td span,th span{display:block;color:var(--
 <h1>Ski area snow forecasts</h1>
 <p class="soft" id="when">Loading…</p><p class="warn" id="old" hidden>This forecast is out of date. The automatic update may have stopped.</p>
 <div id="find"><input id="q" type="search" autocomplete="off" placeholder="Add a ski area: type a name, state or province" aria-label="Add a ski area"><ul id="hits"></ul></div>
+<article id="compare" hidden></article>
 <div id="cards"></div>
-<p class="soft">Inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts; measured snow often lands outside it. Days 1–7 use the model mix: half NWS blend, half ECMWF, GFS and Canada's GDPS adjusted for terrain. After that the line follows the average of 31 GFS ensemble runs, so it shows whether a snowy or dry stretch is likely rather than a dependable amount.</p>
+<p class="soft">Forecasts are inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts; measured snow often lands outside it. Days 1–7 use the model mix: half NWS blend, half ECMWF, GFS and Canada's GDPS adjusted for terrain. After that the line follows the average of 31 GFS ensemble runs, so it shows whether a snowy or dry stretch is likely rather than a dependable amount.</p>
+<p class="soft">Snow depth now comes from automatic mountain gauges near each ski area, not from the resorts. Depth changes a lot over short distances, and these readings are automatic and unchecked.</p>
 <p class="soft">Base, middle and upper amounts are estimates from each area's mapped height, not measurements or resort reports. Not an official forecast, and not for judging avalanche conditions. Your list is saved in this browser and in the page address, so you can bookmark or share it.</p>
-<p class="soft"><a href="../">Map layers for CalTopo</a>. Ski areas: <a href="https://openskimap.org">OpenSkiMap</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Data, modified here: NOAA/NWS NBM, GFS and GEFS; ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); Environment and Climate Change Canada GDPS (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Terrain: CHELSA V2.1 and NOAA ETOPO 2022.</p>
+<p class="soft"><a href="../">Map layers for CalTopo</a>. Ski areas: <a href="https://openskimap.org">OpenSkiMap</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Data, modified here: NOAA/NWS NBM, GFS and GEFS; ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); Environment and Climate Change Canada GDPS (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Snow depth: USDA NRCS. Terrain: CHELSA V2.1 and NOAA ETOPO 2022.</p>
 </main>
 <script>
 const $=id=>document.getElementById(id),HOUR=3600e3,DAY=24*HOUR;
@@ -56,7 +66,32 @@ const inches=v=>v<.1?'0':v<1?'<1':String(Math.round(v)),feet=m=>Math.round(m*3.2
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const at=(a,start,t)=>{const i=Math.max(0,Math.min(a.length-1,(t-start)/(6*HOUR))),j=Math.floor(i),k=Math.min(j+1,a.length-1);return a[j]+(a[k]-a[j])*(i-j)};
 const saved=()=>{try{return JSON.parse(localStorage.getItem('ski-areas'))}catch{return null}};
-let areas=[],mine=[],now=Date.now();
+const SPANS=[[24,'24 hours'],[48,'48 hours'],[72,'72 hours'],[168,'7 days']];
+let areas=[],mine=[],now=Date.now(),loaded={},sorted=168,height='upper';
+
+// [best, low, high] inches from now until `hours` from now
+function total(d,level,hours){const L=d.levels[level],start=+new Date(d.start),part=a=>at(a,start,now+hours*HOUR)-at(a,start,now),v=part(L.best);
+  return [v,Math.min(v,part(L.low)),Math.max(v,part(L.high))]}
+const cell=([v,lo,hi])=>el('td',{},el('b',{textContent:inches(v)+'"'}),el('span',{textContent:Math.round(lo)===Math.round(hi)?'\u00a0':`${Math.round(lo)}–${Math.round(hi)}`}));
+
+function compare(){
+  const rows=mine.filter(id=>loaded[id]).map(id=>({id,d:loaded[id],by:total(loaded[id],height,sorted)[0]})).sort((a,b)=>b.by-a.by);
+  $('compare').hidden=rows.length<2;
+  const heights=el('div',{className:'set'},...LEVELS.map(([k,name])=>{const b=el('button',{textContent:name,onclick(){height=k;compare()}});b.setAttribute('aria-pressed',k===height);return b}));
+  const head=el('tr',{},el('th',{scope:'col'}),...SPANS.map(([h,name])=>{const on=h===sorted,th=el('th',{scope:'col'},el('button',{textContent:name+(on?' ▼':''),title:'Sort by '+name,onclick(){sorted=h;compare()}}));
+    if(on)th.setAttribute('aria-sort','descending');return th}));
+  const body=rows.map(({id,d})=>el('tr',{},el('th',{scope:'row'},el('a',{href:'#',textContent:d.name+', '+d.region,onclick(e){e.preventDefault();document.getElementById('a-'+id).scrollIntoView({behavior:'smooth'})}})),...SPANS.map(([h])=>cell(total(d,height,h)))));
+  $('compare').replaceChildren(el('div',{className:'row'},el('h2',{textContent:'Who gets the most'}),heights),el('table',{},el('thead',{},head),el('tbody',{},...body)))}
+
+// New snow in the 24 hours up to 8 AM each morning; the first one counts from now.
+function mornings(d,level){const a=d.levels[level].best,start=+new Date(d.start),end=Math.min(now+15*DAY,start+(a.length-1)*6*HOUR),out=[],t=new Date(now);
+  t.setHours(8,0,0,0);if(+t<=now)t.setDate(t.getDate()+1);
+  for(let from=now;+t<=end;from=+t,t.setDate(t.getDate()+1))out.push({day:new Date(t),snow:at(a,start,+t)-at(a,start,from),later:+t>start+7*DAY});
+  return out}
+function daily(list,d,level){const days=mornings(d,level),top=Math.max(6,...days.map(x=>x.snow));
+  list.replaceChildren(...days.map(({day,snow,later})=>{const bar=el('i');bar.style.setProperty('--h',snow<.1?'0':Math.max(2,snow/top*64)+'px');
+    const li=el('li',{className:later?'later':''},el('b',{textContent:inches(snow)+'"'}),bar,day.toLocaleDateString([],{weekday:'short'}),el('br'),day.toLocaleDateString([],{month:'numeric',day:'numeric'}));
+    return li}))}
 
 function keep(){try{localStorage.setItem('ski-areas',JSON.stringify(mine))}catch{}
   history.replaceState(null,'','#'+mine.join(','))}
@@ -65,23 +100,27 @@ function add(id){if(!mine.includes(id)){mine.unshift(id);keep();card(id,true)}
 
 async function card(id,first){
   const box=el('article',{id:'a-'+id});first?$('cards').prepend(box):$('cards').append(box);
-  const area=areas.find(a=>a.id===id),remove=el('button',{textContent:'Remove',onclick(){mine=mine.filter(x=>x!==id);keep();box.remove()}});
+  const area=areas.find(a=>a.id===id),remove=el('button',{textContent:'Remove',onclick(){mine=mine.filter(x=>x!==id);keep();box.remove();compare()}});
   remove.setAttribute('aria-label','Remove '+area.name);
   box.append(el('header',{},el('h2',{},area.name+', '+area.region),remove));
   let d;try{const r=await fetch(`data/${id}.json`,{cache:'no-cache'});if(!r.ok)throw 0;d=await r.json()}
   catch{box.append(el('p',{textContent:'Could not load this forecast. Try refreshing the page.'}));return}
+  loaded[id]=d;compare();
   const start=+new Date(d.start),body=el('tbody');
   for(const [k,name] of LEVELS){const L=d.levels[k],row=el('tr',{},el('th',{scope:'row'},name,el('span',{textContent:feet(L.m).toLocaleString()+' ft'})));
-    for(const h of [24,48,72,168]){const part=a=>at(a,start,now+h*HOUR)-at(a,start,now),v=part(L.best),lo=Math.min(v,part(L.low)),hi=Math.max(v,part(L.high));
-      row.append(el('td',{},el('b',{textContent:inches(v)+'"'}),el('span',{textContent:Math.round(lo)===Math.round(hi)?'\u00a0':`${Math.round(lo)}–${Math.round(hi)}`})))}
+    for(const [h] of SPANS)row.append(cell(total(d,k,h)));
     body.append(row)}
-  box.append(el('table',{},el('thead',{},el('tr',{},el('th'),...['24 hours','48 hours','72 hours','7 days'].map(t=>el('th',{scope:'col',textContent:t})))),body));
+  box.append(el('table',{},el('thead',{},el('tr',{},el('th'),...SPANS.map(([,t])=>el('th',{scope:'col',textContent:t})))),body));
+  const when=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric'});
+  box.append(el('h3',{textContent:'Snow depth now'}),...(d.gauges?.length?d.gauges.map(g=>el('p',{className:'depth'},el('b',{textContent:g.inches+'"'}),
+    ` at ${g.name} `,el('span',{className:'soft',textContent:`${g.ft.toLocaleString()} ft, ${g.miles<1?'under 1 mile':g.miles<1.5?'1 mile':Math.round(g.miles)+' miles'} away, ${when(g.time)}`}))):
+    [el('p',{className:'soft',textContent:d.gauges?'No automatic snow gauge nearby. They are mostly in the western US.':'Snow gauge readings were not available at the last update.'})]));
   graph(box,d,start)}
 
 function graph(box,d,start){
   const full=[now,Math.min(now+15*DAY,start+(d.levels.upper.best.length-1)*6*HOUR)];
   let view=[...full],level='upper',shown=new Set(['best']),drag=null,hover=null,tapped=0;
-  const range=el('div',{className:'set'}),heights=el('div',{className:'set'}),keys=el('div',{className:'row keys'});
+  const days=el('ul',{className:'days',tabIndex:0}),range=el('div',{className:'set'}),heights=el('div',{className:'set'}),keys=el('div',{className:'row keys'});
   const plot=el('div',{className:'plot'}),s=svg('svg',{role:'img',tabindex:0}),tip=el('div',{className:'tip',hidden:true});plot.append(s,tip);
   const press=(set,on)=>[...set.children].forEach(b=>b.dataset.v&&b.setAttribute('aria-pressed',b.dataset.v===on));
   const clamp=([a,b])=>{const w=Math.min(Math.max(b-a,12*HOUR),full[1]-full[0]);a=Math.max(full[0],Math.min(a,full[1]-w));return [a,a+w]};
@@ -90,11 +129,13 @@ function graph(box,d,start){
   for(const [t,label,f] of [['−','Zoom out',()=>go([mid()-width(),mid()+width()])],['+','Zoom in',()=>go([mid()-width()/4,mid()+width()/4])],
     ['◀','Earlier',()=>go([view[0]-width()/2,view[1]-width()/2])],['▶','Later',()=>go([view[0]+width()/2,view[1]+width()/2])]]){
     const b=el('button',{textContent:t,title:label,onclick:f});b.setAttribute('aria-label',label);range.append(b)}
-  for(const [k,name] of LEVELS){const b=el('button',{textContent:name,onclick(){level=k;draw()}});b.dataset.v=k;heights.append(b)}
+  for(const [k,name] of LEVELS){const b=el('button',{textContent:name,onclick(){level=k;daily(days,d,level);draw()}});b.dataset.v=k;heights.append(b)}
   keys.append(el('label',{},el('span',{className:'box'}),'Range'));
   for(const k in LINES)if(d.levels.upper[k]){const c=el('input',{type:'checkbox',checked:shown.has(k),onchange(){c.checked?shown.add(k):shown.delete(k);draw()}}),
     key=el('span',{className:'key'});key.style.borderColor=`var(--${k})`;keys.append(el('label',{},c,key,LINES[k]))}
-  box.append(el('div',{className:'row'},range,heights),plot,keys,el('p',{className:'soft',textContent:'Drag across the graph to zoom in. Double-click to see all 15 days.'}));
+  days.setAttribute('aria-label','New snow by 8 AM each morning');daily(days,d,level);
+  box.append(el('div',{className:'row'},heights),el('h3',{textContent:'New snow by 8 AM each morning'}),days,el('p',{className:'soft',textContent:'Snow in the 24 hours before 8 AM, your time; the first one counts from now. Faded days are only a rough guide.'}),
+    el('h3',{textContent:'Total new snow from now'}),el('div',{className:'row'},range),plot,keys,el('p',{className:'soft',textContent:'Drag across the graph to zoom in. Double-click to see all 15 days.'}));
 
   const M={l:38,r:14,t:12,b:38},H=300;let W=800;
   const X=t=>M.l+(t-view[0])/width()*(W-M.l-M.r),T=x=>view[0]+(x-M.l)/(W-M.l-M.r)*width();

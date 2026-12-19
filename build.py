@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+import gauges
 import models
 import nbm
 import outlook
@@ -82,9 +83,15 @@ def main():
     except Exception as e:
         missing("15-day outlook", e)
 
+    depths = None
+    try:
+        depths = gauges.depths(places, now)
+        print(f"Snow depth near {sum(map(bool, depths.values()))} ski areas")
+    except Exception as e:
+        missing("Snow depth now", e)
     try:
         resorts.publish(SITE / "ski" / "data", places, run, now,
-                        resorts.forecast(places, run, ratios, land, crs, transform, weather, ensemble))
+                        resorts.forecast(places, run, ratios, land, crs, transform, weather, ensemble), depths)
         shutil.copy("ski.html", SITE / "ski" / "index.html")
         print(f"{len(places)} ski areas")
     except Exception as e:
