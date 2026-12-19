@@ -34,6 +34,9 @@ dialog>div{padding:12px 14px}#map{flex:1;min-height:200px;padding:0;background:v
 #hits{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px #0003}
 #hits:empty{display:none}#hits button{display:block;width:100%;text-align:left;border:0}#hits button.on{background:var(--hover)}
 article{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 50px #0008;padding:20px;margin:0 0 16px}
+#cards>article{padding:0;border:0;background:none;box-shadow:none}#cards header{margin:16px 0 14px;gap:12px;align-items:center}#cards header .set{flex:none}#cards header h2{flex:1;min-width:0;font-size:1.5rem;line-height:1.25}
+.sect{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 30px #0006;padding:18px 20px;margin:0 0 18px}.sect>:last-child{margin-bottom:0}
+.sect>.head{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}.head h3{font-size:1.1875rem;font-weight:700;line-height:1.3;margin:0}.head p{margin:2px 0 0}
 header{display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin-bottom:8px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:8px 6px;text-align:right;border-top:1px solid var(--line);font-weight:400}
@@ -59,7 +62,7 @@ td b{font-size:1.2rem;font-weight:600}.sum{position:relative;padding-bottom:14px
 .choose{max-height:240px;overflow:auto}.choose div{display:flex;gap:6px;margin:4px 0;align-items:center}.choose button{flex:1;text-align:left;background:var(--hover)}.choose .act{flex:none;color:var(--best);border-color:var(--best)}.choose span{flex:none;color:var(--ink2);padding:0 4px}
 #compare tbody a{color:inherit;font-weight:600;text-decoration:none}#compare tbody a:hover{text-decoration:underline}#compare tbody tr:not(.region){cursor:pointer}#compare .region th{padding:9px 12px;border:0;background:var(--group);color:var(--ink);font-size:1.1875rem;font-weight:700;line-height:1.3}#compare tbody+tbody .region th{border-top:26px solid var(--card)}#compare .region+tr>*{border-top:0}#compare .tools{margin:0}#compare .tools>button{padding:4px 9px;font-size:.875rem}#compare tbody tr:not(.region):hover,#compare .fresh{background:var(--hover)}.back{margin:0 0 12px}#compare td b{font-size:1.125rem}#compare .row{margin:0 0 6px;justify-content:space-between}
 h3{font-size:.9375rem;font-weight:600;margin:14px 0 6px}
-.read{margin:0 0 6px;font-size:.875rem}.panel{margin-top:16px}.title{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline;justify-content:space-between}.title h3,.title .read{margin:0 0 4px}.title .read{font-variant-numeric:tabular-nums}.plot svg .n{fill:var(--ink);font-weight:600}
+.read{margin:0 0 6px;font-size:.875rem}.panel{margin-top:16px}.title{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline;justify-content:space-between}.title h4,.title .read{margin:0 0 4px}.title h4{font-size:.9375rem;font-weight:600}.panel+.panel,.keys+.panel{margin-top:26px}.title .read{font-variant-numeric:tabular-nums}.plot svg .n{fill:var(--ink);font-weight:600}
 article h4{margin:12px 0 4px;font-size:.875rem}.now{max-width:520px}.now td{white-space:nowrap}.way{width:17px;height:17px;margin-right:6px;vertical-align:-2px}.arrows{display:block;width:100%;height:36px}.arrows text{fill:var(--ink2);font-size:10.5px}.now b{font-size:1.05rem!important}.sky{margin:0 0 2px}.sky b{font-size:1.2rem;font-weight:600}
 @media (min-width:761px){.span{position:sticky;top:0;z-index:2;background:var(--card);padding:8px 0;margin:10px 0 0}}
 .state{display:inline-block;padding:1px 8px;border:1px solid currentColor;border-radius:99px;font-size:.8125rem;font-weight:600;margin-right:6px}.yes{color:#4cc95e}.no{color:#ff8a80}.part{color:#e5b04a}
@@ -67,7 +70,7 @@ details{margin:6px 0}summary{cursor:pointer;color:var(--best)}details h4{margin:
 .runs{margin:0;padding:0;list-style:none;columns:240px;column-gap:24px;font-size:.875rem}.runs li{display:flex;justify-content:space-between;gap:8px;break-inside:avoid;padding:2px 0;border-bottom:1px solid var(--line)}.runs b{font-weight:600;white-space:nowrap}
 .depth{margin:0 0 4px}.depth b{font-size:1.2rem;font-weight:600}
 .warn{color:#ff8a80;font-weight:600}
-@media (max-width:560px){main{padding:10px}article{padding:12px}th,td{padding:7px 3px}td b{font-size:1.05rem}}
+@media (max-width:560px){main{padding:10px}article{padding:12px}.sect{padding:14px 12px;margin-bottom:14px}#cards header h2{font-size:1.3rem}th,td{padding:7px 3px}td b{font-size:1.05rem}}
 main{position:relative}#sync{position:absolute;top:20px;right:16px;z-index:3;display:flex;align-items:center;gap:7px;padding:4px 11px;font-size:.8125rem;border-radius:99px}h1{padding-right:84px}
 #sync::before{content:"";width:9px;height:9px;border-radius:50%;background:#8b9096}#sync.on::before{background:#22a559}#sync.failed::before{background:#e8850c}
 body.full #sync{position:fixed;top:12px;right:12px;background:var(--card);box-shadow:0 2px 8px #0004}
@@ -352,8 +355,10 @@ function add(id){if(!mine.includes(id)){mine.unshift(id);keep();ensureCard(id,tr
 const STATUS='https://raw.githubusercontent.com/SURMOfficial/caltopo-snowfall/status/status.json';
 let open={};const statuses=fetch(STATUS).then(r=>{if(!r.ok)throw 0;return r.json()}).then(s=>{open=s.areas;compare();return open}).catch(()=>null);
 const safe=u=>/^https?:\/\//i.test(u||'')?u:null,STATE={open:['Open','yes'],part:['Partly open','part'],closed:['Closed','no']};
+// One group on a place's page: its own card, with a heading and a line that says what it is
+function part(box,title,note){const p=el('section',{className:'sect'}),h=el('h3',{textContent:title});p.append(el('div',{className:'head'},h,...(note?[el('p',{className:'soft',textContent:note})]:[])));
+  h.id='h'+(part.n=(part.n||0)+1);p.setAttribute('aria-labelledby',h.id);box.append(p);return p}
 async function mountain(box,area){const all=await statuses,s=all?.[area.id],name=area.name,page=safe(s?.page),site=safe(area.web);
-  box.append(el('h3',{textContent:'Open terrain now'}));
   if(s?.runs){const when=new Date(s.checked),late=Date.now()-when>3*HOUR;
     const more=[s.acres&&`${s.acres[0].toLocaleString()} of ${s.acres[1].toLocaleString()} acres`,`${s.runs[0]} of ${s.runs[1]} runs`,s.lifts&&`${s.lifts[0]} of ${s.lifts[1]} lifts`].filter(Boolean).join(', ');
     box.append(el('p',{className:'depth'},el('span',{className:'state '+(s.open?'yes':'no'),textContent:s.open?'Open':'Reported closed'}),el('b',{textContent:s.percent+'%'}),` of ${s.by==='area'?'terrain':'runs'} open `,el('span',{className:'soft',textContent:more})),
@@ -373,7 +378,7 @@ async function card(id,first){
   const area=info(id),edit=el('button',{textContent:'Edit',onclick:()=>pickSpot(id)});
   const remove=el('button',{onclick:()=>mine.includes(id)?closePlace(()=>{mine=mine.filter(x=>x!==id);box.remove();keep();compare()}):quickAdd(id)});
   box.update=()=>{const has=mine.includes(id);edit.hidden=!has||!area.points;remove.textContent=has?'Remove':'+ Add to my list';remove.setAttribute('aria-label',has?'Remove '+area.name:`Add ${area.name} to my list`)};box.update();
-  box.append(el('button',{className:'back',textContent:'←',title:'All places',ariaLabel:'Back to all places',onclick:()=>closePlace()}),el('header',{},el('h2',{},label(area)),el('div',{className:'set'},edit,remove)));
+  box.append(el('header',{},el('button',{className:'back',textContent:'←',title:'All places',ariaLabel:'Back to all places',onclick:()=>closePlace()}),el('h2',{},label(area)),el('div',{className:'set'},edit,remove)));
   let d;try{d=await forecast(area)}
   catch(e){failed[id]=1;compare();box.append(el('p',{textContent:e instanceof RangeError?'This spot is outside the area the forecast covers.':'Could not load this forecast. Try refreshing the page.'}));return}
   if(!box.isConnected)return;
@@ -382,10 +387,10 @@ async function card(id,first){
   for(const [k,name] of LEVELS){const L=d.levels[k],row=el('tr',{},el('th',{scope:'row'},name,el('span',{textContent:feet(L.m).toLocaleString()+' ft'})));
     for(const [h] of SPANS)row.append(cell(total(d,k,h),h));
     body.append(row)}
-  box.append(el('table',{},el('thead',{},el('tr',{},el('th'),...SPANS.map(([,t])=>el('th',{scope:'col'},...brief_(t))))),body));
-  const weather=airOf(area,d);graph(box,d,start,weather);
-  const here=el('div');box.append(here);rightNow(here,area,d,weather);
-  if(!area.points){const now=el('div');box.append(now);mountain(now,area)}}
+  part(box,'Snow forecast','New snow from now, with the range between forecasts.').append(el('table',{},el('thead',{},el('tr',{},el('th'),...SPANS.map(([,t])=>el('th',{scope:'col'},...brief_(t))))),body));
+  const weather=airOf(area,d);graph(part(box,'Forecast graphs','Snow, temperature and wind. Pick an elevation and how far ahead to look.'),d,start,weather);
+  rightNow(part(box,'Current conditions','Estimated from the latest forecast for this hour, not measured.'),part(box,'Nearby measurements','Latest readings from snow gauges and weather stations.'),area,d,weather);
+  if(!area.points)mountain(part(box,'Mountain status','Open terrain, runs and lifts.'),area)}
 
 // New snow in the 24 hours up to 8 AM each morning; the first one counts from now.
 function mornings(end){const out=[],t=new Date(now);t.setHours(8,0,0,0);if(+t<=now)t.setDate(t.getDate()+1);
@@ -420,7 +425,7 @@ function graph(box,d,start,weather){
   for(const [k,name] of LEVELS){const b=el('button',{textContent:name,onclick(){level=k;draw()}});b.dataset.v=k;heights.append(b)}
   for(const k in LINES)if(d.levels.upper[k]){const c=el('input',{type:'checkbox',checked:shown.has(k),onchange(){c.checked?shown.add(k):shown.delete(k);draw()}}),
     key=el('span',{className:'key'});key.style.borderColor=`var(--${k})`;keys.append(el('label',{},c,key,LINES[k]))}
-  const panel=(title,H)=>{const p={H,head:el('h3',{textContent:title}),read:el('p',{className:'read'}),s:svg('svg',{role:'img',tabindex:0}),plot:el('div',{className:'plot'})};p.s.style.height=H+'px';p.plot.append(p.s);p.box=el('div',{className:'panel'},el('div',{className:'title'},p.head,p.read),p.plot);listen(p.s);return p};
+  const panel=(title,H)=>{const p={H,head:el('h4',{textContent:title}),read:el('p',{className:'read'}),s:svg('svg',{role:'img',tabindex:0}),plot:el('div',{className:'plot'})};p.s.style.height=H+'px';p.plot.append(p.s);p.box=el('div',{className:'panel'},el('div',{className:'title'},p.head,p.read),p.plot);listen(p.s);return p};
   const snow=panel('New snow',150),sum=panel('Total new snow from now',270),warm=panel('Temperature',160),blow=panel('Wind, mph',160),tip=el('div',{className:'tip',hidden:true}),waiting=el('p',{className:'soft',textContent:'Loading temperature and wind…'});
   sum.plot.append(tip);const arrows=svg('svg',{class:'arrows','aria-hidden':true});blow.plot.before(arrows);warm.box.hidden=blow.box.hidden=true;
   box.append(el('div',{className:'row span'},heights,range),snow.box,sum.box,models,warm.box,blow.box,waiting,
@@ -536,16 +541,16 @@ async function stations(a){
   return (await Promise.all(pick.map(x=>get(`https://api.weather.gov/stations/${x.id}/observations/latest`).then(({properties:p})=>({...x,time:+new Date(p.timestamp),...(fits(x)&&{temp:f(value(p.temperature)),wind:mph(value(p.windSpeed)),gust:mph(value(p.windGust))}),sky:p.textDescription||null})).catch(()=>null)))).filter(Boolean).filter(x=>Date.now()-x.time<2*HOUR).sort((x,y)=>x.miles-y.miles)}
 // Compass direction from a place to a station, such as SE
 const toward=(a,lat,lon)=>{const r=Math.PI/180,x=(lon-a.lon)*Math.cos((lat+a.lat)/2*r),y=lat-a.lat;return compass((Math.atan2(x,y)/r+360)%360)};
-const windCell=(v,d)=>{if(v<1)return el('b',{textContent:'Calm'});const s=svg('svg',{class:'way',viewBox:'-9 -9 18 18','aria-hidden':true});s.append(arrow(0,0,d));return el('b',{},s,`${v} mph ${compass(d)}`)};
-function rightNow(box,a,d,weather){
+const windCell=(v,d,unit=' mph')=>{if(v<1)return el('b',{textContent:'Calm'});const s=svg('svg',{class:'way',viewBox:'-9 -9 18 18','aria-hidden':true});s.append(arrow(0,0,d));return el('b',{},s,`${v}${unit} ${compass(d)}`)};
+function rightNow(box,near,a,d,weather){
   const when=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric'}),est=el('div',{},el('p',{className:'soft',textContent:'Loading…'})),seen=el('div');
   const from=x=>` ${x.ft?`${Math.round(x.ft).toLocaleString()} ft, `:''}${x.miles<1?'under 1 mile':x.miles<1.5?'1 mile':Math.round(x.miles)+' miles'}${x.lat==null?' away':' '+toward(a,x.lat,x.lon)}, ${when(x.time)}`;
   const row=(bold,name,x)=>el('p',{className:'depth'},el('b',{textContent:bold}),` at ${name} `,el('span',{className:'soft',textContent:from(x)}));
   const gauges=d.gauges?.length?d.gauges.map(g=>row(g.inches+'" of snow on the ground',g.name,{...g,time:g.time})):[el('p',{className:'soft',textContent:d.gauges?'No automatic snow gauge nearby at a similar height. They are mostly in the western US.':'Snow gauge readings were not available at the last update.'})];
-  box.append(el('h3',{textContent:'Right now'}),est,el('h4',{textContent:'Measured nearby'}),...gauges,seen);
+  box.append(est);near.append(...gauges,seen);
   weather.then(air=>{const t=Math.max(Date.now(),now),sky=skyAt(air.middle,t),sun=sunUp(a.lat,a.lon,t),body=el('tbody');
-    for(const [k,name] of LEVELS){const v=x=>Math.round(reading(air,k,x,t));body.append(el('tr',{},el('th',{scope:'row',textContent:name}),el('td',{},el('b',{textContent:v('temp')+'°F'})),el('td',{},windCell(v('wind'),fromAt(air,k,t))),el('td',{},el('b',{textContent:v('gust')+' mph'}))))}
-    est.replaceChildren(...(sky!=null?[el('p',{className:'sky'},el('b',{textContent:skyWords(sky,sun)}),` ${Math.round(sky/5)*5}% cloud cover`)]:[]),el('table',{className:'now'},el('thead',{},el('tr',{},...['','Temperature','Wind','Gusts'].map(x=>el('th',{scope:'col',textContent:x})))),body),el('p',{className:'soft',textContent:'Estimates from the latest forecast for this hour, not measurements.'}))})
+    for(const [k,name] of LEVELS){const v=x=>Math.round(reading(air,k,x,t));body.append(el('tr',{},el('th',{scope:'row',textContent:name}),el('td',{},el('b',{textContent:v('temp')+'°F'})),el('td',{},windCell(v('wind'),fromAt(air,k,t),'')),el('td',{},el('b',{textContent:v('gust')}))))}
+    est.replaceChildren(...(sky!=null?[el('p',{className:'sky'},el('b',{textContent:skyWords(sky,sun)}),` ${Math.round(sky/5)*5}% cloud cover`)]:[]),el('table',{className:'now'},el('thead',{},el('tr',{},...['','Temperature','Wind, mph','Gusts, mph'].map(x=>el('th',{scope:'col',textContent:x})))),body))})
     .catch(()=>est.replaceChildren(el('p',{className:'soft',textContent:'Estimated temperature and wind are not available right now.'})));
   stations(a).then(list=>{const t=list.find(x=>x.temp!=null),w=list.find(x=>x.wind!=null),s=list.find(x=>x.sky),gust=w?.gust>w?.wind+1?`, gusts ${Math.round(w.gust)}`:'';
     seen.append(...(t?[row(Math.round(t.temp)+'°F',t.name,t)]:[]),...(w?[row((w.wind<1?'Calm wind':Math.round(w.wind)+' mph wind')+gust,w.name,w)]:[]),...(s?[row(s.sky,s.name,s)]:[]),...(t||w||s?[]:[el('p',{className:'soft',textContent:'No weather station nearby at a similar height has a recent reading.'})]))})
