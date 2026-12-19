@@ -15,6 +15,8 @@ The web page has the legend, the forecast period and the last update time.
 ## Ski area dashboard
 https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour and 7-day totals at base, middle and upper elevation, and a zoomable 15-day graph, for any listed ski area. A table compares your areas, each area shows new snow by 8 AM each morning, and `gauges.py` adds snow depth now from nearby USDA NRCS mountain gauges (mostly western US).
 
+**Open terrain:** `status.py` reads what is open from the resorts that publish it in a readable form (25 ski areas) and `.github/workflows/status.yml` saves it every hour as `status.json` on the `status` branch, which the page reads. Other ski areas get a link to their website.
+
 **Custom locations:** pick a base and a top on a map. `spots.py` publishes the data behind the forecasts in small files, and `point.js` does the same sums in the browser as `resorts.py`, each level at its own point (the middle is halfway between the two, in place and height). `tests/test_spots.py` checks that both give the same numbers. `leaflet/` is the Leaflet 1.9.4 map library (BSD-2-Clause); the map is OpenTopoMap and the heights come from the public Terrain Tiles on AWS. `resorts.json` is the list (from OpenSkiMap / OpenStreetMap, ODbL; areas without mapped elevations are left out), `resorts.py` makes the forecasts and `ski.html` is the page.
 
 ## How it works

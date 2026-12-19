@@ -47,6 +47,10 @@ h3{font-size:.9375rem;font-weight:600;margin:14px 0 6px}
 .days li{flex:1 0 38px}.days b{display:block;color:var(--ink);font-size:.875rem;font-weight:600}
 .days i{display:flex;align-items:flex-end;justify-content:center;height:64px;border-bottom:1px solid var(--line);margin-bottom:4px}
 .days i::before{content:"";width:min(24px,70%);height:var(--h);background:var(--best);border-radius:4px 4px 0 0}.days .later i::before{opacity:.45}
+.state{display:inline-block;padding:1px 8px;border:1px solid currentColor;border-radius:99px;font-size:.8125rem;font-weight:600;margin-right:6px}.yes{color:#087a1a}.no{color:#b3261e}.part{color:#8a5a00}
+@media (prefers-color-scheme:dark){.yes{color:#4cc95e}.no{color:#ff8a80}.part{color:#e5b04a}}
+details{margin:6px 0}summary{cursor:pointer;color:var(--best)}details h4{margin:10px 0 4px;font-size:.875rem}
+.runs{margin:0;padding:0;list-style:none;columns:240px;column-gap:24px;font-size:.875rem}.runs li{display:flex;justify-content:space-between;gap:8px;break-inside:avoid;padding:2px 0;border-bottom:1px solid var(--line)}.runs b{font-weight:600;white-space:nowrap}
 .depth{margin:0 0 4px}.depth b{font-size:1.2rem;font-weight:600}
 .warn{color:#b3261e;font-weight:600}@media (prefers-color-scheme:dark){.warn{color:#ff8a80}}
 @media (max-width:560px){main{padding:10px}article{padding:12px}th,td{padding:7px 3px}td b{font-size:1.05rem}}
@@ -64,6 +68,7 @@ h3{font-size:.9375rem;font-weight:600;margin:14px 0 6px}
 <article id="compare" hidden></article>
 <div id="cards"></div>
 <p class="soft">Forecasts are inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts; measured snow often lands outside it. Days 1–7 use the model mix: half NWS blend, half ECMWF, GFS and Canada's GDPS adjusted for terrain. After that the line follows the average of 31 GFS ensemble runs, so it shows whether a snowy or dry stretch is likely rather than a dependable amount.</p>
+<p class="soft">Open terrain comes from the resorts' own reports, checked about once an hour. The percentage is by area where the resort gives acres, otherwise by number of runs. Always check the resort's conditions page before you go.</p>
 <p class="soft">Snow depth now comes from automatic mountain gauges near each ski area, not from the resorts. Depth changes a lot over short distances, and these readings are automatic and unchecked.</p>
 <p class="soft">Base, middle and upper amounts are estimates from mapped heights, not measurements or resort reports. Not an official forecast, and not for judging avalanche conditions. Your list, including custom locations, is saved in this browser and in the page address, so you can bookmark or share it.</p>
 <p class="soft"><a href="../">Map layers for CalTopo</a>. Ski areas: <a href="https://openskimap.org">OpenSkiMap</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Data, modified here: NOAA/NWS NBM, GFS and GEFS; ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); Environment and Climate Change Canada GDPS (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Snow depth: USDA NRCS. Heights you pick: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> on AWS. Terrain: CHELSA V2.1 and NOAA ETOPO 2022.</p>
@@ -114,7 +119,7 @@ function compare(){
   const heights=el('div',{className:'set'},...LEVELS.map(([k,name])=>{const b=el('button',{textContent:name,onclick(){height=k;compare()}});b.setAttribute('aria-pressed',k===height);return b}));
   const head=el('tr',{},el('th',{scope:'col'}),...SPANS.map(([h,name])=>{const on=h===sorted,th=el('th',{scope:'col'},el('button',{textContent:name+(on?' ▼':''),title:'Sort by '+name,onclick(){sorted=h;compare()}}));
     if(on)th.setAttribute('aria-sort','descending');return th}));
-  const body=rows.map(({id,d})=>el('tr',{},el('th',{scope:'row'},el('a',{href:'#',textContent:label(d),onclick(e){e.preventDefault();document.getElementById('a-'+id).scrollIntoView({behavior:'smooth'})}})),...SPANS.map(([h])=>cell(total(d,height,h)))));
+  const body=rows.map(({id,d})=>el('tr',{},el('th',{scope:'row'},el('a',{href:'#',textContent:label(d),onclick(e){e.preventDefault();document.getElementById('a-'+id).scrollIntoView({behavior:'smooth'})}}),...(open[id]?.runs?[el('span',{textContent:(open[id].open?'':'Reported closed, ')+open[id].percent+`% of ${open[id].by==='area'?'terrain':'runs'} open`})]:[])),...SPANS.map(([h])=>cell(total(d,height,h)))));
   $('compare').replaceChildren(el('div',{className:'row'},el('h2',{textContent:'Who gets the most'}),heights),el('table',{},el('thead',{},head),el('tbody',{},...body)))}
 
 // New snow in the 24 hours up to 8 AM each morning; the first one counts from now.
@@ -132,6 +137,24 @@ function keep(){try{localStorage.setItem('ski-areas',JSON.stringify(mine))}catch
 function add(id){if(!mine.includes(id)){mine.unshift(id);keep();card(id,true)}
   $('q').value='';$('hits').replaceChildren();document.getElementById('a-'+id)?.scrollIntoView({block:'nearest'})}
 
+// Updated every hour by .github/workflows/status.yml, on its own branch
+const STATUS='https://raw.githubusercontent.com/SURMOfficial/caltopo-snowfall/status/status.json';
+let open={};const statuses=fetch(STATUS).then(r=>{if(!r.ok)throw 0;return r.json()}).then(s=>{open=s.areas;compare();return open}).catch(()=>null);
+const safe=u=>/^https?:\/\//i.test(u||'')?u:null,STATE={open:['Open','yes'],part:['Partly open','part'],closed:['Closed','no']};
+async function mountain(box,area){const all=await statuses,s=all?.[area.id],name=area.name,page=safe(s?.page),site=page||safe(area.web);
+  box.append(el('h3',{textContent:'Open terrain now'}));
+  if(s?.runs){const when=new Date(s.checked),late=Date.now()-when>3*HOUR;
+    const more=[s.acres&&`${s.acres[0].toLocaleString()} of ${s.acres[1].toLocaleString()} acres`,`${s.runs[0]} of ${s.runs[1]} runs`,s.lifts&&`${s.lifts[0]} of ${s.lifts[1]} lifts`].filter(Boolean).join(', ');
+    box.append(el('p',{className:'depth'},el('span',{className:'state '+(s.open?'yes':'no'),textContent:s.open?'Open':'Reported closed'}),el('b',{textContent:s.percent+'%'}),` of ${s.by==='area'?'terrain':'runs'} open `,el('span',{className:'soft',textContent:more})),
+      el('p',{className:late?'warn':'soft',textContent:'Checked '+when.toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})+(late?'. This may be out of date.':'. Lifts may show as closed after hours.')}));
+    const list=el('details',{},el('summary',{textContent:'Status of each run'}));
+    list.ontoggle=()=>{if(list.childElementCount>1)return;const order={open:0,part:1,closed:2};
+      for(const g of s.groups)list.append(el('h4',{textContent:`${g.name}: ${g.runs.filter(r=>r[1]!=='closed').length} of ${g.runs.length} open`}),
+        el('ul',{className:'runs'},...[...g.runs].sort((a,b)=>order[a[1]]-order[b[1]]||a[0].localeCompare(b[0])).map(([n,v])=>el('li',{},n,el('b',{className:STATE[v][1],textContent:STATE[v][0]})))))};
+    box.append(list)}
+  else box.append(el('p',{className:'soft',textContent:all?'This ski area does not share its run status in a form this page can read.':'Run status could not be loaded.'}));
+  if(site)box.append(el('p',{},el('a',{href:site,target:'_blank',rel:'noopener',textContent:(page?'Current conditions at ':'Website of ')+name})))}
+
 async function card(id,first){
   const box=el('article',{id:'a-'+id});first?$('cards').prepend(box):$('cards').append(box);
   const area=info(id),remove=el('button',{textContent:'Remove',onclick(){mine=mine.filter(x=>x!==id);keep();box.remove();compare()}});
@@ -146,6 +169,7 @@ async function card(id,first){
     for(const [h] of SPANS)row.append(cell(total(d,k,h)));
     body.append(row)}
   box.append(el('table',{},el('thead',{},el('tr',{},el('th'),...SPANS.map(([,t])=>el('th',{scope:'col',textContent:t})))),body));
+  if(!area.points){const now=el('div');box.append(now);mountain(now,area)}
   const when=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric'});
   box.append(el('h3',{textContent:'Snow depth now'}),...(d.gauges?.length?d.gauges.map(g=>el('p',{className:'depth'},el('b',{textContent:g.inches+'"'}),
     ` at ${g.name} `,el('span',{className:'soft',textContent:`${g.ft.toLocaleString()} ft, ${g.miles<1?'under 1 mile':g.miles<1.5?'1 mile':Math.round(g.miles)+' miles'} away, ${when(g.time)}`}))):
