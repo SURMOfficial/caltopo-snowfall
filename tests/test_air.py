@@ -28,7 +28,7 @@ def test_at_heights():
 
 
 def test_surface_may_end_early_but_not_in_the_first_week():
-    got = {"temp": np.zeros((2, 2)), "wind": np.zeros((2, 2)), "gust": np.zeros((2, 2))}
+    got = {"temp": np.zeros((2, 2)), "wind": np.zeros((2, 2)), "gust": np.zeros((2, 2)), "east": np.zeros((2, 2)), "north": np.zeros((2, 2))}
 
     def until(last):
         def read(run, h):
@@ -48,8 +48,8 @@ def test_free_air_from_an_older_run_lines_up():
     def read(run, h):
         if run == RUN:
             raise LookupError("not there yet")
-        return np.full((5, 2, 2), h), np.full((5, 2, 2), 1), grid
-    hours, warm, _, _ = air.load_free(RUN, read)
+        return np.full((5, 2, 2), h), *[np.full((5, 2, 2), 1)] * 3, grid
+    hours, warm, *_ = air.load_free(RUN, read)
     assert hours[0] == 0 and warm[0, 0, 0, 0] == 6 and hours[-1] == 378
 
 
@@ -63,11 +63,15 @@ def test_page_reads_the_files(tmp_path):
     daily = np.array([5 * np.sin(h / 24 * 2 * np.pi) for h in hours])
     flat = lambda v: np.broadcast_to(np.asarray(v, dtype="float32").reshape(-1, 1, 1), (len(np.ravel(v)), *low))
     near = hours, {"temp": spots.whole(flat(daily - 3), "int16", air.WARM), "wind": spots.whole(flat(np.full(len(hours), 5)), "uint8", air.WIND),
-                   "gust": spots.whole(flat(np.full(len(hours), 9)), "uint8", air.WIND), "sky": spots.whole(flat(np.arange(16) * 5), "uint8", 1)}
+                   "gust": spots.whole(flat(np.full(len(hours), 9)), "uint8", air.WIND), "sky": spots.whole(flat(np.arange(16) * 5), "uint8", 1),
+                   "east": spots.whole(flat(np.full(len(hours), 5)), "int8", air.WAY), "north": spots.whole(flat(np.zeros(len(hours))), "int8", air.WAY)}   # from the west
     grid, n = Affine(.5, 0, -125.25, 0, -.5, 48.25), 50
     warm = np.array([10 - 6 * z / 1000 for z in air.HEIGHTS]).reshape(1, -1, 1, 1) * np.ones((len(air.FREE), 1, n, n))
     wind = np.array([4 + 4 * z / 1000 for z in air.HEIGHTS]).reshape(1, -1, 1, 1) * np.ones((len(air.FREE), 1, n, n))
-    free = air.FREE, spots.whole(warm, "int16", air.WARM), spots.whole(wind, "uint8", air.WIND), grid
+    # The open air comes from the west at 2000 m and from the north-west at 3000 m
+    east = np.array([4, 6, 8, 7.07, 7]).reshape(1, -1, 1, 1) * np.ones(warm.shape)
+    north = np.array([0, 0, 0, -7.07, -7]).reshape(1, -1, 1, 1) * np.ones(warm.shape)
+    free = air.FREE, spots.whole(warm, "int16", air.WARM), spots.whole(wind, "uint8", air.WIND), *(spots.whole(v, "int8", air.WAY) for v in (east, north)), grid
     assert air.publish(tmp_path / "air", RUN, height, crs, TRANSFORM, near, free) == 9
     points = ["41.1,-112.3,2000", "41.1,-112.3,3000", "20,-140,100"]
     same, higher, outside = map(json.loads, subprocess.run(["node", "tests/run_air.mjs", str(tmp_path), *points], capture_output=True, text=True, check=True).stdout.splitlines())
@@ -78,4 +82,5 @@ def test_page_reads_the_files(tmp_path):
     assert np.allclose(a["temp"][:len(hours)], daily - 3, atol=.13)                                   # at the ground it is the NBM
     assert np.allclose(a["temp"][len(hours):], [5 * np.sin(h / 24 * 2 * np.pi) - 3 for h in range(270, 385, 6)], atol=.3)   # and its daily swing goes on
     assert a["wind"] == pytest.approx([5] * len(a["wind"]), abs=.2) and a["gust"] == pytest.approx([9] * len(a["gust"]), abs=.3)
+    assert a["from"] == pytest.approx([270] * len(a["from"]), abs=1) and b["from"] == pytest.approx([315] * len(b["from"]), abs=2)
     assert np.mean(np.subtract(a["temp"], b["temp"])) > 3 and np.mean(b["wind"]) > 5                  # colder and windier higher up

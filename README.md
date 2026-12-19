@@ -29,7 +29,7 @@ https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour, 7
 
 **Custom locations:** pick a base and a top on a map. `spots.py` publishes the data behind the forecasts in small files, and `point.js` does the same sums in the browser as `resorts.py`, each level at its own point (the middle is halfway between the two, in place and height). `tests/test_spots.py` checks that both give the same numbers. `leaflet/` is the Leaflet 1.9.4 map library (BSD-2-Clause); the map is OpenTopoMap and the heights come from the public Terrain Tiles on AWS. `resorts.json` is the list (from OpenSkiMap / OpenStreetMap, ODbL; areas without mapped elevations are left out), `resorts.py` makes the forecasts and `ski.html` is the page.
 
-**Temperature and wind:** `air.py` publishes the NWS blend's temperature, wind, gusts and cloud cover, plus the GFS's open air at fixed heights, in small files. `point.js` turns them into values at each elevation. Readings from nearby stations come straight from api.weather.gov and api.weather.gc.ca.
+**Temperature and wind:** `air.py` publishes the NWS blend's temperature, wind, gusts and cloud cover, plus the GFS's open air at fixed heights, in small files. `point.js` turns them into values at each elevation, including the direction the wind comes from. Readings from nearby stations come straight from api.weather.gov and api.weather.gc.ca.
 
 **Map details:** `features.js` draws roads, trails, lifts and names over the satellite pictures, with MapLibre GL JS (BSD-3-Clause, loaded from jsDelivr) and OpenFreeMap's OpenStreetMap data.
 

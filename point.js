@@ -1,7 +1,7 @@
 // Forecast for any point, from the files spots.py makes. Same sums as resorts.py, which also explains them.
 // Works in the page and in Node: createPoint(url => Promise<ArrayBuffer>) with urls relative to the data folder.
 globalThis.createPoint = load => {
-  const TYPES = { uint8: Uint8Array, uint16: Uint16Array, int16: Int16Array };
+  const TYPES = { uint8: Uint8Array, uint16: Uint16Array, int16: Int16Array, int8: Int8Array };
   const cache = new Map(), clip = (v, a, b) => Math.min(Math.max(v, a), b);
   let index;
   const ready = () => index ??= load("index.json").then(b => JSON.parse(new TextDecoder().decode(b)));
@@ -103,15 +103,16 @@ globalThis.createPoint = load => {
     return { ...(timing && { timing }), m: Math.round(metres), best, low: low.map((v, i) => Math.min(v, best[i])), high, ...out };
   }
   // Temperature (C), wind and gusts (m/s) at heights above one point, and cloud cover (%), from the files of air.py.
-  // {start, hours, sky, levels: {name: {temp, wind, gust}}}: one value for each of the hours, sky only for the first of them
+  // {start, hours, sky, levels: {name: {temp, wind, gust, from}}}: one value for each of the hours, sky only for the first of them.
+  // "from" is where the wind comes from, in degrees clockwise from north
   let airIndex;
   async function air(lat, lon, heights) {
     const ix = await (airIndex ??= load("air/index.json").then(b => JSON.parse(new TextDecoder().decode(b))).catch(e => { airIndex = undefined; throw e }));
     const [r, c] = cell(ix, lat, lon), name = tileOf(ix, r, c);
     if (!name || !ix.tiles.includes(name)) throw new RangeError("outside the forecast area");
-    const T = await file(`air/${name}`, ix.start), S = ix.tile / ix.coarse, o = Math.floor(r % ix.tile / ix.coarse) * S + Math.floor(c % ix.tile / ix.coarse);
+    const T = await file(`air/${name}`, ix.start + "-2")   /* 2: files with wind direction, not ones a browser kept from before */, S = ix.tile / ix.coarse, o = Math.floor(r % ix.tile / ix.coarse) * S + Math.floor(c % ix.tile / ix.coarse);
     const here = (k, i = 0) => T[k].data[i * S * S + o] * T[k].scale, ground = here("height"), g = T.grids.free;
-    const x = (lon - g[0]) / g[2] - .5, y = (lat - g[1]) / g[3] - .5, n = ix.heights.length, open = { warm: bilinear(T.warm, x, y), blow: bilinear(T.blow, x, y) };
+    const x = (lon - g[0]) / g[2] - .5, y = (lat - g[1]) / g[3] - .5, n = ix.heights.length, open = { warm: bilinear(T.warm, x, y), blow: bilinear(T.blow, x, y), east: bilinear(T["to-east"], x, y), north: bilinear(T["to-north"], x, y) };
     // The open air at a height and hour, from its values at a few heights every 6 hours
     const free = (k, m, h) => {
       const i = clip((m - ix.heights[0]) / (ix.heights[1] - ix.heights[0]), 0, n - 1), lo = Math.min(Math.floor(i), n - 2);
@@ -119,6 +120,9 @@ globalThis.createPoint = load => {
       const s = Math.max(ix.free.findLastIndex(v => v <= h), 0), e = Math.min(s + 1, ix.free.length - 1), f = e > s ? clip((h - ix.free[s]) / (ix.free[e] - ix.free[s]), 0, 1) : 0;
       return at(s) * (1 - f) + at(e) * f;
     };
+    // The wind near the ground, turned as much as the open air turns between there and the height; less when that is nearly calm
+    const from = (e, n) => Math.atan2(-e, -n) * 180 / Math.PI, aloft = (m, h) => from(free("east", m, h), free("north", m, h)), round = a => (a % 360 + 360) % 360;
+    const turn = (m, h) => (round(aloft(m, h) - aloft(ground, h) + 180) - 180) * clip(Math.min(...[m, ground].map(z => Math.hypot(free("east", z, h), free("north", z, h)))) / 3, 0, 1);
     // After the NWS blend ends: the 31-run average temperature, or else the GFS
     let average;
     try { const main = await ready(), G = main.gefs, grid = G.grid, gx = (lon - grid[0]) / grid[2] - .5, gy = (lat - grid[1]) / grid[3] - .5, i = Math.floor(gx / main.block), j = Math.floor(gy / main.block);
@@ -134,7 +138,8 @@ globalThis.createPoint = load => {
       const offset = later.map(h => { const same = recent.filter(v => (h - v) % 24 === 0), hs = same.length ? same : recent; return mean(of(temp, hs)) - mean(hs.map(model)) });
       const calm = clip(mean(of(wind, recent)) / Math.max(mean(recent.map(h => free("blow", m, h))), 1), .2, 1.5), gusty = clip(mean(of(gust, recent)) / Math.max(mean(of(wind, recent)), .5), 1, 3);
       const after = later.map(h => free("blow", m, h) * calm);
-      return [level, { temp: [...temp, ...later.map((h, i) => model(h) + offset[i])], wind: [...wind, ...after], gust: [...gust, ...after.map(v => v * gusty)] }];
+      return [level, { temp: [...temp, ...later.map((h, i) => model(h) + offset[i])], wind: [...wind, ...after], gust: [...gust, ...after.map(v => v * gusty)],
+        from: [...near.map((h, i) => round(from(here("east", i), here("north", i)) + turn(m, h))), ...later.map(h => round(aloft(m, h)))] }];
     }));
     return { start: ix.start, hours, levels, sky: near.slice(0, T.sky.shape[0]).map((_, i) => here("sky", i)) };
   }
