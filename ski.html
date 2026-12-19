@@ -31,7 +31,7 @@ dialog>div{padding:12px 14px}#map{flex:1;min-height:200px;padding:0;background:v
 .pin::before{content:"";position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#257de0;border:2px solid #fff;box-shadow:0 0 3px #000}.pin.top::before{background:#f47230}
 #syncer{width:min(520px,96vw);height:fit-content;max-height:94dvh;overflow:auto}#syncer .set{margin:10px 0}#code{width:100%;font-family:ui-monospace,monospace}#syncer p{margin:0 0 10px}#viewing{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}#viewing[hidden]{display:none}
 #syncer .way2{display:block;width:100%;text-align:left;margin:0 0 10px;padding:10px 14px;border-radius:12px;border-color:#4cc9ff55}.way2 b{display:block;font-weight:600}.way2 small{display:block;color:var(--ink2);font-size:.8125rem;line-height:1.4;margin-top:2px}
-#remover{width:min(400px,92vw);height:fit-content;padding:6px}#remover p{margin:8px 0 16px}#remover .set{justify-content:flex-end}#remover button{padding:7px 16px;font-size:.9375rem}#removeyes{background:#c62f3f;border-color:#c62f3f;color:#fff;font-weight:600}
+#remover{width:min(400px,92vw);height:fit-content;padding:6px}#remover p{margin:8px 0 16px}#removemore:not(:empty){margin:0 0 18px}#removemore input{width:100%;margin:0 0 8px;font-family:ui-monospace,monospace}#removemore b{display:block;margin:0 0 6px}#remover .set{justify-content:flex-end}#remover button{padding:7px 16px;font-size:.9375rem}#removeyes{background:#c62f3f;border-color:#c62f3f;color:#fff;font-weight:600}
 #hits{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px #0003}
 #hits:empty{display:none}
 #passes{width:min(480px,96vw);height:fit-content;max-height:92dvh}#passes>div{display:flex;flex-direction:column;min-height:0;gap:10px;padding:16px}#passes h2,#passes p{margin:0}#passq{width:100%;padding:10px 14px;border-radius:10px}
@@ -162,7 +162,7 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 </dialog>
 <dialog id="syncer" aria-labelledby="synctitle"><div><h2 id="synctitle">Sync your list</h2><div id="syncbody"></div>
 <p class="soft" id="syncsay" role="status"></p><div class="set"><button id="syncclose">Close</button></div></div></dialog>
-<dialog id="remover" aria-labelledby="removetitle"><div><h2 id="removetitle"></h2><p class="soft" id="removenote"></p><div class="set"><button id="removeno">Cancel</button><button id="removeyes">Remove</button></div></div></dialog>
+<dialog id="remover" aria-labelledby="removetitle"><div><h2 id="removetitle"></h2><p class="soft" id="removenote"></p><div id="removemore"></div><div class="set"><button id="removeno">Cancel</button><button id="removeyes">Remove</button></div></div></dialog>
 <dialog id="passes" aria-labelledby="passtitle"><div></div></dialog>
 <article id="compare" hidden></article>
 <article id="mapview" hidden><div id="overmap"></div><div id="key"><div id="legend"></div><p class="soft" id="mapsay" role="status"></p><p><button class="more">About this forecast</button></p></div></article>
@@ -347,6 +347,13 @@ function joinChoice(here,theirs,only,enter){const n=x=>x===1?'1 place':x+' place
     way('Replace this device’s list',`You get only the ${n(theirs.length)} on the synced list, which stays as it is. ${only.length===1?'This one is':'These are'} only on this device and will be removed: ${some||n(only.length)}.`,true));say('');merge.focus()}
 // Before sync starts: with a list from a link open, this device's own places are kept too
 function gather(){if(!viewing&&!syncer.code()){mine=[...new Set([...mine,...(saved()??[]).filter(id=>info(id))])];keep()}}
+// The old list stays under its own code, so that code is shown once more before this device moves to a new one
+function newList(){const old=syncer.code(),field=el('input',{value:old,readOnly:true,onfocus:()=>field.select()}),copied=el('button',{textContent:'Copy old code',async onclick(){
+    try{await navigator.clipboard.writeText(old);copied.textContent='Old code copied'}catch{field.focus();copied.textContent='Select the code and copy it yourself'}}});field.setAttribute('aria-label','Old sync code');
+  askRemove('Start a new synced list?','This device will switch to the default list of popular ski areas, with a new sync code. Your old list stays saved under its old code, and your other devices keep using it.','Start new list',
+    ()=>during(async()=>{say('Saving your old list…');let ok;try{ok=await syncer.restart(STARTERS.filter(id=>info(id)))}catch{say('Could not save your lists just now, so nothing has changed. Try again in a moment.');return}
+      if(!ok)return;viewing=false;bare();show();syncPanel();say('New list started. This is its new code.')}),
+    el('b',{textContent:'Save your old code first. Without it, you cannot get that list back on this device.'}),field,copied)}
 function syncPanel(offered){const body=$('syncbody'),code=syncer.code(),button=(textContent,onclick)=>el('button',{textContent,onclick});
   syncLight();
   const input=el('input',{id:'code',value:offered||code||'',readOnly:!!code&&!offered,autocomplete:'off',spellcheck:false,placeholder:'Code from your other device'});
@@ -364,7 +371,7 @@ function syncPanel(offered){const body=$('syncbody'),code=syncer.code(),button=(
     body.replaceChildren(el('p',{textContent:'Sync is on. To add another device, open the link there or type the code into its Sync window.'}),input,
       el('div',{className:'set'},button('Copy link',()=>copy(codeLink(),'Link')),button('Copy code',()=>copy(syncer.code(),'Code'))),
       el('p',{className:'soft',textContent:'Keep it private: anyone with it can see and change your list. It cannot be recovered, so save it somewhere safe.'}),
-      el('div',{className:'set'},button('Stop syncing this device',()=>{syncer.stop();viewing=false;mine=saved()??mine;keep();show();syncPanel();say('Sync is off on this device. Your list is still here.')}),erase))}
+      el('div',{className:'set'},button('Start a new synced list',newList),button('Stop syncing this device',()=>{syncer.stop();viewing=false;mine=saved()??mine;keep();show();syncPanel();say('Sync is off on this device. Your list is still here.')}),erase))}
   else body.replaceChildren(el('p',{textContent:'Keep the same list on all your devices, with no account. Your list is encrypted with your code before it is saved, so only someone with the code can read it.'}),
       el('div',{className:'set'},button('Create a sync code',()=>during(async()=>{gather();await syncer.create();viewing=false;bare();syncPanel()}))),
       el('p',{textContent:'Already have a code? If this device has other places, you can choose to merge the lists or replace this one.'}),input,el('div',{className:'set'},join))}
@@ -739,7 +746,7 @@ const settle=p=>{p.update();setTimeout(()=>p.isOpen()&&p.update(),450)};   // an
 const addButton=id=>{const b=el('button',{className:'plus',textContent:'+',onclick(e){e.stopPropagation();quickAdd(id);const done=el('span',{className:'plus',textContent:'✓',title:'On my list'});done.setAttribute('role','img');done.setAttribute('aria-label','Added to my list');b.replaceWith(done)}});
   b.dataset.hint='Add location to my list';b.setAttribute('aria-label',`Add ${label(info(id))} to my list`);return b};
 // Asks before taking places off the list
-function askRemove(title,note,yes,then){$('removetitle').textContent=title;$('removenote').textContent=note;$('removeyes').textContent=yes;
+function askRemove(title,note,yes,then,...more){$('removemore').replaceChildren(...more);$('removetitle').textContent=title;$('removenote').textContent=note;$('removeyes').textContent=yes;
   $('removeyes').onclick=()=>{$('remover').close();then()};$('removeno').onclick=()=>$('remover').close();$('remover').showModal();$('removeno').focus()}
 const askPlace=(id,then)=>askRemove(`Remove ${label(info(id))}?`,info(id).points?'This custom location will leave your list. To get it back, you would have to pick its spots again.':'It will leave your list. You can add it back any time.','Remove',
   ()=>{mine=mine.filter(x=>x!==id);document.getElementById('a-'+id)?.remove();then();keep();compare()});

@@ -54,6 +54,15 @@ c.sync.stop(); c.list = ["alone"]; await c.sync.sync(); await a.sync.sync(); ass
 await b.sync.sync(); await a.sync.erase(); await b.sync.sync();
 assert.equal(b.seen.at(-1), "gone"); assert.equal(b.sync.code(), null); assert.deepEqual(b.list, ["secret place"]);
 assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM lists").get().n, 0);
+// a new list: the old one keeps its last changes under the old code, and other devices stay on it
+const f = device(["old"]), g = device([]); await f.sync.create(); const first = f.sync.code(); await g.sync.join(first);
+f.list = ["late", "old"]; down = true; await assert.rejects(f.sync.restart(["default"])); down = false;
+assert.equal(f.sync.code(), first); assert.deepEqual(f.list, ["late", "old"]);
+assert.equal(await f.sync.restart(["default"]), true); assert.notEqual(f.sync.code(), first); assert.deepEqual(f.list, ["default"]);
+f.list = ["default", "more"]; await f.sync.sync(); await g.sync.sync();
+assert.deepEqual(g.list, ["late", "old"]); assert.equal(g.sync.code(), first); assert.deepEqual([...await f.sync.peek(f.sync.code())].sort(), ["default", "more"]);
+assert.equal(await f.sync.join(first, true), true); assert.deepEqual(f.list, ["late", "old"]);   // the old code brings it back
+await f.sync.erase(); await g.sync.sync(); assert.equal(await g.sync.restart(["z"]), true); await g.sync.erase();
 // the Worker refuses anything odd
 const id = "b".repeat(64), put = (v, data) => raw("PUT", id, JSON.stringify({ version: v, data }));
 assert.equal((await raw("GET", "short")).status, 400); assert.equal((await raw("POST", id, "x")).status, 405);

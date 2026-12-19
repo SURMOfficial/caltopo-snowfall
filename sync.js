@@ -71,6 +71,18 @@ globalThis.createSync = ({ url, storage, read, apply, report, send = (...a) => f
   return {
     code: () => code() && show(code()), tidy, merge, sync, stop: forget,
     async create() { if (busy) await busy; storage.removeItem(BASE); storage.setItem(CODE, random()); await sync() },
+    // Leaves the current list under its code, with the last changes saved, and starts another with a new code.
+    // Throws when either cannot be saved; then nothing changes here. False when the code changed meanwhile
+    async restart(list) {
+      if (busy) await busy;
+      const old = code();
+      if (old) { await round(old); if (code() !== old) return false }
+      const c = random(), { id, key } = await keys(c), put = await call("PUT", id, { version: 0, data: await lock(key, list) });
+      if (put.status !== 200) throw new Error("sync not saved");
+      if (code() !== old) return false;
+      storage.setItem(CODE, c); storage.setItem(BASE, JSON.stringify(list)); apply(list); report("done");
+      return true;
+    },
     async peek(text) {   // the list with this code, or null when there is none
       const c = tidy(text);
       if (!c) return null;
