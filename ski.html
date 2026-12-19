@@ -42,7 +42,7 @@ td b{font-size:1.2rem;font-weight:600}td span,th span{display:block;color:var(--
 .tip div{display:flex;gap:6px;align-items:center}.key{display:inline-block;width:16px;height:0;border-top:2px solid;flex:none}
 .keys label{display:inline-flex;gap:6px;align-items:center;font-size:.875rem;cursor:pointer}.box{width:16px;height:10px;background:var(--best);opacity:.2}
 #compare thead th:first-child{text-align:left}#compare thead button{border:0;padding:2px 0;background:none;font-size:.8125rem;color:var(--ink2)}#compare thead [aria-sort] button{color:var(--ink);font-weight:600}
-#compare tbody a{color:inherit;font-weight:600}#compare td b{font-size:1rem}#compare .row{margin:0 0 6px;justify-content:space-between}
+#compare tbody a{color:inherit;font-weight:600}#compare tbody tr{cursor:pointer}#compare tbody tr:hover,#compare .fresh{background:var(--hover)}.back{margin:0 0 12px}#compare td b{font-size:1rem}#compare .row{margin:0 0 6px;justify-content:space-between}
 h3{font-size:.9375rem;font-weight:600;margin:14px 0 6px}
 .days{display:flex;gap:2px;margin:0;padding:0 0 4px;list-style:none;overflow-x:auto;font-size:.75rem;color:var(--ink2);text-align:center}
 .days li{flex:1 0 38px}.days b{display:block;color:var(--ink);font-size:.875rem;font-weight:600}
@@ -119,16 +119,32 @@ function total(d,level,hours){const L=d.levels[level],start=+new Date(d.start),p
 const cell=([v,lo,hi])=>el('td',{},el('b',{textContent:inches(v)+'"'}),el('span',{textContent:Math.round(lo)===Math.round(hi)?'\u00a0':`${Math.round(lo)}–${Math.round(hi)}`}));
 
 let backward=false;   // only when sorted by name
+// The page shows either the table or one place. Opening a place adds a step to the browser's history, so Back closes it.
+let chosen=null,fresh=null,listTop=0;const failed={};
+function openPlace(id){fresh=null;listTop=scrollY;history.replaceState({list:1},'');history.pushState({place:id},'');chosen=id;compare();scrollTo(0,0);document.querySelector('#a-'+CSS.escape(id)+' .back').focus({preventScroll:true})}
+function closePlace(then){if(history.state?.place){addEventListener('popstate',()=>then?.(),{once:true});history.back()}else{chosen=null;compare();then?.()}}
+addEventListener('popstate',e=>{const was=chosen;chosen=e.state?.place??null;
+  if(e.state&&location.hash.length>1)syncer.code()&&!viewing?bare():history.replaceState(e.state,'','#'+mine.join(','));   // the list may have changed since
+  compare();
+  if(was&&!chosen){scrollTo(0,listTop);document.querySelector(`#compare a[data-id="${CSS.escape(was)}"]`)?.focus({preventScroll:true})}});
 function compare(){
+  if(!areas.length)return;
+  if(!mine.includes(chosen))chosen=null;
+  for(const box of $('cards').children)box.hidden=box.id!=='a-'+chosen;
+  $('compare').hidden=!!chosen;
+  if(!mine.length){$('compare').replaceChildren(el('p',{textContent:'Your list is empty. Search for a ski area above, or add a custom location.'}));return}
+  const waiting=mine.filter(id=>!loaded[id]);
   const rows=mine.filter(id=>loaded[id]).map(id=>({id,d:loaded[id],by:sorted==='name'?0:total(loaded[id],height,sorted)[0]})).sort((a,b)=>sorted==='name'?label(a.d).localeCompare(label(b.d),undefined,{numeric:true})*(backward?-1:1):b.by-a.by);
-  $('compare').hidden=rows.length<2;
   const heights=el('div',{className:'set'},...LEVELS.map(([k,name])=>{const b=el('button',{textContent:name,onclick(){height=k;compare()}});b.setAttribute('aria-pressed',k===height);return b}));
   const byName=sorted==='name',name=el('th',{scope:'col'},el('button',{textContent:'Name'+(byName?backward?' ▼':' ▲':''),title:byName&&!backward?'Sort by name, Z to A':'Sort by name, A to Z',onclick(){backward=byName&&!backward;sorted='name';compare()}}));
   if(byName)name.setAttribute('aria-sort',backward?'descending':'ascending');
   const head=el('tr',{},name,...SPANS.map(([h,name])=>{const on=h===sorted,th=el('th',{scope:'col'},el('button',{textContent:name+(on?' ▼':''),title:'Sort by '+name,onclick(){sorted=h;compare()}}));
     if(on)th.setAttribute('aria-sort','descending');return th}));
-  const body=rows.map(({id,d})=>el('tr',{},el('th',{scope:'row'},el('a',{href:'#',textContent:label(d),onclick(e){e.preventDefault();document.getElementById('a-'+id).scrollIntoView({behavior:'smooth'})}}),...(open[id]?.runs?[el('span',{textContent:(open[id].open?'':'Reported closed, ')+open[id].percent+`% of ${open[id].by==='area'?'terrain':'runs'} open`})]:[])),...SPANS.map(([h])=>cell(total(d,height,h)))));
-  $('compare').replaceChildren(el('div',{className:'row'},el('h2',{textContent:'Who gets the most'}),heights),el('table',{},el('thead',{},head),el('tbody',{},...body)))}
+  const line=(id,d,...more)=>{const a=el('a',{href:'#',textContent:label(d),onclick(e){e.preventDefault()}});a.dataset.id=id;
+    return el('tr',{className:id===fresh?'fresh':'',onclick:()=>openPlace(id)},el('th',{scope:'row'},a,...more))};
+  const body=rows.map(({id,d})=>{const tr=line(id,d,...(open[id]?.runs?[el('span',{textContent:(open[id].open?'':'Reported closed, ')+open[id].percent+`% of ${open[id].by==='area'?'terrain':'runs'} open`})]:[]));tr.append(...SPANS.map(([h])=>cell(total(d,height,h))));return tr});
+  for(const id of waiting){const tr=line(id,info(id));tr.append(el('td',{colSpan:SPANS.length},el('span',{textContent:failed[id]?'Forecast not available':'Loading…'})));body.push(tr)}
+  $('compare').replaceChildren(el('div',{className:'row'},el('h2',{textContent:'Who gets the most'}),heights),el('table',{},el('thead',{},head),el('tbody',{},...body)),el('p',{className:'soft',textContent:'Choose a place for its daily snow, 15-day graph, snow depth and open terrain.'}))}
 
 // New snow in the 24 hours up to 8 AM each morning; the first one counts from now.
 function mornings(d,level){const a=d.levels[level].best,start=+new Date(d.start),end=Math.min(now+15*DAY,start+(a.length-1)*6*HOUR),out=[],t=new Date(now);
@@ -140,11 +156,11 @@ function daily(list,d,level){const days=mornings(d,level),top=Math.max(6,...days
     const li=el('li',{className:later?'later':''},el('b',{textContent:inches(snow)+'"'}),bar,day.toLocaleDateString([],{weekday:'short'}),el('br'),day.toLocaleDateString([],{month:'numeric',day:'numeric'}));
     return li}))}
 
-const bare=()=>history.replaceState(null,'',location.pathname+location.search);
+const bare=()=>history.replaceState(history.state,'',location.pathname+location.search);
 let viewing=false;   // with sync on, a list that came from a link stays apart from the synced one
 function keep(){if(!viewing){try{localStorage.setItem('ski-areas',JSON.stringify(mine))}catch{}
     if(syncer.code()){bare();syncer.sync();return}}
-  history.replaceState(null,'','#'+mine.join(','))}
+  history.replaceState(history.state,'','#'+mine.join(','))}
 function setList(list){mine=[...new Set(list)].filter(id=>info(id));
   for(const box of [...$('cards').children])if(!mine.includes(box.id.slice(2)))box.remove();
   for(const id of mine)if(!document.getElementById('a-'+id))card(id);
@@ -193,7 +209,7 @@ addEventListener('storage',e=>{   // another tab of this page
   if(e.key==='sync-code'){syncPanel();show()}
   if(e.key==='ski-areas'&&syncer.code()&&!viewing)setList(saved()??[])});
 function add(id){if(!mine.includes(id)){mine.unshift(id);keep();card(id,true)}
-  $('q').value='';$('hits').replaceChildren();document.getElementById('a-'+id)?.scrollIntoView({block:'nearest'})}
+  $('q').value='';$('hits').replaceChildren();fresh=id;const point=()=>{compare();document.querySelector('#compare .fresh')?.scrollIntoView({block:'nearest'})};chosen?closePlace(point):point()}
 
 // Updated every hour by .github/workflows/status.yml, on its own branch
 const STATUS='https://raw.githubusercontent.com/SURMOfficial/caltopo-snowfall/status/status.json';
@@ -214,12 +230,12 @@ async function mountain(box,area){const all=await statuses,s=all?.[area.id],name
   if(site)box.append(el('p',{},el('a',{href:site,target:'_blank',rel:'noopener',textContent:(page?'Current conditions at ':'Website of ')+name})))}
 
 async function card(id,first){
-  const box=el('article',{id:'a-'+id});first?$('cards').prepend(box):$('cards').append(box);
-  const area=info(id),remove=el('button',{textContent:'Remove',onclick(){mine=mine.filter(x=>x!==id);keep();box.remove();compare()}});
+  const box=el('article',{id:'a-'+id});box.hidden=id!==chosen;first?$('cards').prepend(box):$('cards').append(box);
+  const area=info(id),remove=el('button',{textContent:'Remove',onclick:()=>closePlace(()=>{mine=mine.filter(x=>x!==id);box.remove();keep();compare()})});
   remove.setAttribute('aria-label','Remove '+area.name);
-  box.append(el('header',{},el('h2',{},label(area)),el('div',{className:'set'},...(area.points?[el('button',{textContent:'Edit',onclick:()=>pickSpot(id)})]:[]),remove)));
+  box.append(el('button',{className:'back',textContent:'← All places',onclick:()=>closePlace()}),el('header',{},el('h2',{},label(area)),el('div',{className:'set'},...(area.points?[el('button',{textContent:'Edit',onclick:()=>pickSpot(id)})]:[]),remove)));
   let d;try{d=await forecast(area)}
-  catch(e){box.append(el('p',{textContent:e instanceof RangeError?'This spot is outside the area the forecast covers.':'Could not load this forecast. Try refreshing the page.'}));return}
+  catch(e){failed[id]=1;compare();box.append(el('p',{textContent:e instanceof RangeError?'This spot is outside the area the forecast covers.':'Could not load this forecast. Try refreshing the page.'}));return}
   if(!box.isConnected)return;
   loaded[id]=d;compare();
   const start=+new Date(d.start),body=el('tbody');
@@ -338,7 +354,7 @@ async function pickSpot(id){editing=id||null;const old=id&&spot(id);
 for(const b of document.querySelectorAll('[data-pick]'))b.onclick=()=>{picking=b.dataset.pick;showPicks()};
 $('custom').onclick=()=>pickSpot();$('cancel').onclick=()=>$('picker').close();
 $('save').onclick=()=>{const id=spotId($('name').value.trim()||'Custom location',spots.base,spots.top);$('picker').close();
-  if(editing&&mine.includes(editing)&&id!==editing){mine=[...new Set(mine.map(x=>x===editing?id:x))];keep();show()}else if(!editing)add(id)};
+  if(editing&&mine.includes(editing)&&id!==editing){mine=[...new Set(mine.map(x=>x===editing?id:x))];if(chosen===editing){chosen=id;history.replaceState({place:id},'')}keep();show()}else if(!editing)add(id)};
 $('name').onkeydown=e=>{if(e.key==='Enter'&&!$('save').disabled)$('save').click()};
 
 let pick=0;
@@ -357,12 +373,12 @@ function show(){const offer=/^#sync=(.+)$/.exec(location.hash);   // the code le
   const own=saved();viewing=!!syncer.code()&&linked.length>0&&linked.join()!==(own??[]).join();if(syncer.code()&&!viewing)bare();
   $('viewing').hidden=!viewing;
   mine=(linked.length?linked:own??STARTERS).filter(known);mine=[...new Set(mine)];
-  $('cards').replaceChildren();mine.forEach(id=>card(id))}
-addEventListener('hashchange',show);
+  $('cards').replaceChildren();mine.forEach(id=>card(id));compare()}
+addEventListener('hashchange',e=>{if(e.newURL===location.href)show()});
 fetch('data/list.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(list=>{
   areas=list.areas;areas.forEach(a=>a.key=plain(a.name+' '+a.region+' '+(REGIONS[a.region]||'')));
   now=Math.max(now,+new Date(list.start));$('old').hidden=now-new Date(list.start)<48*HOUR;
   $('when').textContent='Updated '+new Date(list.updated).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'. New forecasts arrive twice a day.';
-  show();$('sync').textContent=syncer.code()?'Sync: on':'Sync';syncer.sync()}).catch(()=>{$('when').textContent='Could not load the forecasts. Try refreshing the page.'});
+  chosen=history.state?.place??null;show();$('sync').textContent=syncer.code()?'Sync: on':'Sync';syncer.sync()}).catch(()=>{$('when').textContent='Could not load the forecasts. Try refreshing the page.'});
 </script>
 </html>
