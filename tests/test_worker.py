@@ -99,3 +99,13 @@ def test_mix_labels_include_the_range(tmp_path):
     plain = build("same", 59, 59)
     assert build("wide", 32, 81) > plain + 50
     assert build("huge", 100, 136) > plain + 70
+
+def test_depth_label_is_the_number_alone(tmp_path):
+    flat = np.zeros((300, 600)); flat[90:110, 130:150] = 45
+    for d in ("depth", "7day"):
+        tiles.write_values(flat, "EPSG:4326", TRANSFORM, tmp_path / "s" / "values" / d)
+    x, y = (int(v) for v in tiles.lonlat_to_tile(-111, 40, 13))
+    assert run(tmp_path / "s", tmp_path / "o", f"/depth/13/{x}/{y}.png", f"/7day/13/{x}/{y}.png") == [200, 200]
+    depth, week = (np.flatnonzero((np.asarray(Image.open(tmp_path / "o" / f"{i}.png").convert("RGBA")) == INK).all(axis=2).any(axis=0)) for i in range(2))
+    assert 0 < np.ptp(depth) < np.ptp(week) - 20   # "7d " takes more room than that
+    assert abs(depth.min() + depth.max() - week.min() - week.max()) <= 2 * 2

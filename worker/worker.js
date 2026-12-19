@@ -24,7 +24,7 @@ const LAYERS = {
   "ecmwf-7day": ["EC 7d", 179],
   "ecmwf-3day": ["EC 3d", 200],
   "gefs-15day": ["15d", 221],
-  "depth": ["DEPTH", 242],
+  "depth": ["", 242],
 };
 const RANGE_BASE = 5;    // zoom of the low and high grids some layers have
 const HAS_RANGE = /^(mix|gefs)-/;
@@ -144,7 +144,7 @@ function valueAt(values, base, z, x, y, row) {
 function labelFor(v, name, range) {
   if (v < BANDS[0]) return "";
   const [low, high] = range ? [Math.min(range[0], v), Math.max(range[1], v)].map(n => Math.round(n / 100)) : [0, 0];
-  return `${name} ${v < 100 ? "<1" : Math.round(v / 100)}"` + (high > low ? ` (${low}-${high})` : "");
+  return `${name} ${v < 100 ? "<1" : Math.round(v / 100)}"`.trim() + (high > low ? ` (${low}-${high})` : "");
 }
 
 function print(pixels, text, row) {
