@@ -1,4 +1,5 @@
 """Draw a snowfall grid as transparent web map tiles."""
+import gzip
 import io
 from concurrent.futures import ThreadPoolExecutor
 from math import asinh, floor, pi, radians, tan
@@ -15,7 +16,7 @@ COLORS = [(190, 225, 250), (135, 195, 240), (80, 155, 225), (35, 110, 200), (15,
           (95, 45, 160), (145, 45, 175), (195, 45, 160), (225, 60, 110), (250, 130, 70),
           (255, 190, 60), (255, 242, 140), (205, 232, 120), (120, 205, 130)]
 ALPHA = 165
-ZOOMS = range(3, 10)  # worker/worker.js draws closer zooms from write_values
+ZOOMS = range(3, 8)  # worker/worker.js draws closer zooms from write_values
 WEST, SOUTH, EAST, NORTH = -138.5, 24, -59, 57.2
 ALASKA = -179.99, 50, -120, 72   # with the Yukon and northwestern Canada; the same four sides
 EDGE = 20037508.342789244
@@ -143,8 +144,19 @@ def render(inches, crs, transform, out, zooms=ZOOMS, alaska=None):
         return sum(pool.map(draw, [(z, *job) for z in zooms for job in _blocks(z, alaska)]))
 
 
+def corners(values):
+    """What is left of each number after its neighbors to the left and above predicted it: packs much smaller. snow.js and worker.js undo it."""
+    return np.diff(np.diff(np.asarray(values, "int32"), axis=0, prepend=0), axis=1, prepend=0)
+
+
+def pack(numbers):
+    """Whole numbers as 16 bits, all the low bytes and then all the high ones, zipped"""
+    pairs = np.asarray(numbers).astype("<u2").reshape(-1).view("uint8").reshape(-1, 2)
+    return gzip.compress(pairs.T.tobytes(), 6, mtime=0)
+
+
 def write_values(inches, crs, transform, out, zoom=VALUES_ZOOM, alaska=None):
-    """Forecast numbers for worker/worker.js: 258 x 258 little-endian uint16, hundredths of an inch."""
+    """Forecast numbers for worker/worker.js: 258 x 258 in hundredths of an inch, through corners and pack."""
     out = Path(out)
     src = _sources(inches, crs, transform, alaska)
 
@@ -159,7 +171,7 @@ def write_values(inches, crs, transform, out, zoom=VALUES_ZOOM, alaska=None):
                 v = block[j * 256:j * 256 + 258, i * 256:i * 256 + 258]
                 if v.max() >= BANDS[0]:
                     (out / str(x)).mkdir(parents=True, exist_ok=True)
-                    (out / str(x) / f"{y}.bin").write_bytes(np.clip(np.rint(v * 100), 0, 65535).astype("<u2").tobytes())
+                    (out / str(x) / f"{y}.bin").write_bytes(pack(corners(np.clip(np.rint(v * 100), 0, 65535))))
                     count += 1
         return count
 

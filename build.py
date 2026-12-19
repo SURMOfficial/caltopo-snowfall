@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 
 import air
+import between
 import gauges
 import models
 import nbm
@@ -224,6 +225,8 @@ def main():
             try:
                 count = spots.publish(any_, run, a.steps, a.ratios, *a.grid, weather, ensemble, a.clock)
                 print(f"{count} map squares for custom locations")
+                count = between.publish(any_, any_ / "between")
+                print(f"{count} map squares for any time range", flush=True)
             except Exception as e:
                 missing(f"Custom locations ({a.code})", e)
             try:
