@@ -42,6 +42,8 @@ globalThis.createPoint = load => {
   const share = k => 1 / (1 + Math.exp((k - 274.15) / .8));
   const water = (snow, rain, temp, wetter, higher) =>   // inches falling as snow
     rain * wetter * clip((rain > .0025 ? clip(snow / rain, 0, 1) : 0) + share(temp - .0065 * higher) - share(temp), 0, 1) / 25.4;
+  // Whether 6 hours bring real rain, as in terrain.py: at least 0.02 inches, and a fifth of all the water
+  const rainy = (snow, rain, wetter) => { const all = rain * wetter, wet = all - snow * 25.4; return wet >= .5 && wet >= .2 * all };
   const running = a => { let t = 0; return [0, ...a.map(v => t += v)] };
 
   // When the snow falls inside each 6-hour step, as in timing.py: percents fallen by each hour, then by the halfway point; 0 is even. Null inside: not known
@@ -76,14 +78,16 @@ globalThis.createPoint = load => {
     const here = (k, step = 0) => T[k].data[step * S * S + o] * T[k].scale;
     const rise = metres - here("height"), wet = clip(Math.exp(here("growth") * rise), .5, 2);
     const ratio = s => here("ratio", ix.hours.indexOf(Math.min(6 * s, ix.hours.at(-1))));
-    const steps = [...Array(ix.week).keys()], at = {}, there = {};
+    const steps = [...Array(ix.week).keys()], at = {}, there = {}, wetAt = {};
     for (const m of ix.models) {
       const g = T.grids[m], x = (lon - g[0]) / g[2] - .5, y = (lat - g[1]) / g[3] - .5;
       const [snow, rain, temp] = ["snow", "precip", "temp"].map(f => bilinear(T[`${m}-${f}`], x, y)), w = here(`${m}-wetter`), h = here(`${m}-higher`);
       at[m] = steps.map(s => water(snow(s), rain(s), temp(s), w, h));
       there[m] = steps.map(s => water(snow(s), rain(s), temp(s), w * wet, h + rise));
+      wetAt[m] = steps.map(s => rainy(there[m][s], rain(s), w * wet));
     }
     const mean = (w, s) => ix.models.reduce((t, m) => t + w[m][s], 0) / ix.models.length;
+    const chance = steps.map(s => ix.models.length ? Math.round(100 * ix.models.filter(m => wetAt[m][s]).length / ix.models.length) : null);   // percent of the models with rain
     const sources = { nbm: steps.map(s => here("nbm", s) * (ix.models.length ? clip((mean(there, s) + .005) / (mean(at, s) + .005), .25, 4) : 1)) };
     for (const m of ix.models) sources[m] = steps.map(s => there[m][s] * ratio(s + 1));
     const out = {};
@@ -94,6 +98,7 @@ globalThis.createPoint = load => {
       const x = gx - Math.floor(gx / ix.block) * ix.block, y = gy - Math.floor(gy / ix.block) * ix.block, n = G.snow.shape[1];
       const snow = bilinear(G.snow, x, y), rain = bilinear(G.precip, x, y), temp = bilinear(G.temp, x, y);
       const w = here("gefs-wetter") * wet, h = here("gefs-higher") + rise;
+      for (let s = ix.week; s < ix.gefs.steps; s++) chance.push(Math.round(100 * [...Array(n).keys()].filter(i => rainy(water(snow(s * n + i), rain(s * n + i), temp(s), w, h), rain(s * n + i), w)).length / n));
       const runs = [...Array(n).keys()].map(i => [...Array(ix.gefs.steps).keys()].map(s => water(snow(s * n + i), rain(s * n + i), temp(s), w, h) * ratio(s + 1)));
       out.gefs = running([...Array(ix.gefs.steps).keys()].map(s => runs.reduce((t, a) => t + a[s], 0) / n));
       const W = ix.week, b = best[W], down = b - low[W], up = high[W] - b, sums = runs.map(() => 0);
@@ -105,7 +110,7 @@ globalThis.createPoint = load => {
     }
     for (let i = 1; i < best.length; i++) { low[i] = Math.max(low[i], low[i - 1]); high[i] = Math.max(high[i], high[i - 1]) }
     const timing = T.early && clock(T, steps, out, here, lat, lon);
-    return { ...(timing && { timing }), m: Math.round(metres), best, low: low.map((v, i) => Math.min(v, best[i])), high, ...out };
+    return { ...(timing && { timing }), ...((ix.models.length || G) && { rain: chance }), m: Math.round(metres), best, low: low.map((v, i) => Math.min(v, best[i])), high, ...out };
   }
   // Temperature (C), wind and gusts (m/s) at heights above one point, and cloud cover (%), from the files of air.py.
   // {start, hours, sky, levels: {name: {temp, wind, gust, from}}}: one value for each of the hours, sky only for the first of them.

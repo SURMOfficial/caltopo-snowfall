@@ -24,6 +24,13 @@ def test_height_changes_rain_to_snow_and_back():
     assert f(10.0, 262.0, -300) == pytest.approx(10, abs=.1)
     assert terrain.adjust(np.array(0.0), np.array(0.0), np.array(260.0), 2, np.array(0)) == 0
 
+def test_only_real_rain_counts():
+    rain = lambda snow, precip, wetter=1: bool(terrain.rainy(np.array(snow), np.array(precip), wetter))
+    assert rain(0.0, 5.0) and rain(3.0, 5.0)      # all rain, and a mix
+    assert not rain(0.0, 0.3) and rain(0.0, 0.3, 2)   # a trace, unless the place is much wetter
+    assert not rain(27.0, 30.0)                   # heavy snow with a little rain
+    assert not rain(0.0, 0.0)
+
 def test_saved_terrain_matches_the_blend_grid():
     precip, height = terrain.load()
     assert precip.shape == height.shape == (1597, 2345)

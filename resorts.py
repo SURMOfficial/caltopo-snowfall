@@ -122,10 +122,14 @@ def forecast(places, run, blend, ratios, land, crs, transform, weather, ensemble
         if all(h in steps for h in hours):   # a run too old to cover the week is left out
             samples[m] = [[sample(steps[h][k], grid) for k in ("snow", "precip", "temp")] for h in hours]
 
-    def water(m, snow, rain, temp, rise):
+    def falling(m, snow, rain, temp, rise):
+        """(inches of water falling as snow, whether it rains)"""
         wetter, higher = lands[m]
-        return terrain.adjust(np.maximum(snow, 0), np.maximum(rain, 0), temp,
-                              wetter * np.clip(np.exp(growth * rise), 0.5, 2), higher + rise) / 25.4
+        wetter, rain = wetter * np.clip(np.exp(growth * rise), 0.5, 2), np.maximum(rain, 0)
+        frozen = terrain.adjust(np.maximum(snow, 0), rain, temp, wetter, higher + rise)
+        return frozen / 25.4, terrain.rainy(frozen, rain, wetter)
+
+    water = lambda *a: falling(*a)[0]
 
     here = {m: np.stack([water(m, *f, 0 * cell) for f in steps]) for m, steps in samples.items()}
     tops = {"base": [p["base"] for p in places], "upper": [p["top"] for p in places]}
@@ -143,7 +147,9 @@ def forecast(places, run, blend, ratios, land, crs, transform, weather, ensemble
             curves[m] = curves["nbm"][:timing.EARLY] + [None if c is None else percent(sample(c, grid)[None]) for c in own]
     for level in LEVELS:
         rise = np.array(tops[level]) - cell
-        there = {m: np.stack([water(m, *f, rise) for f in steps]) for m, steps in samples.items()}
+        both = {m: [falling(m, *f, rise) for f in steps] for m, steps in samples.items()}
+        there = {m: np.stack([w for w, _ in v]) for m, v in both.items()}
+        rain = [np.mean([v[s][1] for v in both.values()], axis=0) if both else None for s in range(WEEK)]   # share of the models with rain in each 6 hours
         best, sources = week(amount, here, there, week_ratio)
         runs = None
         if ensemble:
@@ -151,8 +157,9 @@ def forecast(places, run, blend, ratios, land, crs, transform, weather, ensemble
             pick = lambda grids: np.stack([sample(g, grid) for g in grids])
             late = int((run - began).total_seconds() // 3600)
             count = (outlook.LONG[-1] - late) // 6
-            runs = np.stack([water("gefs", pick(at[6 * s + late][0]), pick(at[6 * s + late][1]), sample(temps[6 * s + late], grid), rise)
-                             * ratio(s) for s in range(1, count + 1)], axis=1)
+            fell = [falling("gefs", pick(at[6 * s + late][0]), pick(at[6 * s + late][1]), sample(temps[6 * s + late], grid), rise) for s in range(1, count + 1)]
+            runs = np.stack([w * ratio(s) for s, (w, _) in enumerate(fell, 1)], axis=1)
+            rain += [wet.mean(axis=0) for _, wet in fell[WEEK:]]
         lines = dict(zip(("best", "low", "high"), extend(best, sources, runs)))
         for name, inches in sources.items():
             lines[name] = np.concatenate([np.zeros((1, len(places))), np.cumsum(inches, axis=0)])
@@ -160,6 +167,9 @@ def forecast(places, run, blend, ratios, land, crs, transform, weather, ensemble
             lines["gefs"] = np.concatenate([np.zeros((1, len(places))), np.cumsum(runs.mean(axis=0), axis=0)])
         for i, r in enumerate(result):
             r[level] = {"m": round(tops[level][i])} | {k: [round(float(x), 1) for x in v[:, i]] for k, v in lines.items()}
+        if both or runs is not None:
+            for i, r in enumerate(result):
+                r[level]["rain"] = [None if x is None else round(100 * float(x[i])) for x in rain]
         if curves:
             whole = curves | {"best": timing.combine(sources, curves)}
             for i, r in enumerate(result):
@@ -179,7 +189,7 @@ def publish(out, places, run, now, result, depths=None, listed=None):
     short = {p["id"]: {k: {n: L[n] for n in ("best", "low", "high")} | when(L, "best") for k, L in levels.items()} for p, levels in zip(places, result)}
     (out / "table.json").write_text(json.dumps({"start": run.isoformat(), "areas": short}, separators=(",", ":")), encoding="utf8")
     # One file for each model's own line, for the map of all ski areas
-    for n in sorted({n for levels in result for n in levels["base"]} - {"m", "best", "low", "high", "timing"}):
+    for n in sorted({n for levels in result for n in levels["base"]} - {"m", "best", "low", "high", "timing", "rain"}):
         lines = {p["id"]: {k: L[n] for k, L in levels.items()} for p, levels in zip(places, result) if n in levels["base"]}
         clocks = {p["id"]: levels["base"]["timing"][n] for p, levels in zip(places, result) if n in levels["base"].get("timing", {})}
         (out / f"lines-{n}.json").write_text(json.dumps({"start": run.isoformat(), "areas": lines, "timing": clocks}, separators=(",", ":")), encoding="utf8")

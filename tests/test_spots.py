@@ -59,10 +59,13 @@ def test_browser_and_python_agree(ensemble_on, models_on, tmp_path):
     for line, (p, level, _) in zip(out, wanted):
         got, want = json.loads(line), result[int(p["id"])][level]
         assert set(got) == set(want)
-        for k in set(want) - {"m", "timing"}:
+        for k in set(want) - {"m", "timing", "rain"}:
             assert np.allclose(got[k], want[k], rtol=.02, atol=.15), (p["id"], level, k)
+        assert len(got["rain"]) == len(want["rain"]) and any(want["rain"][-30:])
+        pairs = list(zip(got["rain"], want["rain"]))   # rounding in the files can move a block that is just about rain
+        assert all((a is None) == (b is None) for a, b in pairs) and np.mean([a is None or abs(a - b) <= 7 for a, b in pairs]) > .9
         full = lambda c, s: c or list(2 * timing.even(6 if s < 8 else 2))
-        assert set(got["timing"]) == set(want["timing"]) == set(want) - {"m", "low", "high", "gefs", "timing"}   # a model that is too old is in neither
+        assert set(got["timing"]) == set(want["timing"]) == set(want) - {"m", "low", "high", "gefs", "timing", "rain"}   # a model that is too old is in neither
         for k, curves in want["timing"].items():
             assert len(curves) == len(got["timing"][k]) == 28
             for s, (a, b) in enumerate(zip(got["timing"][k], curves)):

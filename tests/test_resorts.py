@@ -62,6 +62,7 @@ def test_forecast_gives_more_snow_higher_up_when_the_base_is_rainy(late, tmp_pat
     base, middle, upper = (result[0][k] for k in resorts.LEVELS)
     assert base["best"][28] < middle["best"][28] < upper["best"][28]
     assert upper["best"][28] == pytest.approx(28, rel=.05)    # all of it falls as snow: 1 inch each step
+    assert len(base["rain"]) == len(base["best"]) - 1 and set(base["rain"]) == {100} and set(upper["rain"]) == {0}   # rain at the base, snow on top
     assert len(upper["best"]) == 65 - late // 6 and len(upper["gfs"]) == 29
     assert upper["best"][60] == pytest.approx(60, rel=.05)
     resorts.publish(tmp_path, places, RUN, RUN, result)
@@ -72,6 +73,7 @@ def test_forecast_gives_more_snow_higher_up_when_the_base_is_rainy(late, tmp_pat
     assert short["timing"] == {"best": upper["timing"]["best"]} and gfs["timing"]["x"] == upper["timing"]["gfs"]
     assert gfs["areas"]["x"]["middle"] == middle["gfs"] and gfs["start"] == RUN.isoformat()
     assert not (tmp_path / "lines-best.json").exists()
+    assert not (tmp_path / "lines-rain.json").exists()
 
 def test_the_areas_the_page_opens_with_are_listed():
     page = open("ski.html", encoding="utf8").read()

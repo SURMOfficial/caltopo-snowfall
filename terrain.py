@@ -47,3 +47,11 @@ def adjust(snow, precip, kelvin, wetter, higher):
     share = np.where(precip > 0.0025, np.clip(snow / np.maximum(precip, 0.0025), 0, 1), 0)
     change = _snow_share(kelvin - 0.0065 * higher) - _snow_share(kelvin)
     return np.maximum(precip, 0) * wetter * np.clip(share + change, 0, 1)
+
+
+def rainy(snow, precip, wetter):
+    """Whether 6 hours bring real rain: at least 0.02 inches, and a fifth of all the water.
+
+    snow: mm of water falling as snow, from `adjust`; precip, wetter: as given to it"""
+    water = np.maximum(precip, 0) * wetter
+    return (water - snow >= 0.5) & (water - snow >= 0.2 * water)
