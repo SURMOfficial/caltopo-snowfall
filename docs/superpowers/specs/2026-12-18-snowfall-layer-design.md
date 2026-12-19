@@ -5,7 +5,7 @@
 **Behavior**
 - Two transparent overlays of the lower 48 and southern Canada (as far as the NBM grid reaches): 7-day (main) and 3-day total snowfall, in inches.
 - Source: NWS National Blend of Models (NBM), deterministic 6-hour ASNOW, summed from the run time.
-- No color below 0.1". Bands start at 0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36.
+- No color below 0.1". Bands start at 0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36, 48, 72, 100.
 - Rebuilt twice a day on GitHub Actions, served from GitHub Pages at a fixed URL.
 - A page shows the legend, forecast period, update time and the CalTopo link.
 - If a run is incomplete, use the previous one. If none is usable, fail and leave the old map up.

@@ -19,7 +19,7 @@ def run(site, out, *paths):
 
 @pytest.fixture(scope="module")
 def snow():
-    a = np.kron(np.random.default_rng(1).uniform(0, 45, (30, 60)), np.ones((10, 10)))
+    a = np.kron(np.random.default_rng(1).uniform(0, 130, (30, 60)), np.ones((10, 10)))
     a[:80] = a[120:] = 0; a[:, :120] = a[:, 160:] = 0
     return a
 

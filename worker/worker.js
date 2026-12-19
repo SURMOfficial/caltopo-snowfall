@@ -6,9 +6,10 @@ const BASE = 7;          // zoom of the number grids
 const SIDE = 258;        // 256 values plus a 1-value border
 const STORED_TO = 9;     // deepest zoom passed through
 const MAX_ZOOM = 22;
-const BANDS = [0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36].map(v => v * 100); // hundredths of an inch
+const BANDS = [0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36, 48, 72, 100].map(v => v * 100); // hundredths of an inch
 const COLORS = [[190, 225, 250], [135, 195, 240], [80, 155, 225], [35, 110, 200], [15, 65, 160],
-                [95, 45, 160], [145, 45, 175], [195, 45, 160], [225, 60, 110], [250, 130, 70]];
+                [95, 45, 160], [145, 45, 175], [195, 45, 160], [225, 60, 110], [250, 130, 70],
+                [255, 190, 60], [255, 242, 140], [110, 20, 30]];   // the same as in tiles.py
 const ALPHA = 165;
 // Each layer: how its label starts, and the pixel row it is printed on (so layers can be stacked)
 const LAYERS = {
@@ -27,7 +28,7 @@ const LAYERS = {
 const RANGE_BASE = 5;    // zoom of the low and high grids some layers have
 const HAS_RANGE = /^(mix|gefs)-/;
 const LABEL_FROM = 10;   // print the amount on each tile from this zoom in
-const INK = 11, HALO = 12;
+const INK = COLORS.length + 1, HALO = INK + 1;   // at most 15
 const TEXT_HEIGHT = 16;
 // Letter shapes: width, then one hex number per row (lowest bit = left pixel)
 const FONT = {
@@ -88,7 +89,7 @@ async function png(pixels) {
     chunk("IDAT", packed), chunk("IEND", new Uint8Array(0))], { type: "image/png" });
 }
 
-const bandOf = v => { let b = 0; while (b < 10 && v >= BANDS[b]) b++; return b; };
+const bandOf = v => { let b = 0; while (b < BANDS.length && v >= BANDS[b]) b++; return b; };
 
 // Up close most tiles are one color: draw each of those once and reuse it
 const solids = [];
