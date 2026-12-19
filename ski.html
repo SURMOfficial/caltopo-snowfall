@@ -45,7 +45,7 @@ header{display:flex;gap:8px;align-items:baseline;justify-content:space-between;m
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:8px 6px;text-align:right;border-top:1px solid var(--line);font-weight:400}
 thead th{border:0;color:var(--ink2);font-size:.8125rem;padding-bottom:4px}tbody th{text-align:left}
-td b{font-size:1.2rem;font-weight:600}.sum{position:relative;padding-bottom:14px}.sum::after{content:"";position:absolute;right:6px;bottom:6px;height:4px;border-radius:3px;width:calc(var(--w,0)*1%);background:var(--c);box-shadow:0 0 10px var(--c)}.far b,td.far{color:var(--ink2)}.far::after{opacity:.5}td span,th span{display:block;color:var(--ink2);font-size:.75rem}
+td b{font-size:1.2rem;font-weight:600}.sum{position:relative;padding-bottom:14px}.sum::after{content:"";position:absolute;right:6px;bottom:6px;height:4px;border-radius:3px;width:calc(var(--w,0)*1%);background:var(--c);box-shadow:0 0 10px var(--c)}.far b,td.far{color:var(--ink2)}td span,th span{display:block;color:var(--ink2);font-size:.75rem}
 .row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 6px}.set{display:flex;gap:6px;flex-wrap:wrap}.links{margin:12px 0 4px}.button{display:inline-block;padding:7px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);text-decoration:none}.button:hover{background:var(--hover)}.set button{padding:4px 9px;font-size:.875rem}
 .plot{position:relative;touch-action:pan-y;user-select:none}.plot svg{display:block;width:100%;height:300px;cursor:crosshair}
 .plot text{fill:var(--ink2);font-size:12px}
@@ -262,8 +262,8 @@ async function depthAt(lat,lon){if(lat<24.1||lat>53.96||lon<-126.2||lon>-62.3)re
 // An amount, with a bar in its map color (bands and colors as in tiles.py); 48 inches or more fills the bar
 const BANDS=[.1,1,2,4,6,8,12,18,24,36,48,72,100,150],COLORS=['#bee1fa','#87c3f0','#509be1','#236ec8','#0f41a0','#5f2da0','#912daf','#c32da0','#e13c6e','#fa8246','#ffbe3c','#fff28c','#cde878','#78cd82'];
 const bandOf=v=>BANDS.filter(b=>v>=b).length-1;
-const cell=([v,lo,hi],hours)=>{if(v==null)return el('td',{className:'sum far'},el('b',{textContent:'–',title:'Not available in this update'}));
-  const td=el('td',{className:hours>168?'sum far':'sum'},el('b',{textContent:inches(v)+'"'}),el('span',{textContent:lo==null||Math.round(lo)===Math.round(hi)?'\u00a0':`${Math.round(lo)}–${Math.round(hi)}`})),i=bandOf(v);
+const cell=([v,lo,hi])=>{if(v==null)return el('td',{className:'sum far'},el('b',{textContent:'–',title:'Not available in this update'}));
+  const td=el('td',{className:'sum'},el('b',{textContent:inches(v)+'"'}),el('span',{textContent:lo==null||Math.round(lo)===Math.round(hi)?'\u00a0':`${Math.round(lo)}–${Math.round(hi)}`})),i=bandOf(v);
   if(i>=0){td.style.setProperty('--c',COLORS[i]);td.style.setProperty('--w',Math.min(90,6+v/48*84))}return td};
 
 // The table has room for past and coming snow in a wide window; otherwise a switch picks one
@@ -766,7 +766,7 @@ function setUpOverlay(){
   show()}
 // A quick forecast in a popup: for a place, or for any spot on the map
 const quickTable=(d,levels)=>el('table',{},el('thead',{},el('tr',{},el('th'),...SPANS.map(([h])=>el('th',{scope:'col',textContent:h<168?h+' h':h/24+' d'})))),
-  el('tbody',{},...levels.map(([k,name])=>el('tr',{},el('th',{scope:'row',textContent:name}),...SPANS.map(([h])=>{const [v]=total(d,k,h);return el('td',{className:h>168?'far':'',textContent:v==null?'–':inches(v)+'"'})})))));
+  el('tbody',{},...levels.map(([k,name])=>el('tr',{},el('th',{scope:'row',textContent:name}),...SPANS.map(([h])=>{const [v]=total(d,k,h);return el('td',{textContent:v==null?'–':inches(v)+'"'})})))));
 const quickPast=d=>d.past?[el('p',{className:'fell'},'Recent snow: ',...[...AGO].reverse().flatMap(([h],i)=>[i?', ':'',el('b',{textContent:inches(fell(d,-h)[0])+'"'}),` in ${-h} h`]))]:[];
 const quickDepth=d=>d.depth==null?[]:[el('p',{className:'fell'},'Snow depth: about ',el('b',{textContent:inches(d.depth)+'"'}))];
 // The running total for 15 days with its range, small enough for a popup. Point at it, drag along it or use the arrow keys to read values
