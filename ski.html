@@ -41,7 +41,7 @@ td b{font-size:1.2rem;font-weight:600}td span,th span{display:block;color:var(--
 .tip{position:absolute;top:8px;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.8125rem;box-shadow:0 4px 14px #0003;white-space:nowrap}
 .tip div{display:flex;gap:6px;align-items:center}.key{display:inline-block;width:16px;height:0;border-top:2px solid;flex:none}
 .keys label{display:inline-flex;gap:6px;align-items:center;font-size:.875rem;cursor:pointer}.box{width:16px;height:10px;background:var(--best);opacity:.2}
-#compare thead button{border:0;padding:2px 0;background:none;font-size:.8125rem;color:var(--ink2)}#compare thead [aria-sort] button{color:var(--ink);font-weight:600}
+#compare thead th:first-child{text-align:left}#compare thead button{border:0;padding:2px 0;background:none;font-size:.8125rem;color:var(--ink2)}#compare thead [aria-sort] button{color:var(--ink);font-weight:600}
 #compare tbody a{color:inherit;font-weight:600}#compare td b{font-size:1rem}#compare .row{margin:0 0 6px;justify-content:space-between}
 h3{font-size:.9375rem;font-weight:600;margin:14px 0 6px}
 .days{display:flex;gap:2px;margin:0;padding:0 0 4px;list-style:none;overflow-x:auto;font-size:.75rem;color:var(--ink2);text-align:center}
@@ -118,11 +118,14 @@ function total(d,level,hours){const L=d.levels[level],start=+new Date(d.start),p
   return [v,Math.min(v,part(L.low)),Math.max(v,part(L.high))]}
 const cell=([v,lo,hi])=>el('td',{},el('b',{textContent:inches(v)+'"'}),el('span',{textContent:Math.round(lo)===Math.round(hi)?'\u00a0':`${Math.round(lo)}–${Math.round(hi)}`}));
 
+let backward=false;   // only when sorted by name
 function compare(){
-  const rows=mine.filter(id=>loaded[id]).map(id=>({id,d:loaded[id],by:total(loaded[id],height,sorted)[0]})).sort((a,b)=>b.by-a.by);
+  const rows=mine.filter(id=>loaded[id]).map(id=>({id,d:loaded[id],by:sorted==='name'?0:total(loaded[id],height,sorted)[0]})).sort((a,b)=>sorted==='name'?label(a.d).localeCompare(label(b.d),undefined,{numeric:true})*(backward?-1:1):b.by-a.by);
   $('compare').hidden=rows.length<2;
   const heights=el('div',{className:'set'},...LEVELS.map(([k,name])=>{const b=el('button',{textContent:name,onclick(){height=k;compare()}});b.setAttribute('aria-pressed',k===height);return b}));
-  const head=el('tr',{},el('th',{scope:'col'}),...SPANS.map(([h,name])=>{const on=h===sorted,th=el('th',{scope:'col'},el('button',{textContent:name+(on?' ▼':''),title:'Sort by '+name,onclick(){sorted=h;compare()}}));
+  const byName=sorted==='name',name=el('th',{scope:'col'},el('button',{textContent:'Name'+(byName?backward?' ▼':' ▲':''),title:byName&&!backward?'Sort by name, Z to A':'Sort by name, A to Z',onclick(){backward=byName&&!backward;sorted='name';compare()}}));
+  if(byName)name.setAttribute('aria-sort',backward?'descending':'ascending');
+  const head=el('tr',{},name,...SPANS.map(([h,name])=>{const on=h===sorted,th=el('th',{scope:'col'},el('button',{textContent:name+(on?' ▼':''),title:'Sort by '+name,onclick(){sorted=h;compare()}}));
     if(on)th.setAttribute('aria-sort','descending');return th}));
   const body=rows.map(({id,d})=>el('tr',{},el('th',{scope:'row'},el('a',{href:'#',textContent:label(d),onclick(e){e.preventDefault();document.getElementById('a-'+id).scrollIntoView({behavior:'smooth'})}}),...(open[id]?.runs?[el('span',{textContent:(open[id].open?'':'Reported closed, ')+open[id].percent+`% of ${open[id].by==='area'?'terrain':'runs'} open`})]:[])),...SPANS.map(([h])=>cell(total(d,height,h)))));
   $('compare').replaceChildren(el('div',{className:'row'},el('h2',{textContent:'Who gets the most'}),heights),el('table',{},el('thead',{},head),el('tbody',{},...body)))}
