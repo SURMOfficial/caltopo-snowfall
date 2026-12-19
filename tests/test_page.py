@@ -35,3 +35,16 @@ def test_station_names_lose_their_codes(tmp_path):
     done = subprocess.run(["node", str(tmp_path / "names.js")], capture_output=True, text=True, encoding="utf8")
     assert done.returncode == 0, done.stderr
     assert dict(zip(NAMES, json.loads(done.stdout))) == {k: v or k for k, v in NAMES.items()}
+
+
+def test_ski_passes_list_places_that_have_a_forecast():
+    data = json.loads(Path("passes.json").read_text(encoding="utf8"))
+    known = {a["id"] for a in json.loads(Path("resorts.json").read_text(encoding="utf8"))}
+    passes = data["passes"]
+    assert data["season"] in PAGE   # the About text names the season too
+    assert len({p["name"] for p in passes}) == len(passes) > 30
+    assert [p["name"] for p in passes if p.get("popular")][:3] == ["Epic Pass", "Ikon Pass", "Indy Pass"]
+    for p in passes:
+        assert len(p["areas"]) >= 2 and len(set(p["areas"])) == len(p["areas"]), p["name"]
+        assert set(p["areas"]) <= known, p["name"]
+        assert p["web"].startswith("https://")

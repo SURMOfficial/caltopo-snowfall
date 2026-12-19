@@ -155,7 +155,7 @@ def main():
             missing("Ski area dashboard" if a is south else "Ski areas in Alaska", e)
     if south in ready:
         resorts.publish(data, [p for p, _ in done], run, now, [r for _, r in done], depths, places)
-        for f in ("sync.js", "features.js", "regions.json"):
+        for f in ("sync.js", "features.js", "regions.json", "passes.json"):
             shutil.copy(f, SITE / "ski")
         shutil.copy("ski.html", SITE / "ski" / "index.html")
         shutil.copy("point.js", SITE / "ski")

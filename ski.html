@@ -19,7 +19,7 @@ p{margin:0 0 12px}.soft{color:var(--ink2);font-size:.875rem}a{color:var(--best)}
 button,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 button{cursor:pointer}button:hover{background:var(--hover)}button[aria-pressed=true]{border-color:var(--best);box-shadow:inset 0 0 0 1px var(--best)}
 :focus-visible{outline:2px solid var(--best);outline-offset:2px}
-#find{position:relative;margin:12px 0 16px}#q{width:100%;padding:12px 16px;border-radius:12px}
+#find{position:relative;margin:12px 0 16px;display:flex;gap:8px}#bypass{flex:none;border-radius:12px;padding:0 14px}#q{flex:1;min-width:0;padding:12px 16px;border-radius:12px}
 #find[hidden]{display:none}.custom{color:var(--best)}
 dialog{width:min(900px,96vw);max-width:none;height:min(720px,94dvh);max-height:none;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#0008}
@@ -33,7 +33,10 @@ dialog>div{padding:12px 14px}#map{flex:1;min-height:200px;padding:0;background:v
 #syncer .way2{display:block;width:100%;text-align:left;margin:0 0 10px;padding:10px 14px;border-radius:12px;border-color:#4cc9ff55}.way2 b{display:block;font-weight:600}.way2 small{display:block;color:var(--ink2);font-size:.8125rem;line-height:1.4;margin-top:2px}
 #remover{width:min(400px,92vw);height:fit-content;padding:6px}#remover p{margin:8px 0 16px}#remover .set{justify-content:flex-end}#remover button{padding:7px 16px;font-size:.9375rem}#removeyes{background:#c62f3f;border-color:#c62f3f;color:#fff;font-weight:600}
 #hits{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px #0003}
-#hits:empty{display:none}#hits button{display:block;width:100%;text-align:left;border:0}#hits button.on{background:var(--hover)}
+#hits:empty{display:none}
+#passes{width:min(480px,96vw);height:fit-content;max-height:92dvh}#passes>div{display:flex;flex-direction:column;min-height:0;gap:10px;padding:16px}#passes h2,#passes p{margin:0}#passq{width:100%;padding:10px 14px;border-radius:10px}
+#passrows{display:grid;gap:6px;overflow:auto;min-height:0}#passrows button{display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:100%;padding:11px 14px;text-align:left;font-size:1rem}#passrows span{flex:none;font-size:.8125rem;color:var(--soft)}
+#passareas{overflow:auto;min-height:90px;max-height:38dvh;font-size:.875rem;padding:10px 12px;border:1px solid var(--line);border-radius:8px}#passareas p+p{margin-top:8px}#passes .set{justify-content:flex-end}#passes .set button{padding:8px 14px}#passes .yes{background:var(--best);border-color:var(--best);color:var(--card);font-weight:600}#hits button{display:block;width:100%;text-align:left;border:0}#hits button.on{background:var(--hover)}
 article{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 50px #0008;padding:20px;margin:0 0 16px}
 #cards>article{padding:0;border:0;background:none;box-shadow:none}#cards header{margin:16px 0 14px;gap:12px;align-items:center}#cards header .set{flex:none}#cards header h2{flex:1;min-width:0;font-size:1.5rem;line-height:1.25}
 .sect{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 30px #0006;padding:18px 20px;margin:0 0 18px}.sect>:last-child{margin-bottom:0}
@@ -143,7 +146,7 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 <button id="sync">Sync</button>
 <div id="top"><h1><a id="home" href="./" title="Back to the map or table">Snow Stake</a></h1>
 <p class="warn" id="old" hidden>This forecast is out of date. The automatic update may have stopped.</p>
-<div id="find"><input id="q" type="search" autocomplete="off" placeholder="Add a place: type a name, state or province" aria-label="Add a place"><ul id="hits"></ul></div>
+<div id="find"><input id="q" type="search" autocomplete="off" placeholder="Add a place by name" aria-label="Add a place"><button id="bypass">Ski passes</button><ul id="hits"></ul></div>
 <article id="viewing" hidden><span>You are looking at a list from a link. Changes here do not affect your synced list.</span><button id="own">Show my list</button></article>
 <button id="views" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path class="tomap" d="M1.5 3.5 6 1.8l4 1.7 4.5-1.7v10.7L10 14.2l-4-1.7-4.5 1.7zM6 1.8v10.7M10 3.5v10.7"/><path class="totable" d="M1.8 2.5h12.4v11H1.8zM1.8 6.2h12.4M1.8 9.8h12.4M6 6.2v7.3"/></svg><span></span></button>
 <button id="which" aria-pressed="false" hidden>Show all resorts</button>
@@ -160,6 +163,7 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 <dialog id="syncer" aria-labelledby="synctitle"><div><h2 id="synctitle">Sync your list</h2><div id="syncbody"></div>
 <p class="soft" id="syncsay" role="status"></p><div class="set"><button id="syncclose">Close</button></div></div></dialog>
 <dialog id="remover" aria-labelledby="removetitle"><div><h2 id="removetitle"></h2><p class="soft" id="removenote"></p><div class="set"><button id="removeno">Cancel</button><button id="removeyes">Remove</button></div></div></dialog>
+<dialog id="passes" aria-labelledby="passtitle"><div></div></dialog>
 <article id="compare" hidden></article>
 <article id="mapview" hidden><div id="overmap"></div><div id="key"><div id="legend"></div><p class="soft" id="mapsay" role="status"></p><p><button class="more">About this forecast</button></p></div></article>
 <div id="cards"></div>
@@ -173,6 +177,7 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 <p class="soft">Open terrain comes from the resorts' own reports, checked about once an hour. The percentage is by area where the resort gives acres, otherwise by number of runs. Always check the resort's conditions page before you go.</p>
 <p class="soft">Snow depth now comes from automatic mountain gauges near each ski area, not from the resorts. Depth changes a lot over short distances, and these readings are automatic and unchecked.</p>
 <p class="soft">Base, mid mountain and upper mountain amounts are estimates from mapped heights, not measurements or resort reports. Not an official forecast, and not for judging avalanche conditions. Your list, including custom locations, is saved in this browser and in the page address, so you can bookmark or share it. With Sync on, an encrypted copy is also kept on Cloudflare until you delete it, and the address no longer shows your list.</p>
+<p class="soft">The resorts of each ski pass are for the 2026-27 season and were collected in December 2026 from the passes' and resorts' own pages and <a href="https://www.stormskiing.com/">The Storm Skiing Journal</a>'s list. They cover the US and Canada, leave out cross-country centers, and can be out of date or incomplete. A few members have no forecast here.</p>
 <p class="soft"><a href="../">Map layers for CalTopo</a>. Ski areas and runs: <a href="https://openskimap.org">OpenSkiMap</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Data, modified here: NOAA/NWS NBM, GFS and GEFS; ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); Environment and Climate Change Canada GDPS and weather stations (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Snow depth: USDA NRCS. Roads, trails and names: <a href="https://openfreemap.org">OpenFreeMap</a>, © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>. State and province outlines: US Census Bureau; Statistics Canada, <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>. Town and mountain names: <a href="https://www.geonames.org">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Heights you pick: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> on AWS. Terrain: CHELSA V2.1 and NOAA ETOPO 2022.</p>
 </dialog>
 <div id="notes"><p class="soft">Inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts. The 15-day column is only a rough guide. Not an official forecast, and not for judging avalanche conditions. <button class="more">About this forecast</button></p></div>
@@ -242,11 +247,13 @@ let mode='table';try{if(localStorage.getItem('ski-view')==='map')mode='map'}catc
 // All ski areas or only the list. data/table.json has the totals of them all, data/lines-*.json each model's own line for the map
 let all=false;try{all=localStorage.getItem('ski-all')==='1'}catch{}
 let brief=null,briefFile,briefFailed=false;
+// A long list, such as a whole ski pass, takes its totals from table.json too. Its places load their own forecast when opened
+const long_=()=>mine.length>30,short_=()=>all||long_();
 const places=()=>all?[...new Set([...mine,...byId.keys()])]:mine;
 const getJson=url=>fetch(url,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
 function loadBrief(){briefFile??=getJson('data/table.json').then(t=>{brief=Object.fromEntries(Object.entries(t.areas).map(([id,levels])=>[id,{start:t.start,levels}]));briefFailed=false;compare()})
   .catch(()=>{briefFailed=true;compare();setTimeout(()=>{briefFile=null},10000)})}
-const ensureCard=(id,first)=>{document.getElementById('a-'+id)||card(id,first)};
+const ensureCard=(id,first)=>{if(long_()&&!briefFailed&&id!==chosen&&!info(id).points)return;document.getElementById('a-'+id)||card(id,first)};
 function quickAdd(id){if(!mine.includes(id)){mine.unshift(id);keep();ensureCard(id,true)}compare()}
 let grouped=false;try{grouped=localStorage.getItem('ski-group')==='region'}catch{}
 const CUSTOM='Custom locations',regionOf=id=>{const a=info(id),code=a.points?stateAt(a.lat,a.lon):a.region;return REGIONS[code]||code||CUSTOM};
@@ -273,7 +280,7 @@ addEventListener('popstate',e=>{const was=chosen;chosen=e.state?.place??null;
 function compare(){
   if(!areas.length)return;
   if(chosen&&!info(chosen))chosen=null;
-  if(chosen)ensureCard(chosen);   // a place that is not in the list can be looked at too
+  mine.forEach(id=>ensureCard(id));if(chosen)ensureCard(chosen);   // a place that is not in the list can be looked at too
   for(const box of [...$('cards').children]){const id=box.id.slice(2);if(id!==chosen&&!mine.includes(id)){box.remove();continue}box.hidden=id!==chosen;box.update()}
   $('compare').hidden=!!chosen||mode==='map';$('mapview').hidden=!!chosen||mode!=='map';$('views').hidden=$('which').hidden=$('find').hidden=!!chosen;$('mapbar').hidden=$('mapview').hidden;document.body.classList.toggle('full',!$('mapview').hidden);
   const under=$($('mapview').hidden?'viewing':'fold');if($('find').nextElementSibling!==under)under.before($('find'));   // the search box is last in the map's panel, first elsewhere
@@ -281,9 +288,9 @@ function compare(){
   $('views').lastElementChild.textContent=mode==='map'?'Table view':'Map view';
   if(!$('mapview').hidden)overview();
   if($('compare').hidden)return;
-  if(all&&!brief)loadBrief();
+  if(short_()&&!brief)loadBrief();
   if(!mine.length&&!all){$('compare').replaceChildren(el('p',{textContent:'Your list is empty. Use the box above to add a ski area or a custom location, or turn on Show all resorts.'}));return}
-  const list=all&&brief?places():mine,data=id=>loaded[id]||all&&brief?.[id],waiting=list.filter(id=>!data(id)),collate=new Intl.Collator(undefined,{numeric:true});
+  const list=all&&brief?places():mine,data=id=>loaded[id]||brief?.[id],waiting=list.filter(id=>!data(id)),collate=new Intl.Collator(undefined,{numeric:true});
   const rows=list.filter(data).map(id=>({id,d:data(id),name:label(info(id)),by:sorted==='name'?0:total(data(id),height,sorted)[0]??-1})).sort((a,b)=>sorted==='name'?collate.compare(a.name,b.name)*(backward?-1:1):b.by-a.by);
   const heights=el('div',{className:'switch'},...LEVELS.map(([k,name])=>{const b=el('button',{textContent:name,onclick(){height=k;compare()}});b.setAttribute('aria-pressed',k===height);return b}));
   const byName=sorted==='name',name=el('th',{scope:'col'},el('button',{textContent:'Name'+(byName?backward?' ▼':' ▲':''),title:byName&&!backward?'Sort by name, Z to A':'Sort by name, A to Z',onclick(){backward=byName&&!backward;sorted='name';compare()}}));
@@ -312,8 +319,6 @@ function keep(){if(!viewing){try{localStorage.setItem('ski-areas',JSON.stringify
   history.replaceState(history.state,'','#'+mine.join(','))}
 function setList(list){mine=[...new Set(list)].filter(id=>info(id));
   for(const box of [...$('cards').children])if(!mine.includes(box.id.slice(2))&&box.id!=='a-'+chosen)box.remove();
-  for(const id of mine)ensureCard(id);
-  if(mine.some((id,i)=>$('cards').children[i]?.id!=='a-'+id))$('cards').append(...mine.map(id=>document.getElementById('a-'+id)));
   compare()}
 
 // Sync between devices: sync.js does the work, worker/sync.js stores the encrypted list
@@ -660,9 +665,9 @@ function lineFile(name){const f=lineFiles[name]??={};
 function colorPins(){if(!layers||!overlay)return;
   const m=layers.models[model],hours=span*24,line={'mix-':'best','':'nbm'}[m.prefix]??m.prefix.slice(0,-1);
   for(const b of $('heights').children)b.setAttribute('aria-pressed',b.dataset.k===height);
-  let file=null;if(all)if(line==='best')loadBrief();else file=lineFile(line);
+  let file=null;if(short_())if(line==='best')loadBrief();else file=lineFile(line);
   for(const id in pins){const pin=pins[id],d=loaded[id]||(line==='best'?brief?.[id]:null),a=d?.levels[height][line]||file?.data?.areas[id]?.[height],start=+new Date(d?.start||file?.data?.start);
-    const waiting=!a&&!failed[id]&&(mine.includes(id)?!d:line==='best'?!briefFailed:!file?.data&&!file?.failed);
+    const waiting=!a&&!failed[id]&&(mine.includes(id)&&(!long_()||info(id).points)?!d:line==='best'?!briefFailed:!file?.data&&!file?.failed);
     const c=d?curvesOf(d.levels[height],line):file?.data?.timing?.[id],v=a?at(a,start,now+hours*HOUR,c)-at(a,start,now,c):null,band=v==null?-1:layers.bands.filter(b=>v>=b).length-1;
     const show=waiting?'…':v==null?'?':inches(v),key=show+band;pin.amount=v;if(pin.key===key)continue;pin.key=key;
     const e=pin.getElement(),dot=e.querySelector('i'),text=label(info(id))+(waiting?'':v==null?': no forecast':`: ${show}"`);
@@ -888,13 +893,44 @@ $('fold').onclick=()=>fold(!document.body.classList.contains('folded'));fold(inn
 for(const b of document.querySelectorAll('.more'))b.onclick=()=>{$('about').showModal();$('about').scrollTop=0};$('aboutclose').onclick=()=>$('about').close();
 $('which').onclick=()=>{all=!all;try{localStorage.setItem('ski-all',all?'1':'')}catch{}compare()};
 
+// Ski areas by multi-mountain pass, from passes.json. The popular ones are listed; the rest come up by searching
+let passFile,season='',passList=[];
+const loadPasses=()=>passFile??=getJson('passes.json').then(d=>{season=d.season;passList=d.passes.map(p=>({...p,areas:p.areas.filter(id=>byId.has(id)),key:plain(p.name)}));
+  for(const p of passList)p.where=p.key+' '+p.areas.map(id=>byId.get(id).key).join(' ')}).catch(e=>{passFile=null;throw e});
+const countOf=n=>n===1?'1 ski area':n+' ski areas';
+function passDialog(...kids){const box=$('passes').firstElementChild;box.replaceChildren(...kids);if(!$('passes').open)$('passes').showModal()}
+const passClose=()=>el('button',{textContent:'Close',onclick:()=>$('passes').close()});
+async function pickPass(typed=''){const title=el('h2',{id:'passtitle',textContent:'Add resorts by ski pass'});
+  if(!passList.length){passDialog(title,el('p',{className:'soft',textContent:'Loading…'}),el('div',{className:'set'},passClose()));
+    try{await loadPasses()}catch{passDialog(title,el('p',{className:'soft',textContent:'Could not load the ski passes. Try again in a moment.'}),el('div',{className:'set'},passClose()));return}
+    if(!$('passes').open)return}
+  const rows=el('div',{id:'passrows'}),more=el('p',{className:'soft'}),q=el('input',{id:'passq',type:'search',autocomplete:'off',placeholder:'Search all passes by name or resort',value:typed});q.setAttribute('aria-label',q.placeholder);
+  const fill=()=>{const words=plain(q.value).split(/[\s,]+/).filter(Boolean),named=p=>words.every(w=>p.key.includes(w));
+    const found=words.length?passList.filter(p=>words.every(w=>p.where.includes(w))).sort((a,b)=>named(b)-named(a)):passList.filter(p=>p.popular);
+    rows.replaceChildren(...found.map(p=>el('button',{onclick:()=>onePass(p,q.value)},p.name,el('span',{textContent:countOf(p.areas.length)}))));
+    more.textContent=!words.length?`${passList.length-found.length} smaller passes, such as the Freedom Pass, come up when you search.`:found.length?'':'No pass found.';more.hidden=!more.textContent};
+  q.oninput=fill;q.onkeydown=e=>{if(e.key==='Enter'&&q.value.trim())rows.querySelector('button')?.click()};fill();
+  passDialog(title,q,rows,more,el('div',{className:'set'},passClose()));if(typed||innerWidth>760)q.focus();else rows.querySelector('button')?.focus()}
+function onePass(p,typed){const fresh_=p.areas.filter(id=>!mine.includes(id)),n=p.areas.length,groups={};for(const id of p.areas)(groups[byId.get(id).region]??=[]).push(byId.get(id).name);
+  const names=el('div',{id:'passareas',tabIndex:0},...Object.entries(groups).map(([r,list])=>[REGIONS[r]||r,list.sort()]).sort((a,b)=>a[0].localeCompare(b[0])).map(([r,list])=>el('p',{},el('b',{textContent:r+': '}),list.join(', '))));
+  const use=list=>{setList(list);keep();$('passes').close()},site=el('a',{href:p.web,target:'_blank',rel:'noopener',textContent:'the pass’s website'});
+  const replace=el('button',{textContent:'Replace my list',onclick(){const own=mine.filter(id=>info(id)?.points).length;
+    askRemove('Replace your list?',`${mine.length===1?'The 1 place':`The ${mine.length} places`} on your list now will be replaced by the ${countOf(n)} of this pass${syncer.code()&&!viewing?', on every device you sync':''}. `+(own?`That removes ${own===1?'1 custom location':own+' custom locations'}, whose spots you would have to pick again.`:''),'Replace list',()=>use(p.areas))}});
+  const add_=el('button',{className:'yes',disabled:!fresh_.length,textContent:fresh_.length?`Add ${fresh_.length} to my list`:'All on your list',onclick:()=>use([...mine,...fresh_])});
+  passDialog(el('h2',{id:'passtitle',textContent:p.name}),el('p',{textContent:countOf(n)+(fresh_.length<n&&fresh_.length?`, ${n-fresh_.length} already on your list`:'')+'.'+(p.note?' '+p.note:'')}),names,
+    el('p',{className:'soft'},`${season} season, US and Canada. Days and blackout dates depend on the pass you hold, so check `,site,'.'),
+    el('div',{className:'set'},el('button',{textContent:'Back',onclick:()=>pickPass(typed)}),...(mine.some(id=>!p.areas.includes(id))?[replace]:[]),add_));(fresh_.length?add_:names).focus()}
+$('bypass').onclick=()=>pickPass();
+
 let pick=0;
 function search(){const words=plain($('q').value).split(/[\s,]+/).filter(Boolean);pick=0;
   const hits=words.length?areas.filter(a=>words.every(w=>a.key.includes(w))).sort((a,b)=>(b.top-b.base)-(a.top-a.base)).slice(0,8):[];
-  $('hits').replaceChildren(...hits.map((a,i)=>el('li',{},el('button',{className:i?'':'on',onclick:()=>add(a.id)},`${a.name}, ${a.region}`+(mine.includes(a.id)?' (added)':'')))));
-  const onMapView=!$('mapview').hidden;
-  if(words.length&&!hits.length)$('hits').append(el('li',{className:'soft',textContent:'No match.'+(onMapView?' To add any other place, right-click the map, or press and hold.':'')}));
-  if(!onMapView)$('hits').append(el('li',{},el('button',{className:'custom'+(words.length&&!hits.length?' on':''),textContent:'Pick a custom location on a map…',onclick(){$('q').value='';$('hits').replaceChildren();pickSpot()}})))}
+  $('hits').replaceChildren(...hits.map((a,i)=>el('li',{},el('button',{onclick:()=>add(a.id)},`${a.name}, ${a.region}`+(mine.includes(a.id)?' (added)':'')))));
+  const onMapView=!$('mapview').hidden,passed=words.some(w=>!'season pass'.includes(w))?passList.filter(p=>words.every(w=>p.key.includes(w))).slice(0,3):[];
+  $('hits').append(...passed.map(p=>el('li',{},el('button',{onclick(){$('q').value='';$('hits').replaceChildren();onePass(p,'')}},`${p.name}, ${countOf(p.areas.length)}`))));
+  if(words.length&&!hits.length&&!passed.length)$('hits').append(el('li',{className:'soft',textContent:'No match.'+(onMapView?' To add any other place, right-click the map, or press and hold.':'')}));
+  if(!onMapView)$('hits').append(el('li',{},el('button',{className:'custom',textContent:'Pick a custom location on a map…',onclick(){$('q').value='';$('hits').replaceChildren();pickSpot()}})));
+  if(words.length)$('hits').querySelector('button')?.classList.add('on')}
 $('q').oninput=$('q').onfocus=search;
 $('q').onkeydown=e=>{const b=[...$('hits').querySelectorAll('button')];if(e.key==='Escape')$('hits').replaceChildren();if(!b.length)return;
   if(e.key==='Enter'&&$('q').value.trim()){e.preventDefault();b[pick].click()}
@@ -906,7 +942,7 @@ function show(){const offer=/^#sync=(.+)$/.exec(location.hash);   // the code le
   const own=saved();viewing=!!syncer.code()&&linked.length>0&&linked.join()!==(own??[]).join();if(syncer.code()&&!viewing)bare();
   $('viewing').hidden=!viewing;
   mine=(linked.length?linked:own??STARTERS).filter(known);mine=[...new Set(mine)];
-  $('cards').replaceChildren();mine.forEach(id=>card(id));compare()}
+  $('cards').replaceChildren();compare()}
 // The installable app: sw.js keeps the last forecasts for when there is no connection
 if('serviceWorker' in navigator&&(location.protocol==='https:'||new URLSearchParams(location.search).has('app')))navigator.serviceWorker.register('sw.js').catch(()=>{});
 let installing=null;const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -919,6 +955,6 @@ fetch('data/list.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.js
   areas=list.areas;areas.forEach(a=>{byId.set(a.id,a);a.key=plain(a.name+' '+a.region+' '+(REGIONS[a.region]||''))});
   now=Math.max(now,+new Date(list.start));$('old').hidden=now-new Date(list.start)<48*HOUR;
   $('when').textContent='Updated '+new Date(list.updated).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'. New forecasts arrive twice a day.';
-  chosen=history.state?.place??null;show();syncLight();syncer.sync()}).catch(()=>{$('old').textContent='Could not load the forecasts. Try refreshing the page.';$('old').hidden=false});
+  chosen=history.state?.place??null;show();syncLight();syncer.sync();loadPasses().catch(()=>{})}).catch(()=>{$('old').textContent='Could not load the forecasts. Try refreshing the page.';$('old').hidden=false});
 </script>
 </html>
