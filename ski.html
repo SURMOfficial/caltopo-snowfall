@@ -358,7 +358,7 @@ async function mountain(box,area){const all=await statuses,s=all?.[area.id],name
     const more=[s.acres&&`${s.acres[0].toLocaleString()} of ${s.acres[1].toLocaleString()} acres`,`${s.runs[0]} of ${s.runs[1]} runs`,s.lifts&&`${s.lifts[0]} of ${s.lifts[1]} lifts`].filter(Boolean).join(', ');
     box.append(el('p',{className:'depth'},el('span',{className:'state '+(s.open?'yes':'no'),textContent:s.open?'Open':'Reported closed'}),el('b',{textContent:s.percent+'%'}),` of ${s.by==='area'?'terrain':'runs'} open `,el('span',{className:'soft',textContent:more})),
       el('p',{className:late?'warn':'soft',textContent:'Checked '+when.toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})+(late?'. This may be out of date.':'. Lifts may show as closed after hours.')}));
-    const list=el('details',{},el('summary',{textContent:'Status of each run'}));
+    const list=el('details',{},el('summary',{textContent:'Run status'}));
     list.ontoggle=()=>{if(list.childElementCount>1)return;const order={open:0,part:1,closed:2};
       for(const g of s.groups)list.append(el('h4',{textContent:`${g.name}: ${g.runs.filter(r=>r[1]!=='closed').length} of ${g.runs.length} open`}),
         el('ul',{className:'runs'},...[...g.runs].sort((a,b)=>order[a[1]]-order[b[1]]||a[0].localeCompare(b[0])).map(([n,v])=>el('li',{},n,el('b',{className:STATE[v][1],textContent:STATE[v][0]})))))};
