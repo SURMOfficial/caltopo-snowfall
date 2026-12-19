@@ -1,9 +1,7 @@
 import gzip
 import io
-import json
 import tarfile
 from datetime import datetime, timezone
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -89,26 +87,5 @@ def test_depth_at_places_leaves_out_what_the_map_does_not_cover():
     from rasterio.transform import from_origin
     grid = np.array([[1, 2.26], [np.nan, 44.44]], "float32")   # two rows and columns of 1 degree from 50 N, 120 W
     spots = {"a": (49.9, -119.1), "b": (49.1, -118.1), "c": (48.1, -118.9 + .5), "sea": (48.5, -119.5), "alaska": (61, -149), "east": (49.5, -117.5), "south": (47.5, -119.5)}
-    places = [{"id": k, "lat": la, "lon": lo, "base": 1000, "top": 1400} for k, (la, lo) in spots.items()]
-    assert snodas.at(places, grid, from_origin(-120, 50, 1, 1), {}) == {k: dict.fromkeys(("base", "middle", "upper"), v) for k, v in {"a": 1.0, "b": 2.3, "c": 44.4}.items()}
-
-
-def test_depth_follows_the_height_of_the_cells_around_a_place():
-    ground = 1500 + 100 * np.add.outer(np.arange(-6, 7), np.zeros(19))          # each row 100 m higher than the last
-    inches = (ground - 1300) / 20
-    low, same, high = snodas.at_heights(inches, ground, 45, np.array([1400, 1500, 1700]))
-    assert same == pytest.approx(10, abs=.5) and 5 < low < 7 and 17 < high < 21
-    inches[0] = np.nan                                                        # cells without an estimate are left out
-    assert snodas.at_heights(inches, ground, 45, np.array([1500]))[0] == pytest.approx(10, abs=.5)
-    assert (snodas.at_heights(inches, ground, 45, np.array([0, 9000])) >= 0).all() and snodas.at_heights(inches, ground, 45, np.array([9000]))[0] <= 1.25 * np.nanmax(inches)
-    flat = snodas.at_heights(np.full((13, 19), 7.), np.full((13, 19), 300.), 45, np.array([200, 400]))
-    assert flat == pytest.approx([7, 7])
-
-
-def test_ground_heights_cover_the_ski_areas_and_fit_them():
-    places = {p["id"]: p for p in json.loads(Path("resorts.json").read_text(encoding="utf8"))}
-    ground = snodas.heights()
-    inside = [i for i, p in places.items() if 24.2 < p["lat"] < 53.9 and -126.1 < p["lon"] < -62.4]
-    assert set(ground) == set(inside)
-    off = [max(places[i]["base"] - ground[i][6, 9], ground[i][6, 9] - places[i]["top"], 0) for i in inside]
-    assert np.median(off) < 30 and np.percentile(off, 98) < 250
+    places = [{"id": k, "lat": la, "lon": lo} for k, (la, lo) in spots.items()]
+    assert snodas.at(places, grid, from_origin(-120, 50, 1, 1)) == {"a": 1.0, "b": 2.3, "c": 44.4}

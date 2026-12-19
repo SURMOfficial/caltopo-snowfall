@@ -21,8 +21,6 @@ https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour, 7
 
 **All ski areas:** both views can show every listed area. `data/table.json` (totals to day 15) and `data/lines-{model}.json` (each model's own line, for the icons) hold them all, so the page does not load hundreds of files.
 
-**Lists:** a person can have several named lists. They are all kept in one array of texts (`listBook` in `sync.js`), so one sync code covers them and the sync Worker did not have to change. Lists can be merged, exported (GeoJSON or CSV) and imported (GeoJSON).
-
 **Sync code:** optional, keeps a list the same on several devices without accounts. `sync.js` encrypts the list in the browser with a random 130-bit code and merges changes; `worker/sync.js` is a separate Cloudflare Worker (`caltopo-snowfall-sync`, D1 database bound as `DB`) that stores only the encrypted list under an id derived from the code.
 
 **Time steps:** amounts are made for 6-hour steps. `timing.py` adds when the snow falls inside each one: hourly for the first 48 hours from the NBM, then 3-hourly from GFS and GDPS (to day 7) and ECMWF (to day 6). The totals of the steps do not change.
@@ -46,7 +44,7 @@ https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour, 7
 ## How it works
 GitHub Actions builds the map images for zooms 3-9 and the forecast numbers (`values/`), and publishes them on GitHub Pages. The Cloudflare Worker in `worker/worker.js` passes through zooms 0-9 and draws closer ones from those numbers. It is deployed by hand: after changing it, paste it into the Worker's editor in the Cloudflare dashboard.
 
-The snow depth layer is NOAA's daily SNODAS analysis (`snodas.py`). Its glacier cells, where the analysis piles up snow for years, are filled from their surroundings. The ski page splits it by elevation with a line through the depths of the cells around each ski area, whose ground heights are in `depth-heights.npz`.
+The snow depth layer is NOAA's daily SNODAS analysis (`snodas.py`). Its glacier cells, where the analysis piles up snow for years, are filled from their surroundings.
 
 Past snowfall (`past.py`) is kept in 6-hour steps for the 72 hours before the forecast starts. In the lower 48 it is NOAA's National Snowfall Analysis (NOHRSC): the daily totals, with the 6-hour maps saying when the snow fell. Elsewhere, and for hours not analyzed yet, it is the first 6 hours of each NWS blend run. For each ski area `past.lift` moves the amount of the cell to base, mid and upper mountain, with the same method as the forecast and the GFS fields of those hours. The ski page adds the forecast up to the present moment, so its totals end now, while the map's stop when the forecast starts.
 

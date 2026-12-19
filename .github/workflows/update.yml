@@ -5,7 +5,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: [android/**, .github/workflows/android.yml]   # the app only shows the page
 permissions:
   contents: write   # only for the keep-active commit below
   pages: write

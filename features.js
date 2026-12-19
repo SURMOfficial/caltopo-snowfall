@@ -28,8 +28,8 @@ globalThis.featureLayer = (() => {
     paint: { "text-color": color, "text-halo-color": "rgba(10,14,22,.85)", "text-halo-width": 1.3, "text-halo-blur": .6 } });
   const dot = { "text-anchor": "top", "text-offset": [0, .15] };
   const along = { "symbol-placement": "line", "symbol-spacing": 350 };
-  const height = unit => { const key = unit === "m" ? "ele" : "ele_ft"; return ["case", ["has", key], ["concat", "\n", ["to-string", ["round", ["to-number", ["get", key]]]], unit === "m" ? " m" : " ft"], ""] };
-  const styleFor = unit => ({ version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  const height = ["case", ["has", "ele_ft"], ["concat", "\n", ["to-string", ["get", "ele_ft"]], " ft"], ""];
+  const style = { version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sources: { osm: { type: "vector", url: "https://tiles.openfreemap.org/planet" } },
     layers: [
       line("state", "boundary", ["all", ["==", ["get", "admin_level"], 4], ["!=", ["get", "maritime"], 1]], 3, "rgba(255,255,255,.75)", [3, .6, 10, 1.6], [4, 2]),
@@ -45,11 +45,11 @@ globalThis.featureLayer = (() => {
       label("poi", "poi", 14, name, [14, 10.5, 17, 12.5], { filter: ["all", ["has", "name"], is("campsite", "lodging", "hospital", "fuel", "parking", "information", "railway", "shelter", "alpine_hut", "ranger_station", "ferry_terminal")], layout: { ...dot, "symbol-sort-key": ["get", "rank"] }, color: "#e7ebf1" }),
       label("park", "park", 9, name, [9, 10.5, 13, 13], { filter: ["==", ["geometry-type"], "Point"], font: "Italic", color: "#cfeec0" }),
       label("airport", "aerodrome_label", 10, name, [10, 10.5, 14, 13], { color: "#e7ebf1" }),
-      label("peak", "mountain_peak", 11, ["concat", name, height(unit)], [11, 11.5, 15, 14], { filter: ["has", "name"], font: "Bold", layout: { "icon-image": ["match", ["get", "class"], ["peak", "volcano"], "peak", ""], "icon-size": size(11, .85, 15, 1.1), "text-anchor": "top", "text-offset": [0, .6], "text-padding": ["interpolate", ["linear"], ["zoom"], 11, 26, 14, 6], "text-line-height": 1.15, "symbol-sort-key": ["get", "rank"] } }),
+      label("peak", "mountain_peak", 11, ["concat", name, height], [11, 11.5, 15, 14], { filter: ["has", "name"], font: "Bold", layout: { "icon-image": ["match", ["get", "class"], ["peak", "volcano"], "peak", ""], "icon-size": size(11, .85, 15, 1.1), "text-anchor": "top", "text-offset": [0, .6], "text-padding": ["interpolate", ["linear"], ["zoom"], 11, 26, 14, 6], "text-line-height": 1.15, "symbol-sort-key": ["get", "rank"] } }),
       label("village", "place", 10, name, [10, 11, 15, 16], { filter: is("village", "hamlet", "suburb", "neighbourhood") }),
       label("town", "place", 7, name, [7, 11, 14, 19], { filter: is("town"), font: "Bold" }),
       label("city", "place", 4, name, [4, 11, 12, 22], { filter: is("city"), layout: { "symbol-sort-key": ["get", "rank"] }, font: "Bold" }),
-      label("region", "place", 4, name, [4, 11, 7, 16], { filter: is("state", "province"), layout: { "text-transform": "uppercase", "text-letter-spacing": .12 }, color: "rgba(255,255,255,.85)" })] });
+      label("region", "place", 4, name, [4, 11, 7, 16], { filter: is("state", "province"), layout: { "text-transform": "uppercase", "text-letter-spacing": .12 }, color: "rgba(255,255,255,.85)" })] };
 
   let files;
   const load = () => files ??= (async () => {
@@ -73,7 +73,7 @@ globalThis.featureLayer = (() => {
   // Downhill ski runs from runs/ (made by runs.py), colored by difficulty: easy, intermediate, advanced, expert, not given
   const RUNS = ["#22b45c", "#2f7bff", "#101418", "#101418", "#8b93a1"], byLevel = values => ["match", ["get", "level"], ...values.flatMap((v, i) => i < 4 ? [i, v] : [v])];
   const runWidth = [10, 1.2, 13, 2.4, 16, 4.5], lineOnly = ["==", ["get", "area"], 0], areaOnly = ["==", ["get", "area"], 1];
-  const runStyle = { version: 8, glyphs: styleFor().glyphs, sources: { runs: { type: "geojson", data: { type: "FeatureCollection", features: [] } } }, layers: [
+  const runStyle = { version: 8, glyphs: style.glyphs, sources: { runs: { type: "geojson", data: { type: "FeatureCollection", features: [] } } }, layers: [
     { id: "area", type: "fill", source: "runs", filter: areaOnly, paint: { "fill-color": byLevel(RUNS), "fill-opacity": .18 } },
     { id: "edge", type: "line", source: "runs", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "rgba(255,255,255,.9)", "line-width": size(...wider(runWidth, 2)) } },
     { id: "run", type: "line", source: "runs", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": byLevel(RUNS), "line-width": size(...runWidth) } },
@@ -99,6 +99,6 @@ globalThis.featureLayer = (() => {
     layer.keys = keys.join();
     gl.getSource("runs") ? put() : gl.once("load", put);
   }
-  // A Leaflet layer, once the drawing library has loaded. `pane` is the map pane it is drawn in, `unit` is ft or m for summits
-  return Object.assign((pane, unit) => over(pane, styleFor(unit)), { runs: pane => over(pane, runStyle), fill, RUNS });
+  // A Leaflet layer, once the drawing library has loaded. `pane` is the map pane it is drawn in
+  return Object.assign(pane => over(pane, style), { runs: pane => over(pane, runStyle), fill, RUNS });
 })();
