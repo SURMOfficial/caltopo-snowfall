@@ -59,6 +59,9 @@ h3{font-size:.9375rem;font-weight:600;margin:14px 0 6px}
 .days li{flex:1 0 38px}.days b{display:block;color:var(--ink);font-size:.875rem;font-weight:600}
 .days i{display:flex;align-items:flex-end;justify-content:center;height:64px;border-bottom:1px solid var(--line);margin-bottom:4px}
 .days i::before{content:"";width:min(24px,70%);height:var(--h);background:var(--best);border-radius:4px 4px 0 0}.days .later i::before{opacity:.45}
+.read{margin:0 0 6px;font-size:.875rem}.hours{display:flex;gap:1px;height:100px;margin:0;padding:0;list-style:none;font-size:.75rem;color:var(--ink2);cursor:crosshair;touch-action:pan-y;user-select:none}
+.hours li{position:relative;flex:1;height:65px;display:flex;align-items:flex-end;border-bottom:1px solid var(--line)}.hours i{width:100%;background:var(--best);border-radius:2px 2px 0 0}.hours .on{background:var(--hover)}
+.hours span{position:absolute;top:70px;left:0;white-space:nowrap;line-height:1.25}
 .state{display:inline-block;padding:1px 8px;border:1px solid currentColor;border-radius:99px;font-size:.8125rem;font-weight:600;margin-right:6px}.yes{color:#087a1a}.no{color:#b3261e}.part{color:#8a5a00}
 @media (prefers-color-scheme:dark){.yes{color:#4cc95e}.no{color:#ff8a80}.part{color:#e5b04a}}
 details{margin:6px 0}summary{cursor:pointer;color:var(--best)}details h4{margin:10px 0 4px;font-size:.875rem}
@@ -109,7 +112,7 @@ body.full #overmap .leaflet-bottom{bottom:calc(var(--low,90px) + 6px)}body.full 
 <div id="cards"></div>
 <dialog id="about" aria-label="About this forecast"><button id="aboutclose">Close</button></dialog>
 <div id="notes">
-<p class="soft">Forecasts are inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts; measured snow often lands outside it. Days 1–7 use the model mix: half NWS blend, half ECMWF, GFS and Canada's GDPS adjusted for terrain. After that the line follows the average of 31 GFS ensemble runs, so it shows whether a snowy or dry stretch is likely rather than a dependable amount.</p>
+<p class="soft">Forecasts are inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts; measured snow often lands outside it. Days 1–7 use the model mix: half NWS blend, half ECMWF, GFS and Canada's GDPS adjusted for terrain. For the first 48 hours of a forecast, the NWS blend's hourly snowfall sets when the snow falls; then the graphs use 3-hour steps from the models that have them, and 6-hour steps after a week. After day 7 the line follows the average of 31 GFS ensemble runs, so it shows whether a snowy or dry stretch is likely rather than a dependable amount.</p>
 <p class="soft">On the map, colors show the chosen model over each spot. Icons show new snow from now on at the elevation you choose, so they can differ from the color around them. Quick forecasts use the model mix. The satellite background is not recent. Recent snow cover shows NASA's picture of one day, about 400 yards per dot at best; clouds look white too, so try several days.</p>
 <p class="soft">Open terrain comes from the resorts' own reports, checked about once an hour. The percentage is by area where the resort gives acres, otherwise by number of runs. Always check the resort's conditions page before you go.</p>
 <p class="soft">Snow depth now comes from automatic mountain gauges near each ski area, not from the resorts. Depth changes a lot over short distances, and these readings are automatic and unchecked.</p>
@@ -130,7 +133,13 @@ const el=(tag,props={},...kids)=>{const e=document.createElement(tag);Object.ass
 const svg=(tag,attrs={},text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e};
 const inches=v=>v<.1?'0':v<1?'<1':String(Math.round(v)),feet=m=>Math.round(m*3.28084/10)*10;
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const at=(a,start,t)=>{const i=Math.max(0,Math.min(a.length-1,(t-start)/(6*HOUR))),j=Math.floor(i),k=Math.min(j+1,a.length-1);return a[j]+(a[k]-a[j])*(i-j)};
+// Running total `a` (one value each 6 hours) at time t. `curves` says how each 6 hours' snow is spread inside it (timing.py); 0 or none is evenly
+const at=(a,start,t,curves)=>{const i=Math.max(0,Math.min(a.length-1,(t-start)/(6*HOUR))),j=Math.floor(i),k=Math.min(j+1,a.length-1),c=curves?.[j];let f=i-j;
+  if(c&&f){const x=f*(c.length+1),n=Math.floor(x),done=n=>n<1?0:n>c.length?1:c[n-1]/100;f=done(n)+(done(n+1)-done(n))*(x-n)}
+  return a[j]+(a[k]-a[j])*f};
+const curvesOf=(L,k)=>L.timing?.[k==='low'||k==='high'?'best':k];
+// Times with data between two moments: hourly for 48 hours after the run, then every 3 hours, and every 6 after a week
+function ticks(start,from,to){const out=[];let h=Math.floor((from-start)/HOUR);for(;;){const by=h<48?1:h<168?3:6;h=(Math.floor(h/by)+1)*by;const t=start+h*HOUR;if(t>=to)return out;if(t>from)out.push(t)}}
 const saved=()=>{try{return JSON.parse(localStorage.getItem('ski-areas'))}catch{return null}};
 const SPANS=[[24,'24 hours'],[48,'48 hours'],[72,'72 hours'],[168,'7 days']];
 // A custom location's id holds all of it, so it can live in the address: ~name~lat_lon_metres~lat_lon_metres (base, then top)
@@ -154,8 +163,8 @@ async function forecast(a){
 let areas=[],mine=[],now=Date.now(),loaded={},sorted=168,height='upper';
 
 // [best, low, high] inches from now until `hours` from now
-function total(d,level,hours){const L=d.levels[level],start=+new Date(d.start),part=a=>at(a,start,now+hours*HOUR)-at(a,start,now),v=part(L.best);
-  return [v,Math.min(v,part(L.low)),Math.max(v,part(L.high))]}
+function total(d,level,hours){const L=d.levels[level],start=+new Date(d.start),part=k=>at(L[k],start,now+hours*HOUR,curvesOf(L,k))-at(L[k],start,now,curvesOf(L,k)),v=part('best');
+  return [v,Math.min(v,part('low')),Math.max(v,part('high'))]}
 const cell=([v,lo,hi])=>el('td',{},el('b',{textContent:inches(v)+'"'}),el('span',{textContent:Math.round(lo)===Math.round(hi)?'\u00a0':`${Math.round(lo)}–${Math.round(hi)}`}));
 
 let backward=false;   // only when sorted by name
@@ -226,14 +235,31 @@ function compare(){
   $('compare').replaceChildren(el('div',{className:'row'},el('h2',{textContent:'Who gets the most'}),el('div',{className:'row tools'},byRegion,heights)),el('table',{},el('thead',{},head),...bodies),...(all&&!brief?[el('p',{className:'soft',textContent:briefFailed?'Could not load all ski areas. Try refreshing the page.':'Loading all ski areas…'})]:[]),el('p',{className:'soft',textContent:(all&&brief?`All ${byId.size} ski areas and your custom locations. `:'')+'Choose a place for its daily snow, 15-day graph, snow depth and open terrain.'}))}
 
 // New snow in the 24 hours up to 8 AM each morning; the first one counts from now.
-function mornings(d,level){const a=d.levels[level].best,start=+new Date(d.start),end=Math.min(now+15*DAY,start+(a.length-1)*6*HOUR),out=[],t=new Date(now);
+function mornings(d,level){const a=d.levels[level].best,c=curvesOf(d.levels[level],'best'),start=+new Date(d.start),end=Math.min(now+15*DAY,start+(a.length-1)*6*HOUR),out=[],t=new Date(now);
   t.setHours(8,0,0,0);if(+t<=now)t.setDate(t.getDate()+1);
-  for(let from=now;+t<=end;from=+t,t.setDate(t.getDate()+1))out.push({day:new Date(t),snow:at(a,start,+t)-at(a,start,from),later:+t>start+7*DAY});
+  for(let from=now;+t<=end;from=+t,t.setDate(t.getDate()+1))out.push({day:new Date(t),snow:at(a,start,+t,c)-at(a,start,from,c),later:+t>start+7*DAY});
   return out}
 function daily(list,d,level){const days=mornings(d,level),top=Math.max(6,...days.map(x=>x.snow));
   list.replaceChildren(...days.map(({day,snow,later})=>{const bar=el('i');bar.style.setProperty('--h',snow<.1?'0':Math.max(2,snow/top*64)+'px');
     const li=el('li',{className:later?'later':''},el('b',{textContent:inches(snow)+'"'}),bar,day.toLocaleDateString([],{weekday:'short'}),el('br'),day.toLocaleDateString([],{month:'numeric',day:'numeric'}));
     return li}))}
+
+// New snow in each hour, as far as the forecast has hourly detail
+function hourly(box,d,level){
+  const L=d.levels[level],c=curvesOf(L,'best'),start=+new Date(d.start),end=start+48*HOUR,slots=[];
+  for(let t=Math.floor(now/HOUR)*HOUR;c&&t<end;t+=HOUR)slots.push({t,snow:at(L.best,start,t+HOUR,c)-at(L.best,start,Math.max(t,now),c)});
+  box.replaceChildren();if(slots.length<6)return;
+  const top=Math.max(.5,...slots.map(x=>x.snow)),best=slots.reduce((a,b)=>b.snow>a.snow+.049?b:a),clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric'}),day=t=>new Date(t).toLocaleDateString([],{weekday:'short'});
+  const inch=v=>(v<.05?v>.005?'under 0.1':'0':v.toFixed(1))+'"',read=el('p',{className:'read'}),list=el('ul',{className:'hours',tabIndex:0});let on=null;
+  const show=i=>{on=i;[...list.children].forEach((li,n)=>li.classList.toggle('on',n===i));const x=slots[i];
+    read.replaceChildren(...(x?[el('b',{textContent:inch(x.snow)}),` ${day(x.t)}, ${clock(x.t)} to ${clock(x.t+HOUR)}`]:best.snow<.05?[`No snow expected through ${day(end)}, ${clock(end)}.`]:['Heaviest: ',el('b',{textContent:inch(best.snow)}),` an hour, ${day(best.t)}, ${clock(best.t)} to ${clock(best.t+HOUR)}`]))};
+  list.append(...slots.map(({t,snow})=>{const li=el('li',{},el('i')),h=new Date(t).getHours();li.firstChild.style.height=snow<.005?'0':Math.max(2,snow/top*64)+'px';
+    if(h%6===0&&t+3*HOUR<end)li.append(el('span',{},clock(t),...(h===0?[el('br'),day(t)]:[])));return li}));
+  list.setAttribute('aria-label',`New snow each hour. ${best.snow<.05?'No snow expected.':`Heaviest ${inch(best.snow)} an hour, ${day(best.t)} ${clock(best.t)}.`} Arrow keys read values.`);
+  const pick=e=>{const b=list.getBoundingClientRect();show(Math.max(0,Math.min(slots.length-1,Math.floor((e.clientX-b.left)/b.width*slots.length))))};
+  list.onpointerdown=list.onpointermove=pick;list.onpointerleave=list.onblur=()=>show(null);
+  list.onkeydown=e=>{const by={ArrowLeft:-1,ArrowRight:1}[e.key];if(!by)return;e.preventDefault();show(Math.max(0,Math.min(slots.length-1,(on??-1)+by)))};
+  show(null);box.append(el('h3',{textContent:'New snow each hour'}),read,list)}
 
 const bare=()=>history.replaceState(history.state,'',location.pathname+location.search);
 let viewing=false;   // with sync on, a list that came from a link stays apart from the synced one
@@ -335,7 +361,7 @@ async function card(id,first){
 function graph(box,d,start){
   const full=[now,Math.min(now+15*DAY,start+(d.levels.upper.best.length-1)*6*HOUR)];
   let view=[...full],level='upper',shown=new Set(['best']),drag=null,hover=null,tapped=0;
-  const days=el('ul',{className:'days',tabIndex:0}),range=el('div',{className:'set'}),heights=el('div',{className:'set'}),keys=el('div',{className:'row keys'});
+  const days=el('ul',{className:'days',tabIndex:0}),hours=el('div'),range=el('div',{className:'set'}),heights=el('div',{className:'set'}),keys=el('div',{className:'row keys'});
   const plot=el('div',{className:'plot'}),s=svg('svg',{role:'img',tabindex:0}),tip=el('div',{className:'tip',hidden:true});plot.append(s,tip);
   const press=(set,on)=>[...set.children].forEach(b=>b.dataset.v&&b.setAttribute('aria-pressed',b.dataset.v===on));
   const clamp=([a,b])=>{const w=Math.min(Math.max(b-a,12*HOUR),full[1]-full[0]);a=Math.max(full[0],Math.min(a,full[1]-w));return [a,a+w]};
@@ -344,20 +370,20 @@ function graph(box,d,start){
   for(const [t,label,f] of [['−','Zoom out',()=>go([mid()-width(),mid()+width()])],['+','Zoom in',()=>go([mid()-width()/4,mid()+width()/4])],
     ['◀','Earlier',()=>go([view[0]-width()/2,view[1]-width()/2])],['▶','Later',()=>go([view[0]+width()/2,view[1]+width()/2])]]){
     const b=el('button',{textContent:t,title:label,onclick:f});b.setAttribute('aria-label',label);range.append(b)}
-  for(const [k,name] of LEVELS){const b=el('button',{textContent:name,onclick(){level=k;daily(days,d,level);draw()}});b.dataset.v=k;heights.append(b)}
+  for(const [k,name] of LEVELS){const b=el('button',{textContent:name,onclick(){level=k;hourly(hours,d,level);daily(days,d,level);draw()}});b.dataset.v=k;heights.append(b)}
   keys.append(el('label',{},el('span',{className:'box'}),'Range'));
   for(const k in LINES)if(d.levels.upper[k]){const c=el('input',{type:'checkbox',checked:shown.has(k),onchange(){c.checked?shown.add(k):shown.delete(k);draw()}}),
     key=el('span',{className:'key'});key.style.borderColor=`var(--${k})`;keys.append(el('label',{},c,key,LINES[k]))}
-  days.setAttribute('aria-label','New snow by 8 AM each morning');daily(days,d,level);
-  box.append(el('div',{className:'row'},heights),el('h3',{textContent:'New snow by 8 AM each morning'}),days,el('p',{className:'soft',textContent:'Snow in the 24 hours before 8 AM, your time; the first one counts from now. Faded days are only a rough guide.'}),
+  days.setAttribute('aria-label','New snow by 8 AM each morning');daily(days,d,level);hourly(hours,d,level);
+  box.append(el('div',{className:'row'},heights),hours,el('h3',{textContent:'New snow by 8 AM each morning'}),days,el('p',{className:'soft',textContent:'Snow in the 24 hours before 8 AM, your time; the first one counts from now. Faded days are only a rough guide.'}),
     el('h3',{textContent:'Total new snow from now'}),el('div',{className:'row'},range),plot,keys,el('p',{className:'soft',textContent:'Drag across the graph to zoom in. Double-click to see all 15 days.'}));
 
   const M={l:38,r:14,t:12,b:38},H=300;let W=800;
   const X=t=>M.l+(t-view[0])/width()*(W-M.l-M.r),T=x=>view[0]+(x-M.l)/(W-M.l-M.r)*width();
-  const since=(k,t)=>{const a=d.levels[level][k];return at(a,start,t)-at(a,start,now)};
+  const since=(k,t)=>{const a=d.levels[level][k],c=curvesOf(d.levels[level],k);return at(a,start,t,c)-at(a,start,now,c)};
   const ends=k=>start+(d.levels[level][k].length-1)*6*HOUR;
   const edge=(k,t)=>k==='low'?Math.min(since(k,t),since('best',t)):Math.max(since(k,t),since('best',t));
-  const times=end=>{const e=Math.min(view[1],end),o=[view[0]];for(let t=start;t<e;t+=6*HOUR)if(t>view[0])o.push(t);o.push(e);return o};
+  const times=end=>{const e=Math.min(view[1],end);return [view[0],...ticks(start,view[0],e),e]};
   function draw(){
     W=Math.max(plot.clientWidth,280);s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.replaceChildren();
     const on=Object.keys(LINES).filter(k=>shown.has(k)&&d.levels[level][k]&&ends(k)>view[0]),all=times(ends('best'));
@@ -396,7 +422,7 @@ function graph(box,d,start){
     else{tapped=e.timeStamp;hover=snap(T(px(e)));draw()}};   // a redraw between clicks would swallow the dblclick event
   s.onpointercancel=()=>{drag=null;hover=null;draw()};s.onpointerleave=()=>{if(!drag){hover=null;draw()}};
   s.onblur=()=>{hover=null;draw()};
-  s.onkeydown=e=>{const step={ArrowLeft:-1,ArrowRight:1}[e.key];if(!step)return;e.preventDefault();hover=snap((hover??view[0])+step*6*HOUR);draw()};
+  s.onkeydown=e=>{const step={ArrowLeft:-1,ArrowRight:1}[e.key];if(!step)return;e.preventDefault();const ts=times(ends('best')),i=hover==null?0:ts.indexOf(snap(hover));hover=ts[Math.max(0,Math.min(ts.length-1,i+step))];draw()};
   new ResizeObserver(draw).observe(plot);draw()}
 
 // The map window
@@ -460,7 +486,7 @@ function colorPins(){if(!layers||!overlay)return;
   let file=null;if(all)if(line==='best')loadBrief();else file=lineFile(line);
   for(const id in pins){const pin=pins[id],d=loaded[id]||(line==='best'?brief?.[id]:null),a=d?.levels[height][line]||file?.data?.areas[id]?.[height],start=+new Date(d?.start||file?.data?.start);
     const waiting=!a&&!failed[id]&&(mine.includes(id)?!d:line==='best'?!briefFailed:!file?.data&&!file?.failed);
-    const v=a?at(a,start,now+hours*HOUR)-at(a,start,now):null,band=v==null?-1:layers.bands.filter(b=>v>=b).length-1;
+    const c=d?curvesOf(d.levels[height],line):file?.data?.timing?.[id],v=a?at(a,start,now+hours*HOUR,c)-at(a,start,now,c):null,band=v==null?-1:layers.bands.filter(b=>v>=b).length-1;
     const show=waiting?'…':v==null?'?':inches(v),key=show+band;pin.amount=v;if(pin.key===key)continue;pin.key=key;
     const e=pin.getElement(),dot=e.querySelector('i'),text=label(info(id))+(waiting?'':v==null?': no forecast':`: ${show}"`);
     dot.textContent=show;dot.style.background=v==null?'':band<0?'#fff':layers.colors[band];dot.style.color=v!=null&&(band<0||bright(layers.colors[band]))?'#111':'';
@@ -487,9 +513,8 @@ const quickTable=(d,levels)=>el('table',{},el('thead',{},el('tr',{},el('th'),...
 const quickNote=()=>el('p',{textContent:'New snow from now, model mix. Less certain after the dotted line.'});
 // The running total for 15 days with its range, small enough for a popup. Point at it, drag along it or use the arrow keys to read values
 function quickGraph(box,d,level,where){
-  const L=d.levels[level],start=+new Date(d.start),end=Math.min(now+15*DAY,start+(L.best.length-1)*6*HOUR),ts=[now];
-  for(let t=start;t<end;t+=6*HOUR)if(t>now)ts.push(t);ts.push(end);
-  const since=(k,t)=>at(L[k],start,t)-at(L[k],start,now),best=ts.map(t=>since('best',t)),low=ts.map((t,i)=>Math.max(0,Math.min(since('low',t),best[i]))),high=ts.map((t,i)=>Math.max(since('high',t),best[i]));
+  const L=d.levels[level],start=+new Date(d.start),end=Math.min(now+15*DAY,start+(L.best.length-1)*6*HOUR),ts=[now,...ticks(start,now,end),end];
+  const c=curvesOf(L,'best'),since=(k,t)=>at(L[k],start,t,c)-at(L[k],start,now,c),best=ts.map(t=>since('best',t)),low=ts.map((t,i)=>Math.max(0,Math.min(since('low',t),best[i]))),high=ts.map((t,i)=>Math.max(since('high',t),best[i]));
   const W=264,H=112,l=30,right=8,t0=8,b=18,raw=Math.max(...high,1)/3,p=10**Math.floor(Math.log10(raw)),step=Math.max(1,[1,2,5,10].find(m=>m*p>=raw)*p),top=Math.ceil(Math.max(...high,1)/step)*step;
   const X=t=>l+(t-now)/(end-now)*(W-l-right),Y=v=>H-b-v/top*(H-t0-b),path=(a,order=ts.map((_,i)=>i))=>order.map((i,n)=>(n?'L':'M')+X(ts[i]).toFixed(1)+' '+Y(a[i]).toFixed(1)).join('');
   const g=svg('svg',{viewBox:`0 0 ${W} ${H}`,role:'img',tabindex:0}),mark=svg('g'),read=el('p',{className:'read'}),day=t=>new Date(t).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});

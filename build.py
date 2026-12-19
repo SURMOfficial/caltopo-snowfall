@@ -15,6 +15,7 @@ import snodas
 import spots
 import terrain
 import tiles
+import timing
 
 SITE = Path("site")
 
@@ -107,8 +108,11 @@ def main():
         missing("Snow depth now", e)
     try:
         steps = resorts.blend_steps(run)
+        clock = timing.load(run)
+        print(f"Hour-by-hour timing for {len(clock)} of 8 steps, 3-hour from "
+              + (", ".join(f"{m} ({sum('half' in s for s in steps_.values())} steps)" for m, (_, steps_, _) in weather.items()) or "no model"))
         resorts.publish(SITE / "ski" / "data", places, run, now,
-                        resorts.forecast(places, run, steps, ratios, land, crs, transform, weather, ensemble), depths)
+                        resorts.forecast(places, run, steps, ratios, land, crs, transform, weather, ensemble, clock), depths)
         shutil.copy("ski.html", SITE / "ski" / "index.html")
         shutil.copy("sync.js", SITE / "ski")
         shutil.copy("regions.json", SITE / "ski")
@@ -117,7 +121,7 @@ def main():
         missing("Ski area dashboard", e)
     else:
         try:
-            count = spots.publish(SITE / "ski" / "data" / "any", run, steps, ratios, land, crs, transform, weather, ensemble)
+            count = spots.publish(SITE / "ski" / "data" / "any", run, steps, ratios, land, crs, transform, weather, ensemble, clock)
             (SITE / "ski" / "data" / "gauges.json").write_text(json.dumps(depths and readings), encoding="utf8")
             shutil.copy("point.js", SITE / "ski")
             shutil.copytree("leaflet", SITE / "ski" / "leaflet")

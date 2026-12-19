@@ -39,16 +39,22 @@ def test_extend_is_continuous_and_never_decreases():
         assert (np.diff(a, axis=0) >= -1e-9).all()
     assert (low <= best + 1e-9).all() and (best <= high + 1e-9).all()
 
+def upper_timing(result):
+    best = result[0]["upper"]["timing"]["best"]
+    return best[0], best[8:]
+
 @pytest.mark.parametrize("late", [0, 6])
 def test_forecast_gives_more_snow_higher_up_when_the_base_is_rainy(late, tmp_path):
     ones = np.ones((200, 200), "float32")
     land = ones * 80, ones * 1500
     places = [{"id": "x", "name": "X", "region": "UT", "lat": 42.5, "lon": -112.5, "base": 1000, "top": 2500}]
-    step = {"snow": ones * 1.27, "precip": ones * 2.54, "temp": ones * 274.15}
+    step = {"snow": ones * 1.27, "precip": ones * 2.54, "temp": ones * 274.15, "half": np.full((200, 200), 20, "uint8")}
     weather = {m: (RUN - timedelta(hours=late), {h: step for h in range(6, 193, 6)}, GRID) for m in ("gfs", "ecmwf")}
     at = {h: ([ones * 1.27] * 31, [ones * 2.54] * 31) for h in outlook.LONG}
     ensemble = RUN - timedelta(hours=late), at, {h: ones * 274.15 for h in outlook.LONG}, GRID
-    result = resorts.forecast(places, RUN, {h: ones * .5 for h in range(6, 169, 6)}, {h: ones * 10 for h in range(6, 265, 6)}, land, "EPSG:4326", GRID, weather, ensemble)
+    result = resorts.forecast(places, RUN, {h: ones * .5 for h in range(6, 169, 6)}, {h: ones * 10 for h in range(6, 265, 6)}, land, "EPSG:4326", GRID, weather, ensemble,
+                              {h: np.full((5, 200, 200), 10, "uint8") for h in range(6, 49, 6)})
+    assert upper_timing(result) == ([20] * 5, [[40]] * 20)
     base, middle, upper = (result[0][k] for k in resorts.LEVELS)
     assert base["best"][28] < middle["best"][28] < upper["best"][28]
     assert upper["best"][28] == pytest.approx(28, rel=.05)    # all of it falls as snow: 1 inch each step
@@ -59,6 +65,7 @@ def test_forecast_gives_more_snow_higher_up_when_the_base_is_rainy(late, tmp_pat
     short = json.loads((tmp_path / "table.json").read_text())["areas"]["x"]["upper"]
     assert len(short["best"]) == 37 and short["best"][28] == upper["best"][28]
     gfs = json.loads((tmp_path / "lines-gfs.json").read_text())
+    assert short["timing"] == {"best": upper["timing"]["best"]} and gfs["timing"]["x"] == upper["timing"]["gfs"]
     assert gfs["areas"]["x"]["middle"] == middle["gfs"] and gfs["start"] == RUN.isoformat()
     assert not (tmp_path / "lines-best.json").exists()
 

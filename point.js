@@ -39,6 +39,26 @@ globalThis.createPoint = load => {
     rain * wetter * clip((rain > .0025 ? clip(snow / rain, 0, 1) : 0) + share(temp - .0065 * higher) - share(temp), 0, 1) / 25.4;
   const running = a => { let t = 0; return [0, ...a.map(v => t += v)] };
 
+  // When the snow falls inside each 6-hour step, as in timing.py: percents fallen by each hour, then by the halfway point; 0 is even. Null inside: not known
+  const EARLY = 8, even = n => [...Array(n - 1).keys()].map(i => 2 * Math.round(50 * (i + 1) / n));
+  function clock(T, steps, out, here, lat, lon) {
+    const names = Object.keys(T.grids), all = {};
+    const known = c => c[0] > 100 ? null : c, early = s => known(even(6).map((_, i) => here("early", s * 5 + i)));
+    all.nbm = steps.map(s => s < EARLY ? early(s) : null);
+    for (const m of names) {
+      const g = T.grids[m], own = bilinear(T[`${m}-half`], (lon - g[0]) / g[2] - .5, (lat - g[1]) / g[3] - .5);
+      all[m] = steps.map(s => s < EARLY ? all.nbm[s] : known([own(s - EARLY)]));
+    }
+    const keys = Object.keys(all), amount = (k, s) => (k === "nbm" ? 1 : 1 / names.length) * (out[k][s + 1] - out[k][s]);
+    all.best = steps.map(s => {
+      const with_ = keys.filter(k => all[k][s]), total = with_.reduce((t, k) => t + amount(k, s), 0);
+      return with_.length ? all[with_[0]][s].map((_, i) => total >= .005 ? with_.reduce((t, k) => t + amount(k, s) * all[k][s][i], 0) / total
+        : with_.reduce((t, k) => t + all[k][s][i], 0) / with_.length) : null;
+    });
+    const short = c => { if (!c) return 0; const p = c.map(Math.round), flat = even(p.length + 1); return p.every((v, i) => Math.abs(v - flat[i]) <= 2) ? 0 : p };
+    return Object.fromEntries(Object.entries(all).map(([k, v]) => [k, v.map(short)]));
+  }
+
   async function covered(lat, lon) { const ix = await ready(), t = tileOf(ix, ...cell(ix, lat, lon)); return !!t && ix.tiles.includes(t) }
 
   async function forecast(lat, lon, metres) {   // {m, best, low, high, nbm, ...} running totals every 6 hours
@@ -80,7 +100,8 @@ globalThis.createPoint = load => {
       }
     }
     for (let i = 1; i < best.length; i++) { low[i] = Math.max(low[i], low[i - 1]); high[i] = Math.max(high[i], high[i - 1]) }
-    return { m: Math.round(metres), best, low: low.map((v, i) => Math.min(v, best[i])), high, ...out };
+    const timing = T.early && clock(T, steps, out, here, lat, lon);
+    return { ...(timing && { timing }), m: Math.round(metres), best, low: low.map((v, i) => Math.min(v, best[i])), high, ...out };
   }
   return { ready, covered, forecast };
 };

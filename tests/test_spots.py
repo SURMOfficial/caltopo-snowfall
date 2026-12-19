@@ -9,6 +9,7 @@ from affine import Affine
 import outlook
 import resorts
 import spots
+import timing
 
 RUN = datetime(2026, 12, 18, 18, tzinfo=timezone.utc)
 CRS = "+proj=lcc +lat_0=25 +lon_0=-95 +lat_1=25 +lat_2=25 +x_0=0 +y_0=0 +R=6371200 +units=m +no_defs"
@@ -34,7 +35,7 @@ def test_browser_and_python_agree(ensemble_on, models_on, tmp_path):
         grid = Affine(step, 0, -125, 0, -step, 48); n = round(25 / step)
         def one():
             precip = rng.gamma(.5, 3, (n, n)).astype("float32")
-            return {"precip": precip, "snow": precip * rng.uniform(0, 1, (n, n)).astype("float32"), "temp": rng.uniform(265, 280, (n, n)).astype("float32")}
+            return {"precip": precip, "snow": precip * rng.uniform(0, 1, (n, n)).astype("float32"), "temp": rng.uniform(265, 280, (n, n)).astype("float32"), "half": rng.integers(0, 51, (n, n)).astype("uint8")}
         return RUN - timedelta(hours=late), {h: one() for h in hours}, grid
     weather = {"gfs": fields(.25, 0, range(6, 193, 6)), "ecmwf": fields(.1, 6, range(6, 193, 6)), "gdps": fields(.15, 36, range(6, 193, 6))} if models_on else {}
     ensemble = None
@@ -44,10 +45,13 @@ def test_browser_and_python_agree(ensemble_on, models_on, tmp_path):
         for h in outlook.LONG:
             rain = rng.gamma(.3, 2, (31, n, n)).astype("float32"); at[h] = list(rain * rng.uniform(0, 1, (31, n, n))), list(rain)
         ensemble = RUN - timedelta(hours=6), at, {h: rng.uniform(265, 280, (n, n)).astype("float32") for h in outlook.LONG}, grid
+    for h in (90, 144):
+        weather and weather["ecmwf"][1][h].pop("half")   # some steps without 3-hour amounts
+    clock = {h: np.sort(rng.integers(0, 51, (5, *shape)), axis=0).astype("uint8") for h in range(6, 49, 6) if h != 12}
     places = [{"id": str(i), "lat": a, "lon": o, "base": b, "top": t} for i, (a, o, b, t) in enumerate(
         [(41.1, -112.3, 1200, 2600), (40.2, -115.9, 1800, 1900), (42.4, -113.7, 900, 3600)])]
-    result = resorts.forecast(places, RUN, blend, ratios, land, crs, TRANSFORM, weather, ensemble)
-    assert spots.publish(tmp_path, RUN, blend, ratios, land, crs, TRANSFORM, weather, ensemble) == 9
+    result = resorts.forecast(places, RUN, blend, ratios, land, crs, TRANSFORM, weather, ensemble, clock)
+    assert spots.publish(tmp_path, RUN, blend, ratios, land, crs, TRANSFORM, weather, ensemble, clock) == 9
     wanted = [(p, level, {"base": p["base"], "upper": p["top"], "middle": (p["base"] + p["top"]) / 2}[level]) for p in places for level in resorts.LEVELS]
     out = subprocess.run(["node", "tests/run_point.mjs", str(tmp_path), *(f"{p['lat']},{p['lon']},{m}" for p, _, m in wanted), "20,-140,100"],
                          capture_output=True, text=True, check=True).stdout.splitlines()
@@ -55,5 +59,11 @@ def test_browser_and_python_agree(ensemble_on, models_on, tmp_path):
     for line, (p, level, _) in zip(out, wanted):
         got, want = json.loads(line), result[int(p["id"])][level]
         assert set(got) == set(want)
-        for k in set(want) - {"m"}:
+        for k in set(want) - {"m", "timing"}:
             assert np.allclose(got[k], want[k], rtol=.02, atol=.15), (p["id"], level, k)
+        full = lambda c, s: c or list(2 * timing.even(6 if s < 8 else 2))
+        assert set(got["timing"]) == set(want["timing"]) == {"best", "nbm", *weather}
+        for k, curves in want["timing"].items():
+            assert len(curves) == len(got["timing"][k]) == 28
+            for s, (a, b) in enumerate(zip(got["timing"][k], curves)):
+                assert np.allclose(full(a, s), full(b, s), atol=4), (p["id"], level, k, s)

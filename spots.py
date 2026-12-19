@@ -14,6 +14,7 @@ import models
 import outlook
 import resorts
 import terrain
+import timing
 
 TILE = 64    # NBM cells along each side of a file
 BLOCK = 8    # ensemble cells along each side of a file
@@ -78,22 +79,28 @@ def patch(grid, bounds):
     return np.s_[top:bottom + 2, left:right + 2], [grid.c + left * grid.a, grid.f + top * grid.e, grid.a, grid.e]
 
 
-def publish(out, run, blend, ratios, land, crs, transform, weather, ensemble):
+def publish(out, run, blend, ratios, land, crs, transform, weather, ensemble, clock=None):
     """blend: {hour: inches on the NBM grid}; weather as in resorts.forecast;
     ensemble: (run, {hour: (snow grids, precip grids)}, {hour: K grid}, grid) or None"""
     precip, height = land
     week = [6 * s for s in range(1, resorts.WEEK + 1)]
     out.mkdir(parents=True, exist_ok=True)
-    aligned = {}
+    aligned, halves = {}, {}
     for m, (began, steps, grid) in weather.items():
         late = int((run - began).total_seconds() // 3600)
         if all(h + late in steps for h in week):
             aligned[m] = grid, {f: np.stack([steps[h + late][f] for h in week]) for f in FIELDS}
+            if clock is not None:
+                plain = np.full(steps[week[0] + late]["snow"].shape, timing.NONE, "uint8")
+                halves[m] = np.stack([steps[h + late].get("half", plain) for h in timing.HALVES]).astype("uint8")
 
     on_map = {"nbm": (np.stack([whole(blend[h], "uint16", INCH) for h in week]), INCH),
               "ratio": (np.stack([whole(ratios[h], "uint8", RATIO) for h in sorted(ratios)]), RATIO),
               "height": (whole(height, "int16", 1), 1),
               "growth": (whole(growth(precip, height), "uint16", 2e-8), 2e-8)}
+    if clock is not None:   # as in resorts.forecast
+        none = np.full((5, *height.shape), timing.NONE, "uint8")
+        on_map["early"] = np.concatenate([clock.get(h, none) for h in week[:timing.EARLY]]), timing.UNIT
     for m in [*aligned, *(["gefs"] if ensemble else [])]:
         wetter, higher = terrain.differences(precip, height, crs, transform, outlook.STEP if m == "gefs" else models.STEP[m])
         on_map[f"{m}-wetter"] = whole(wetter, "uint16", 0.0001), 0.0001
@@ -112,6 +119,8 @@ def publish(out, run, blend, ratios, land, crs, transform, weather, ensemble):
             part, grids[m] = patch(grid, bounds)
             for f, a in fields.items():
                 arrays[f"{m}-{f}"] = a[:, part[0], part[1]], KELVIN if f == "temp" else MM
+            if m in halves:
+                arrays[f"{m}-half"] = halves[m][:, part[0], part[1]], timing.UNIT
         name = f"{r // TILE}-{c // TILE}"
         (out / f"{name}.bin").write_bytes(pack(arrays, {"grids": grids}))
         return name

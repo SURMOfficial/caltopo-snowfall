@@ -17,6 +17,7 @@ from rasterio.warp import Resampling, reproject
 
 import nbm
 import terrain
+import timing
 
 HOURS = nbm.HOURS
 EXTRA = [174, 180, 186, 192]   # so a run older than the NBM's still covers its 7 days at the ski areas
@@ -68,34 +69,34 @@ def _record(idx, pattern):
 
 
 # Each of these returns {"snow", "precip": mm of water in the 6 hours, "temp": K at the end} and the grid.
-# Hour 0 has only a temperature.
+# Hour 0 has only a temperature. With span=3 it is the water in the first 3 hours of a step, without a temperature.
 
-def _gfs(run, hour):
+def _gfs(run, hour, span=6):
     url = (f"https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{run:%Y%m%d}/{run:%H}/atmos/"
            f"gfs.t{run:%H}z.pgrb2.0p25.f{hour:03d}")
     idx = nbm._get(url + ".idx").decode()
     read = lambda pattern: _read(nbm._get(url, _record(idx, pattern)), hour)
-    temp, transform = read(":TMP:2 m above ground:")
-    if temp.max() < 150:   # the reader gives Celsius
-        temp = temp + 273.15
-    got = {"temp": temp}
+    got = {}
+    if span == 6:
+        temp, transform = read(":TMP:2 m above ground:")
+        got["temp"] = temp + 273.15 if temp.max() < 150 else temp   # the reader gives Celsius
     if hour:
-        span = f"{hour - 6}-{hour} hour"
-        got["precip"] = read(f":APCP:surface:{span} acc fcst:")[0]
-        got["snow"] = got["precip"] * read(f":CSNOW:surface:{span} ave fcst:")[0]
+        over = f"{hour - span}-{hour} hour"
+        got["precip"], transform = read(f":APCP:surface:{over} acc fcst:")
+        got["snow"] = got["precip"] * read(f":CSNOW:surface:{over} ave fcst:")[0]
     return got, transform
 
 
-def _gdps(run, hour):
+def _gdps(run, hour, span=6):
     url = (f"https://dd.weather.gc.ca/{run:%Y%m%d}/WXO-DD/model_gdps/15km/{run:%H}/{hour:03d}/"
            f"{run:%Y%m%dT%H}Z_MSC_GDPS_%s_LatLon0.15_PT{hour:03d}H.grib2")
-    temp, transform = _read(nbm._get(url % "AirTemp_AGL-2m"), hour)
-    if temp.max() < 150:
-        temp = temp + 273.15
-    got = {"temp": temp}
+    got = {}
+    if span == 6:
+        temp, transform = _read(nbm._get(url % "AirTemp_AGL-2m"), hour)
+        got["temp"] = temp + 273.15 if temp.max() < 150 else temp
     if hour:
-        got["precip"] = _read(nbm._get(url % "Precip-Accum6h_Sfc"), hour)[0]
-        got["snow"] = _read(nbm._get(url % "Snow-Accum6h_Sfc"), hour)[0]
+        got["precip"], transform = _read(nbm._get(url % f"Precip-Accum{span}h_Sfc"), hour)
+        got["snow"] = _read(nbm._get(url % f"Snow-Accum{span}h_Sfc"), hour)[0]
     return got, transform
 
 
@@ -148,7 +149,9 @@ def _decode_ecmwf(blob, hour, param):
 
 
 def _load(model, run):
-    """({hour: fields}, grid) with 6-hour water amounts and the average temperature of each step."""
+    """({hour: fields}, grid) with 6-hour water amounts and the average temperature of each step.
+
+    After the second day "half" is the timing inside the step, where the model has 3-hour amounts."""
     fetch = {"gfs": _gfs, "gdps": _gdps, "ecmwf": _ecmwf_total}[model]
     fetch(run, HOURS[-1])   # fail fast when the run is not finished
 
@@ -160,8 +163,19 @@ def _load(model, run):
                 return None
             raise
     hours = [0] + HOURS + EXTRA
+
+    def early(h):   # the first 3 hours of the step ending at h; worth having, not worth failing for
+        if model == "ecmwf" and h > 144:   # 6-hour steps from here
+            return None
+        try:
+            return _ecmwf_total(run, h - 3)[0] if model == "ecmwf" else fetch(run, h - 3, 3)[0]
+        except (LookupError, OSError, RuntimeError) as e:
+            print(f"No 3-hour {model} amounts for hour {h - 3}: {e!r}")
+            return None
+    split = [h for h in hours if h > 6 * timing.EARLY]
     with ThreadPoolExecutor(8) as pool:
-        got = dict(zip(hours, pool.map(one, hours)))
+        got, firsts = pool.map(one, hours), pool.map(early, split)
+        got, firsts = dict(zip(hours, got)), dict(zip(split, firsts))
     steps = {}
     for h in hours[1:]:
         if got[h] is None:
@@ -170,6 +184,10 @@ def _load(model, run):
         steps[h] = {"temp": (now["temp"] + before["temp"]) / 2}
         for name in ("snow", "precip"):
             steps[h][name] = now[name] - before[name] if model == "ecmwf" and h > 6 else now[name]
+        if (first := firsts.get(h)) is not None:
+            if model == "ecmwf":
+                first = {name: first[name] - before[name] for name in ("snow", "precip")}
+            steps[h]["half"] = timing.half(first, steps[h])
     return steps, got[0][1]
 
 

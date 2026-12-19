@@ -23,6 +23,8 @@ https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour an
 
 **Sync code:** optional, keeps a list the same on several devices without accounts. `sync.js` encrypts the list in the browser with a random 130-bit code and merges changes; `worker/sync.js` is a separate Cloudflare Worker (`caltopo-snowfall-sync`, D1 database bound as `DB`) that stores only the encrypted list under an id derived from the code.
 
+**Time steps:** amounts are made for 6-hour steps. `timing.py` adds when the snow falls inside each one: hourly for the first 48 hours from the NBM, then 3-hourly from GFS and GDPS (to day 7) and ECMWF (to day 6). The totals of the steps do not change.
+
 **Open terrain:** `status.py` reads what is open from the resorts that publish it in a readable form (25 ski areas) and `.github/workflows/status.yml` saves it every hour as `status.json` on the `status` branch, which the page reads. Other ski areas get a link to their website.
 
 **Custom locations:** pick a base and a top on a map. `spots.py` publishes the data behind the forecasts in small files, and `point.js` does the same sums in the browser as `resorts.py`, each level at its own point (the middle is halfway between the two, in place and height). `tests/test_spots.py` checks that both give the same numbers. `leaflet/` is the Leaflet 1.9.4 map library (BSD-2-Clause); the map is OpenTopoMap and the heights come from the public Terrain Tiles on AWS. `resorts.json` is the list (from OpenSkiMap / OpenStreetMap, ODbL; areas without mapped elevations are left out), `resorts.py` makes the forecasts and `ski.html` is the page.
