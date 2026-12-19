@@ -3,7 +3,7 @@
 const CACHE = "snowstake-1";
 const SHELL = ["./", "point.js", "sync.js", "manifest.webmanifest", "icon-192.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
-self.addEventListener("activate", e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener("activate", e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("snowstake-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url), home = new URL("./", self.location);
   if (e.request.method !== "GET" || !url.href.startsWith(home.href) && !url.href.endsWith("/info.json") || url.origin !== home.origin) return;

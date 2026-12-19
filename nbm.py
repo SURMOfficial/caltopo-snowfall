@@ -1,4 +1,5 @@
 """Read snowfall forecasts from the NWS National Blend of Models (NBM)."""
+import http.client
 import re
 import time
 import urllib.error
@@ -37,9 +38,9 @@ def _get(url, byte_range=None):
                 raise LookupError(f"not available: {url}") from e
             if attempt == 3:
                 raise
-        except (urllib.error.URLError, TimeoutError, ConnectionError):
+        except (OSError, http.client.HTTPException) as e:   # also a connection that breaks off halfway
             if attempt == 3:
-                raise
+                raise OSError(f"could not read {url}: {e!r}") from e
         time.sleep(2 ** attempt)
 
 

@@ -56,3 +56,5 @@ The model mix and the outlook adjust for terrain with `terrain.npz` and `terrain
 `pip install -r requirements.txt`, then `python build.py`. Output goes to `site/`.
 
 Not an official NWS product. Grid cells are about 1.5 miles wide; do not use this to judge avalanche conditions.
+
+**Safety:** `build.py` adds a rule to both pages that lets only their own scripts run (`secure`). Scripts from elsewhere, GitHub actions and Python packages are fixed to exact versions, and each workflow job gets only the rights it needs. To update a version, change it in `requirements.txt` or the workflow and let the tests run.

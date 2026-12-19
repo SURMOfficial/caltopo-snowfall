@@ -71,7 +71,7 @@ td b{font-size:1.2rem;font-weight:600}.sum{position:relative;padding-bottom:14px
 .spot{cursor:pointer}.spot i{position:absolute;inset:0;box-sizing:border-box;border-radius:50%;border:2px solid #070d18;box-shadow:0 0 0 2px #eaf3ff,0 0 14px #4cc9ff;background:#8a8a8a;color:#fff;font:700 11px/24px system-ui,sans-serif;text-align:center}.spot.new i{box-shadow:0 0 0 2px #ffd23e,0 0 14px #ffd23e}
 .spot b{display:none;position:absolute;left:32px;top:4px;padding:1px 7px;border-radius:6px;background:#191919e0;color:#fff;font:600 12px/18px system-ui,sans-serif;white-space:nowrap}.spot:hover{z-index:9999!important}.spot:hover b,.spot:focus-visible b,.named .spot b{display:block}
 .spot.other i{inset:7px;border-width:1px;font-size:0;box-shadow:0 0 0 1px #eaf3ff}.near .spot.other i{inset:0;border-width:2px;font-size:11px}
-.choose{max-height:240px;overflow:auto}.choose div{display:flex;gap:6px;margin:4px 0;align-items:center}.choose button{flex:1;text-align:left;background:var(--hover)}.choose .act{flex:none;min-width:72px;text-align:center;color:var(--best);border-color:var(--best)}.choose .off{color:var(--ink);border-color:var(--line)}.choose span{flex:none;color:var(--ink2);padding:0 4px}
+.choose{max-height:240px;overflow:auto}.choose div{display:flex;gap:6px;margin:4px 0;align-items:center}.choose button{flex:1;text-align:left;background:var(--hover)}.choose .act{position:relative;flex:none;width:30px;height:30px;padding:0;text-align:center;font-size:1.125rem;font-weight:600;line-height:1;background:none;color:var(--best);border-color:var(--best)}.choose .act:hover{background:var(--hover)}.choose .off{color:var(--minus);border-color:var(--minus)}.choose span{flex:none;color:var(--ink2);padding:0 4px}
 #compare tbody a{color:inherit;font-weight:600;text-decoration:none}#compare tbody a:hover{text-decoration:underline}#compare tbody tr:not(.region){cursor:pointer}#compare .region th{padding:9px 12px;border:0;background:var(--group);color:var(--ink);font-size:1.1875rem;font-weight:700;line-height:1.3}#compare tbody+tbody .region th{border-top:26px solid var(--card)}#compare .region+tr>*{border-top:0}.region div{display:flex;align-items:center;justify-content:space-between;gap:10px}#compare .region span{font:inherit;color:inherit;outline-offset:4px}.region :is(button,small){flex:none;font-size:.8125rem;font-weight:500}.region button{min-height:36px;padding:4px 12px;border-color:#4cc9ff77}.region small{color:var(--ink2)}#compare .tools{margin:0}#compare .tools>button{padding:4px 9px;font-size:.875rem}#compare tbody tr:not(.region):hover,#compare .fresh{background:var(--hover)}.back{margin:0 0 12px}#compare td b{font-size:1.125rem}#compare .row{margin:0 0 6px;justify-content:space-between}
 h3{font-size:.9375rem;font-weight:600;margin:14px 0 6px}
 .read{margin:0 0 6px;font-size:.875rem}.panel{margin-top:16px}.title{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline;justify-content:space-between}.title h4,.title .read{margin:0 0 4px}.title h4{font-size:.9375rem;font-weight:600}.panel+.panel,.keys+.panel{margin-top:26px}.title .read{font-variant-numeric:tabular-nums}.unsure{display:inline-flex;align-items:center;gap:6px;margin-right:auto;color:var(--ink2);font-size:.8125rem}.unsure.wet[hidden]{display:none}.unsure.wet i{background:repeating-linear-gradient(135deg,var(--rain) 0 2px,color-mix(in srgb,var(--rain) 22%,transparent) 2px 6px)}.unsure i{width:18px;height:11px;border-radius:3px;background:color-mix(in srgb,var(--best) 30%,transparent)}.plot svg .n{fill:var(--ink);font-weight:600}
@@ -642,7 +642,7 @@ function graph(box,d,start,weather){
   const named=()=>{const on=Object.keys(LINES).filter(k=>shown.has(k)&&d.levels.upper[k]);on_.textContent=on.length?'Showing '+on.map(k=>LINES[k]).join(', '):'No models showing'};named();
   const press=(set,on)=>[...set.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===on));
   const group=(set,name)=>{set.setAttribute('role','group');set.setAttribute('aria-label',name)};group(range,'Time shown');group(heights,'Elevation');
-  for(const [n,name] of [[2,'48 hours'],[3,'3 days'],[7,'7 days'],[15,'15 days']]){const b=el('button',{onclick:()=>go([now,now+n*DAY])},...brief_(name));b.dataset.v=n;range.append(b)}
+  for(const [n,name] of [[2,'48 hours'],[3,'72 hours'],[7,'7 days'],[15,'15 days']]){const b=el('button',{onclick:()=>go([now,now+n*DAY])},...brief_(name));b.dataset.v=n;range.append(b)}
   for(const [k,name] of SIDES){const b=el('button',{textContent:name,onclick(){level=k;draw()}});b.dataset.v=k;heights.append(b)}
   // Two quick clicks or taps on a model leave only that one. Timed here, as phones do not all report a double tap
   let lastTile=null,lastTime=0;
@@ -885,7 +885,7 @@ function setUpOverlay(){
   model=Math.max(0,layers.models.findIndex(m=>m.prefix==='mix-'));
   let usual=model;   // not every model has every timespan, so changing one may change the other
   const open_=on=>{$('models').hidden=!on;$('model').setAttribute('aria-expanded',on)},ends=()=>layers.models[model].end;
-  const step=d=>{const b=el('button',{textContent:d<0?`${-d*24} hours`:d==='1'?'1 day':d+' days',onclick(){span=d;if(!ago())model=layers.models[usual].end[d]?usual:ends()[d]?model:has(d);show();[...$('span').children].find(x=>x.dataset.v===d).focus({preventScroll:true})}});b.dataset.v=d;return b};
+  const step=d=>{const n=Math.abs(d),b=el('button',{textContent:n<=3?n*24+'h':n+' days',onclick(){span=d;if(!ago())model=layers.models[usual].end[d]?usual:ends()[d]?model:has(d);show();[...$('span').children].find(x=>x.dataset.v===d).focus({preventScroll:true})}});b.dataset.v=d;if(n<=3)b.setAttribute('aria-label',n*24+' hours');return b};
   const show=()=>{const m=layers.models[model];$('until').textContent=deep()?new Date(layers.depth).toLocaleString([],{weekday:'short',hour:'numeric'}):'to '+(ago()?new Date(layers.past.end).toLocaleString([],{weekday:'short',hour:'numeric'}):new Date(ends()[span]).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}));
     $('pickmodel').hidden=era!=='next';$('span').hidden=deep();$('span').replaceChildren(...(ago()?gone:days).map(step));for(const b of $('era').children)b.setAttribute('aria-pressed',b.dataset.v===era);
     $('model').replaceChildren(el('span',{},el('b',{textContent:m.name}),el('small',{textContent:TEXT[m.prefix]?.[1]??''})));
@@ -950,7 +950,7 @@ const askPlace=(id,then)=>askRemove(`Remove ${label(info(id))}?`,info(id).points
   ()=>{mine=mine.filter(x=>x!==id);document.getElementById('a-'+id)?.remove();then();keep();compare()});
 const removeButton=id=>{const b=el('button',{className:'plus minus',textContent:'−',title:'Remove from my list',onclick(e){e.stopPropagation();askPlace(id,()=>big.closePopup())}});b.setAttribute('aria-label',`Remove ${label(info(id))} from my list`);return b};
 // Add or Remove beside a place in the list of markers that overlap. The list stays open
-function listButton(id){const has=mine.includes(id),b=el('button',{className:'act'+(has?' off':''),textContent:has?'Remove':'+ Add',onclick(e){e.stopPropagation();
+function listButton(id){const has=mine.includes(id),b=el('button',{className:'act'+(has?' off':''),textContent:has?'−':'+',title:has?'Remove from my list':'Add to my list',onclick(e){e.stopPropagation();
     const swap=()=>{const next=listButton(id);b.replaceWith(next);next.focus({preventScroll:true})};
     if(!has){quickAdd(id);swap();return}
     askPlace(id,()=>{if(all&&byId.has(id)){swap();return}const box=b.closest('.choose');b.parentNode.remove();if(!box.childElementCount)big.closePopup()})}});
@@ -1209,7 +1209,10 @@ function show(){const offer=/^#sync=(.+)$/.exec(location.hash);   // the code le
   $('viewing').hidden=!viewing;
   $('cards').replaceChildren();compare()}
 // The installable app: sw.js keeps the last forecasts for when there is no connection
-if('serviceWorker' in navigator&&(location.protocol==='https:'||new URLSearchParams(location.search).has('app')))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||new URLSearchParams(location.search).has('app'))){
+  const first=!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // What loaded before sw.js took over is asked for again through it, so that the first visit can already be opened offline
+  if(first)navigator.serviceWorker.addEventListener('controllerchange',()=>performance.getEntriesByType('resource').map(r=>r.name).filter(u=>u.startsWith(new URL('./',location.href).href)&&!u.endsWith('.bin')).forEach(u=>fetch(u,{cache:'force-cache'}).catch(()=>{})),{once:true})}
 let installing=null;const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const offerApp=()=>{$('app').hidden=installed();$('install').hidden=!installing;
   $('apphow').textContent=installing?'Adds Snow Stake to your home screen or desktop. It opens full screen, and shows the last forecast when you are offline.':'To use Snow Stake like an app, add it to your home screen: on an iPhone or iPad, open this page in Safari, tap Share, then Add to Home Screen. On Android, use Add to Home screen in the browser menu.'};

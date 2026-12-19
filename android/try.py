@@ -55,6 +55,7 @@ check("choosing a file opens the file list", APP not in front(), front()); shell
 page("(()=>{const a=document.createElement('a');a.href='https://www.example.com/';a.target='_blank';document.body.append(a);a.click()})()", True); time.sleep(8); look("link")
 check("links open outside the app", APP not in front(), front())
 shell(f"am start -n {APP}/.Main"); time.sleep(3); check("the page is still there", page("location.pathname") == "/caltopo-snowfall/ski/")
+page("location.reload()"); time.sleep(20)   # a second visit, as the live page may not keep its first one yet
 shell("cmd connectivity airplane-mode enable; svc wifi disable; svc data disable"); time.sleep(4)
 shell(f"am force-stop {APP}"); shell(f"am start -W -n {APP}/.Main"); time.sleep(15); look("offline")
 check("opens without a connection", page("document.querySelectorAll('#compare tbody tr').length") > 5)

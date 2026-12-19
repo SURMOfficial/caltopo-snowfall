@@ -11,7 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7
+        with: {persist-credentials: false}
       - name: Build for testing, with a key made for this run only
         env: {KEY_PASSWORD: testing}
         run: |
@@ -24,7 +25,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-          pip install -q websocket-client
+          pip install -q websocket-client==1.9.0
           export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"   # where both tools look
           image='system-images;android-35;google_apis;x86_64'
           sdkmanager --install emulator platform-tools "$image" > /dev/null
@@ -35,7 +36,7 @@ jobs:
           sleep 15
           python3 android/try.py debug.apk pictures
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with: {name: pictures, path: pictures}
   publish:   # https://github.com/SURMOfficial/caltopo-snowfall/releases/latest/download/SnowStake.apk
     needs: try
@@ -45,7 +46,8 @@ jobs:
     permissions:
       contents: write   # for the release
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7
+        with: {persist-credentials: false}
       - name: Build and sign
         env:
           KEY: ${{ secrets.ANDROID_KEY }}
