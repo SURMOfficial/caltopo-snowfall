@@ -141,6 +141,13 @@ summary::before{content:"▸ ";white-space:pre}[open]>summary::before{content:"�
 body.popped #key{display:none}
 td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .tools{flex-wrap:wrap;gap:8px}#cards .switch{display:inline-flex}.now :is(th,td){padding-left:3px;padding-right:3px}.now thead th{font-size:.75rem}.now .peak{padding:0 0 0 64px}.now thead i{display:none}.now b{font-size:.95rem!important}.now .way{width:14px;height:14px;margin-right:3px}.now tbody tr{height:50px}.now tbody th{padding:3px 0 3px 6px;line-height:1.3;font-size:.875rem}.dot{stroke-width:6}#cards .switch button{padding:5px 10px;font-size:.8125rem}#compare .tools>button{padding:4px 8px;white-space:nowrap}#compare .switch{display:flex}#compare .switch button{padding:5px 9px;font-size:.8125rem}#views,#which{margin-right:8px}#top>.switch button{padding:5px 10px;font-size:.8125rem}}
 #compare thead td{border:0}
+#compare tr.picked{background:var(--group)}#compare tr.picked>th:first-child{box-shadow:inset 3px 0 var(--best)}
+/* A wide window shows the place beside the table. The place scrolls by itself */
+body.split main{max-width:1800px;display:grid;grid-template-columns:minmax(460px,5fr) minmax(0,7fr);column-gap:16px;align-items:start}body.split main>*{grid-column:1/-1}body.split #compare{grid-column:1;min-width:0}
+body.split #cards{grid-column:2;min-width:0;position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;padding:0 6px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+body.split #compare .long{display:none!important}body.split #compare .short{display:inline!important}
+body.split #compare td span{white-space:nowrap;font-size:.6875rem}
+body.split #cards header{position:sticky;top:-2px;z-index:3;margin:0 -6px 12px;padding:10px 6px 8px;background:var(--page)}
 </style>
 <main>
 <button id="sync">Sync</button>
@@ -272,18 +279,26 @@ function stateAt(lat,lon){
     for(const s in outlines)if(inside(outlines[s],lon*1e4+dx,lat*1e4+dy))return states[key]=s;
   return states[key]=null}
 let chosen=null,fresh=null,listTop=0;const failed={};
-function openPlace(id){fresh=null;listTop=scrollY;history.replaceState({list:1},'');history.pushState({place:id},'');chosen=id;compare();scrollTo(0,0);document.querySelector('#a-'+CSS.escape(id)+' .back').focus({preventScroll:true})}
+const roomy=matchMedia('(min-width:1200px)'),beside=()=>!!chosen&&mode==='table'&&roomy.matches;   // table and place side by side
+roomy.onchange=()=>{if(!chosen)return;compare();if(mode==='table'&&!roomy.matches)scrollTo(0,0)};
+const rowLink=id=>document.querySelector(`#compare a[data-id="${CSS.escape(id)}"]`);
+function openPlace(id){fresh=null;
+  if(beside()&&history.state?.place){history.replaceState({place:id},'');chosen=id}   // another place in the same panel: Back still closes it
+  else{listTop=scrollY;history.replaceState({list:1},'');if(mode==='table'&&roomy.matches)history.scrollRestoration='manual';history.pushState({place:id},'');chosen=id}
+  compare();if(beside()){$('cards').scrollTop=0;rowLink(id)?.focus({preventScroll:true});return}
+  scrollTo(0,0);document.querySelector('#a-'+CSS.escape(id)+' .back').focus({preventScroll:true})}
 function closePlace(then){if(history.state?.place){addEventListener('popstate',()=>then?.(),{once:true});history.back()}else{chosen=null;compare();then?.()}}
-addEventListener('popstate',e=>{const was=chosen;chosen=e.state?.place??null;
+addEventListener('popstate',e=>{const was=chosen,wasBeside=beside();history.scrollRestoration='auto';chosen=e.state?.place??null;
   if(e.state&&location.hash.length>1)syncer.code()&&!viewing?bare():history.replaceState(e.state,'','#'+mine.join(','));   // the list may have changed since
   compare();
-  if(was&&!chosen){scrollTo(0,listTop);document.querySelector(`#compare a[data-id="${CSS.escape(was)}"]`)?.focus({preventScroll:true});if(mode==='map')pins[was]?.getElement()?.focus({preventScroll:true})}});
+  if(was&&!chosen){if(!wasBeside)scrollTo(0,listTop);rowLink(was)?.focus({preventScroll:true});if(mode==='map')pins[was]?.getElement()?.focus({preventScroll:true})}});
 function compare(){
   if(!areas.length)return;
   if(chosen&&!info(chosen))chosen=null;
   mine.forEach(id=>ensureCard(id));if(chosen)ensureCard(chosen);   // a place that is not in the list can be looked at too
   for(const box of [...$('cards').children]){const id=box.id.slice(2);if(id!==chosen&&!mine.includes(id)){box.remove();continue}box.hidden=id!==chosen;box.update()}
-  $('compare').hidden=!!chosen||mode==='map';$('mapview').hidden=!!chosen||mode!=='map';$('views').hidden=$('which').hidden=$('find').hidden=!!chosen;$('mapbar').hidden=$('mapview').hidden;document.body.classList.toggle('full',!$('mapview').hidden);
+  const split=beside(),away=!!chosen&&!split;document.body.classList.toggle('split',split);
+  $('compare').hidden=away||mode==='map';$('mapview').hidden=!!chosen||mode!=='map';$('views').hidden=$('which').hidden=$('find').hidden=away;$('mapbar').hidden=$('mapview').hidden;document.body.classList.toggle('full',!$('mapview').hidden);
   const under=$($('mapview').hidden?'viewing':'fold');if($('find').nextElementSibling!==under)under.before($('find'));   // the search box is last in the map's panel, first elsewhere
   $('which').setAttribute('aria-pressed',all);
   $('views').lastElementChild.textContent=mode==='map'?'Table view':'Map view';
@@ -300,8 +315,8 @@ function compare(){
     if(on)th.setAttribute('aria-sort','descending');return th}),...(all?[el('td',{className:'act'})]:[]));
   const quick=id=>{if(!all)return [];if(mine.includes(id))return [el('td',{className:'act'},el('span',{title:'In your list'},'✓',el('span',{className:'long',textContent:' Added'})))];
     const b=el('button',{onclick(e){e.stopPropagation();quickAdd(id);document.querySelector(`#compare a[data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true})}},'+',el('span',{className:'long',textContent:' Add'}));b.setAttribute('aria-label',`Add ${label(info(id))} to my list`);return [el('td',{className:'act'},b)]};
-  const line=(id,d,...more)=>{const a=el('a',{href:'#',textContent:label(info(id)),onclick(e){e.preventDefault()}});a.dataset.id=id;
-    return el('tr',{className:id===fresh?'fresh':'',onclick:()=>openPlace(id)},el('th',{scope:'row'},a,...more))};
+  const line=(id,d,...more)=>{const a=el('a',{href:'#',textContent:label(info(id)),onclick(e){e.preventDefault()}});a.dataset.id=id;if(split&&id===chosen)a.setAttribute('aria-current','true');
+    return el('tr',{className:id===fresh?'fresh':split&&id===chosen?'picked':'',onclick:()=>openPlace(id)},el('th',{scope:'row'},a,...more))};
   const body=rows.map(({id,d})=>{const tr=line(id,d,...(open[id]?.runs?[el('span',{textContent:(open[id].open?'':'Reported closed, ')+open[id].percent+`% of ${open[id].by==='area'?'terrain':'runs'} open`})]:[]));tr.append(...SPANS.map(([h])=>cell(total(d,height,h),h)),...quick(id));return tr});
   for(const id of waiting){const tr=line(id,info(id));tr.append(el('td',{colSpan:SPANS.length},el('span',{textContent:failed[id]?'Forecast not available':'Loading…'})),...quick(id));body.push(tr)}
   const order=[...rows.map(x=>x.id),...waiting],groups=new Map();   // by snowfall, the region with the deepest place comes first
@@ -384,7 +399,7 @@ addEventListener('storage',e=>{   // another tab of this page
   if(e.key==='sync-code'){syncPanel();show()}
   if(e.key==='ski-areas'&&syncer.code()&&!viewing)setList(saved()??[])});
 function add(id){if(!mine.includes(id)){mine.unshift(id);keep();ensureCard(id,true)}
-  $('q').value='';$('hits').replaceChildren();fresh=id;const point=()=>{compare();document.querySelector('#compare .fresh')?.scrollIntoView({block:'nearest'})};chosen?closePlace(point):point()}
+  $('q').value='';$('hits').replaceChildren();fresh=id;const point=()=>{compare();document.querySelector('#compare .fresh')?.scrollIntoView({block:'nearest'})};chosen&&!beside()?closePlace(point):point()}
 
 // Updated every hour by .github/workflows/status.yml, on its own branch
 const STATUS='https://raw.githubusercontent.com/SURMOfficial/caltopo-snowfall/status/status.json';
@@ -412,8 +427,8 @@ async function card(id,first){
   const box=el('article',{id:'a-'+id});box.hidden=id!==chosen;first?$('cards').prepend(box):$('cards').append(box);
   const area=info(id),edit=el('button',{textContent:'Edit',onclick:()=>pickSpot(id)});
   const remove=el('button',{onclick:()=>mine.includes(id)?closePlace(()=>{mine=mine.filter(x=>x!==id);box.remove();keep();compare()}):quickAdd(id)});
-  box.update=()=>{const has=mine.includes(id);edit.hidden=!has||!area.points;remove.textContent=has?'Remove':'+ Add to my list';remove.setAttribute('aria-label',has?'Remove '+area.name:`Add ${area.name} to my list`)};box.update();
-  box.append(el('header',{},el('button',{className:'back',textContent:'←',title:'All places',ariaLabel:'Back to all places',onclick:()=>closePlace()}),el('h2',{},label(area)),el('div',{className:'set'},edit,remove)));
+  box.update=()=>{const has=mine.includes(id),back=box.querySelector('.back');if(back){const side=beside();back.textContent=side?'✕':'←';back.title=side?'Close':'All places';back.setAttribute('aria-label',side?'Close this forecast':'Back to all places')}edit.hidden=!has||!area.points;remove.textContent=has?'Remove':'+ Add to my list';remove.setAttribute('aria-label',has?'Remove '+area.name:`Add ${area.name} to my list`)};
+  box.append(el('header',{},el('button',{className:'back',textContent:'←',title:'All places',ariaLabel:'Back to all places',onclick:()=>closePlace()}),el('h2',{},label(area)),el('div',{className:'set'},edit,remove)));box.update();
   let d;try{d=await forecast(area)}
   catch(e){failed[id]=1;compare();box.append(el('p',{textContent:e instanceof RangeError?'This spot is outside the area the forecast covers.':'Could not load this forecast. Try refreshing the page.'}));return}
   if(!box.isConnected)return;
@@ -897,7 +912,7 @@ async function overview(){
   if(added.length&&!(big._fitted&&added.every(id=>big.getBounds().contains(pins[id].getLatLng())))){big._fitted=true;big.fitBounds(mine.map(id=>pins[id].getLatLng()),{paddingTopLeft:freeSpace()[0].map(x=>x+24),paddingBottomRight:freeSpace()[1].map(x=>x+24),maxZoom:10})}}
 // The title goes back to the map or the table, whichever was used last
 $('home').onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();if(chosen)closePlace();else{big?.closePopup();scrollTo(0,0)}};
-$('views').onclick=()=>{mode=mode==='map'?'table':'map';try{localStorage.setItem('ski-view',mode)}catch{}compare()};
+$('views').onclick=()=>{if(chosen){closePlace(()=>$('views').onclick());return}mode=mode==='map'?'table':'map';try{localStorage.setItem('ski-view',mode)}catch{}compare()};
 const fold=on=>{document.body.classList.toggle('folded',on);$('fold').title=on?'Show controls':'Hide controls';$('fold').setAttribute('aria-label',$('fold').title);$('fold').setAttribute('aria-expanded',!on)};
 $('fold').onclick=()=>fold(!document.body.classList.contains('folded'));fold(innerWidth<=760);
 for(const b of document.querySelectorAll('.more'))b.onclick=()=>{$('about').showModal();$('about').scrollTop=0};$('aboutclose').onclick=()=>$('about').close();
