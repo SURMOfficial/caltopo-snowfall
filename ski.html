@@ -546,7 +546,7 @@ function rightNow(box,near,a,d,weather){
   const when=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric'}),est=el('div',{},el('p',{className:'soft',textContent:'Loading…'})),seen=el('div');
   const from=x=>` ${x.ft?`${Math.round(x.ft).toLocaleString()} ft, `:''}${x.miles<1?'under 1 mile':x.miles<1.5?'1 mile':Math.round(x.miles)+' miles'}${x.lat==null?' away':' '+toward(a,x.lat,x.lon)}, ${when(x.time)}`;
   const row=(bold,name,x)=>el('p',{className:'depth'},el('b',{textContent:bold}),` at ${name} `,el('span',{className:'soft',textContent:from(x)}));
-  const gauges=d.gauges?.length?d.gauges.map(g=>row(g.inches+'" of snow on the ground',g.name,{...g,time:g.time})):[el('p',{className:'soft',textContent:d.gauges?'No automatic snow gauge nearby at a similar height. They are mostly in the western US.':'Snow gauge readings were not available at the last update.'})];
+  const gauges=d.gauges?.length?d.gauges.map(g=>row(g.inches+'" of snow',g.name,{...g,time:g.time})):[el('p',{className:'soft',textContent:d.gauges?'No automatic snow gauge nearby at a similar height. They are mostly in the western US.':'Snow gauge readings were not available at the last update.'})];
   box.append(est);near.append(...gauges,seen);
   weather.then(air=>{const t=Math.max(Date.now(),now),sky=skyAt(air.middle,t),sun=sunUp(a.lat,a.lon,t),body=el('tbody');
     for(const [k,name] of LEVELS){const v=x=>Math.round(reading(air,k,x,t));body.append(el('tr',{},el('th',{scope:'row',textContent:name}),el('td',{},el('b',{textContent:v('temp')+'°F'})),el('td',{},windCell(v('wind'),fromAt(air,k,t),'')),el('td',{},el('b',{textContent:v('gust')}))))}
