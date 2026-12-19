@@ -111,7 +111,7 @@ body.full{overflow:hidden}body.full #mapview{position:fixed;inset:0;margin:0;pad
 body.full #overmap{position:absolute;inset:0;height:auto;min-height:0;border-radius:0}
 body.full #top,#key{position:fixed;z-index:2;background:var(--card);border:1px solid #4cc9ff40;border-radius:16px;box-shadow:0 4px 18px #0005;padding:12px 14px}
 body.full #top{left:12px;top:12px;width:400px}#key{z-index:1;left:12px;bottom:12px;width:480px;padding:10px 14px}#key #legend{margin-top:0}#key p{margin:0 0 4px;font-size:.8125rem}
-body.full h1{font-size:1.3rem}body.full #find{margin:10px 0}
+body.full h1{font-size:1.3rem}body.full #find{margin:10px 0 0}body.full #hits{max-height:45dvh;overflow:auto}@media (max-width:760px),(max-height:800px){body.full #hits{top:auto;bottom:100%;margin:0 0 4px;max-height:min(45dvh,290px)}}
 body.full #views,body.full #which{margin:0 8px 0 0}body.full #top>.switch button{padding:5px 11px;font-size:.8125rem}body.full #mapbar{margin:10px 0 0;gap:8px 12px}
 body.full #fold{display:flex;justify-content:center;align-items:center;width:100%;height:26px;margin:6px 0 -8px;padding:0;border:0;background:none}#fold::before{content:"";width:11px;height:11px;margin-top:6px;border:solid var(--best);border-width:2.5px 0 0 2.5px;transform:rotate(45deg)}body.folded #fold::before{margin-top:-6px;transform:rotate(225deg)}#fold:hover::before{border-color:var(--ink)}body.full #onmap{margin:10px 0 0}body.full #viewing{padding:10px;margin:0 0 10px}
 body.full.folded #top>:is(h1,#find,#mapbar){display:none}
@@ -276,6 +276,7 @@ function compare(){
   if(chosen)ensureCard(chosen);   // a place that is not in the list can be looked at too
   for(const box of [...$('cards').children]){const id=box.id.slice(2);if(id!==chosen&&!mine.includes(id)){box.remove();continue}box.hidden=id!==chosen;box.update()}
   $('compare').hidden=!!chosen||mode==='map';$('mapview').hidden=!!chosen||mode!=='map';$('views').hidden=$('which').hidden=$('find').hidden=!!chosen;$('mapbar').hidden=$('mapview').hidden;document.body.classList.toggle('full',!$('mapview').hidden);
+  const under=$($('mapview').hidden?'viewing':'fold');if($('find').nextElementSibling!==under)under.before($('find'));   // the search box is last in the map's panel, first elsewhere
   $('which').setAttribute('aria-pressed',all);
   $('views').lastElementChild.textContent=mode==='map'?'Table view':'Map view';
   if(!$('mapview').hidden)overview();
