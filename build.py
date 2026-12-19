@@ -78,7 +78,7 @@ def secure(html, scripts="", workers="'none'"):
 
 
 # The map drawing library of features.js, which also checks that the files are the expected ones
-MAP_SCRIPTS = "https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/ https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/"
+MAP_SCRIPTS = "https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/ https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/ https://cdn.jsdelivr.net/npm/maplibre-contour@0.2.0/"
 
 
 def write_page(source, target, *rules):
