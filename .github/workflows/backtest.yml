@@ -1,26 +1,26 @@
 name: Backtest
 on:
   push:
-    branches: [backtest]
+    branches: [backtest-gefs]
 permissions:
   contents: read
 jobs:
   extract:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       max-parallel: 12
       matrix:
-        date: ["20251122", "20251129", "20251206", "20251213", "20251220", "20251227", "20260103", "20260110", "20260117", "20260124", "20260131", "20260207", "20260214", "20260221", "20260228", "20260307", "20260314", "20260321", "20260328", "20260404", "20261120", "20261127", "20261204", "20261211"]
+        date: ["20251122", "20251207", "20251222", "20260106", "20260121", "20260205", "20260220", "20260307", "20260322"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: pip install -q -r requirements.txt
-      - run: python backtest/extract.py ${{ matrix.date }} ${{ matrix.date }}.npz
+      - run: python backtest/extract_gefs.py ${{ matrix.date }} ${{ matrix.date }}.npz
       - uses: actions/upload-artifact@v4
         with:
-          name: run-${{ matrix.date }}
+          name: gefs-${{ matrix.date }}
           path: "*.npz"
