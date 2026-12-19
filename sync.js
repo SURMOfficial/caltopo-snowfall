@@ -1,0 +1,84 @@
+// Keeps a list the same on every device that has the same code. The list is encrypted with the code before it is sent.
+// Works in the page and in Node. worker/sync.js is the other end.
+globalThis.createSync = ({ url, storage, read, apply, report, send = (...a) => fetch(...a) }) => {
+  const LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ", CODE = "sync-code", BASE = "sync-base";
+  const encode = new TextEncoder(), same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  const bytes = async text => new Uint8Array(await crypto.subtle.digest("SHA-256", encode.encode(text)));
+  let busy = null, again = false;
+
+  const tidy = text => {   // the code as typed, or null when it cannot be one
+    const t = String(text).toUpperCase().replace(/[\s-]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+    return t.length === 26 && [...t].every(c => LETTERS.includes(c)) ? t : null;
+  };
+  const show = code => code.match(/.{1,5}/g).join("-");
+  const code = () => tidy(storage.getItem(CODE) || "");
+  const random = () => [...crypto.getRandomValues(new Uint8Array(26))].map(b => LETTERS[b & 31]).join("");
+
+  async function keys(c) {
+    const id = [...await bytes("caltopo-snowfall list id " + c)].map(b => b.toString(16).padStart(2, "0")).join("");
+    return { id, key: await crypto.subtle.importKey("raw", await bytes("caltopo-snowfall list key " + c), "AES-GCM", false, ["encrypt", "decrypt"]) };
+  }
+  async function lock(key, list) {
+    const iv = crypto.getRandomValues(new Uint8Array(12)), sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encode.encode(JSON.stringify(list))));
+    return btoa([...iv, ...sealed].map(b => String.fromCharCode(b)).join(""));
+  }
+  async function unlock(key, data) {
+    const all = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+    const list = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.slice(0, 12) }, key, all.slice(12))));
+    if (!Array.isArray(list) || !list.every(x => typeof x === "string")) throw new Error("not a list");
+    return list;
+  }
+  async function call(method, id, body) {
+    const r = await send(url, { method, cache: "no-store", headers: { "X-List": id, ...(body && { "Content-Type": "application/json" }) }, body: body && JSON.stringify(body) });
+    if (![200, 204, 404, 409].includes(r.status)) throw Object.assign(new Error("sync " + r.status), { status: r.status });
+    return { status: r.status, body: r.status === 200 ? await r.json() : null };
+  }
+
+  // What changed here since `base`, applied to what the other devices have. Without a base, everything on both is kept.
+  function merge(base, local, remote) {
+    const was = new Set(base || []), here = new Set(local), there = new Set(remote);
+    return [...local.filter(x => !was.has(x) && !there.has(x)), ...remote.filter(x => here.has(x) || !was.has(x))];
+  }
+  const base = () => { try { return JSON.parse(storage.getItem(BASE)) } catch { return null } };
+
+  async function round(c) {
+    const { id, key } = await keys(c);
+    for (let i = 0; i < 5; i++) {
+      const got = await call("GET", id), old = base();
+      if (code() !== c) return;
+      if (got.status === 404 && old) { forget(); report("gone"); return }
+      const remote = got.body ? await unlock(key, got.body.data) : [], version = got.body ? got.body.version : 0;
+      if (code() !== c) return;
+      const local = read(), next = got.body ? merge(old, local, remote) : local;   // nothing may wait between here and apply
+      if (!same(next, local)) apply(next);
+      if (got.body && same(next, remote)) { storage.setItem(BASE, JSON.stringify(next)); report("done"); return }
+      const put = await call("PUT", id, { version, data: await lock(key, next) });
+      if (put.status === 200) { if (code() === c) { storage.setItem(BASE, JSON.stringify(next)); report("done") } return }
+    }
+    throw new Error("sync kept changing");
+  }
+  function sync() {
+    const c = code();
+    if (!c) return Promise.resolve();
+    if (busy) { again = true; return busy }
+    report("busy");
+    busy = round(c).catch(e => report("failed", e)).finally(() => { busy = null; if (again) { again = false; return sync() } });
+    return busy;
+  }
+  function forget() { storage.removeItem(CODE); storage.removeItem(BASE) }
+
+  return {
+    code: () => code() && show(code()), tidy, merge, sync, stop: forget,
+    async create() { if (busy) await busy; storage.removeItem(BASE); storage.setItem(CODE, random()); await sync() },
+    async join(text) {   // false when there is no list with this code
+      const c = tidy(text);
+      if (!c) return false;
+      if ((await call("GET", (await keys(c)).id)).status === 404) return false;
+      if (busy) await busy;
+      storage.removeItem(BASE); storage.setItem(CODE, c);
+      await sync();
+      return true;
+    },
+    async erase() { if (busy) await busy; const c = code(); if (c) { await call("DELETE", (await keys(c)).id); forget() } }
+  };
+};

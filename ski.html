@@ -26,6 +26,7 @@ dialog>div{padding:12px 14px}#map{flex:1;min-height:200px;padding:0;background:v
 #say{margin:0;min-height:1.45em}.pin{width:auto!important;height:auto!important;transform-origin:0 0}
 .pin b{position:absolute;transform:translate(-50%,-100%);margin-top:-7px;padding:2px 8px;border-radius:6px;background:#191919;color:#fff;font:600 12px system-ui,sans-serif;white-space:nowrap}
 .pin::before{content:"";position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#257de0;border:2px solid #fff;box-shadow:0 0 3px #000}.pin.top::before{background:#f47230}
+#syncer{width:min(520px,96vw);height:fit-content;max-height:94dvh;overflow:auto}#syncer .set{margin:10px 0}#code{width:100%;font-family:ui-monospace,monospace}#syncer p{margin:0 0 10px}#viewing{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}#viewing[hidden]{display:none}
 #hits{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px #0003}
 #hits:empty{display:none}#hits button{display:block;width:100%;text-align:left;border:0}#hits button.on{background:var(--hover)}
 article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 16px}
@@ -53,27 +54,31 @@ details{margin:6px 0}summary{cursor:pointer;color:var(--best)}details h4{margin:
 .runs{margin:0;padding:0;list-style:none;columns:240px;column-gap:24px;font-size:.875rem}.runs li{display:flex;justify-content:space-between;gap:8px;break-inside:avoid;padding:2px 0;border-bottom:1px solid var(--line)}.runs b{font-weight:600;white-space:nowrap}
 .depth{margin:0 0 4px}.depth b{font-size:1.2rem;font-weight:600}
 .warn{color:#b3261e;font-weight:600}@media (prefers-color-scheme:dark){.warn{color:#ff8a80}}
-@media (max-width:560px){main{padding:10px}article{padding:12px}th,td{padding:7px 3px}td b{font-size:1.05rem}}
+@media (max-width:560px){#find{flex-wrap:wrap}#find #q{flex:1 0 100%}#find>button{flex:1}main{padding:10px}article{padding:12px}th,td{padding:7px 3px}td b{font-size:1.05rem}}
 </style>
 <main>
 <h1>Ski area snow forecasts</h1>
 <p class="soft" id="when">Loading…</p><p class="warn" id="old" hidden>This forecast is out of date. The automatic update may have stopped.</p>
-<div id="find"><input id="q" type="search" autocomplete="off" placeholder="Add a ski area: type a name, state or province" aria-label="Add a ski area"><button id="custom">Add custom location</button><ul id="hits"></ul></div>
+<div id="find"><input id="q" type="search" autocomplete="off" placeholder="Add a ski area: type a name, state or province" aria-label="Add a ski area"><button id="custom">Add custom location</button><button id="sync">Sync</button><ul id="hits"></ul></div>
 <dialog id="picker" aria-labelledby="title">
 <div><h2 id="title">Add a custom location</h2><p class="soft" id="say" role="status"></p><div id="picks">
 <button data-pick="base">Base <span></span></button><button data-pick="top">Top <span></span></button><span class="soft" id="half"></span></div></div>
 <div id="map"></div>
 <div id="foot"><input id="name" maxlength="60" placeholder="Name this location" aria-label="Name this location"><button id="cancel">Cancel</button><button id="save" disabled>Save location</button></div>
 </dialog>
+<dialog id="syncer" aria-labelledby="synctitle"><div><h2 id="synctitle">Sync your list</h2><div id="syncbody"></div>
+<p class="soft" id="syncsay" role="status"></p><div class="set"><button id="syncclose">Close</button></div></div></dialog>
+<article id="viewing" hidden><span>You are looking at a list from a link. Changes here do not affect your synced list.</span><button id="own">Show my list</button></article>
 <article id="compare" hidden></article>
 <div id="cards"></div>
 <p class="soft">Forecasts are inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts; measured snow often lands outside it. Days 1–7 use the model mix: half NWS blend, half ECMWF, GFS and Canada's GDPS adjusted for terrain. After that the line follows the average of 31 GFS ensemble runs, so it shows whether a snowy or dry stretch is likely rather than a dependable amount.</p>
 <p class="soft">Open terrain comes from the resorts' own reports, checked about once an hour. The percentage is by area where the resort gives acres, otherwise by number of runs. Always check the resort's conditions page before you go.</p>
 <p class="soft">Snow depth now comes from automatic mountain gauges near each ski area, not from the resorts. Depth changes a lot over short distances, and these readings are automatic and unchecked.</p>
-<p class="soft">Base, middle and upper amounts are estimates from mapped heights, not measurements or resort reports. Not an official forecast, and not for judging avalanche conditions. Your list, including custom locations, is saved in this browser and in the page address, so you can bookmark or share it.</p>
+<p class="soft">Base, middle and upper amounts are estimates from mapped heights, not measurements or resort reports. Not an official forecast, and not for judging avalanche conditions. Your list, including custom locations, is saved in this browser and in the page address, so you can bookmark or share it. With Sync on, an encrypted copy is also kept on Cloudflare until you delete it, and the address no longer shows your list.</p>
 <p class="soft"><a href="../">Map layers for CalTopo</a>. Ski areas: <a href="https://openskimap.org">OpenSkiMap</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Data, modified here: NOAA/NWS NBM, GFS and GEFS; ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); Environment and Climate Change Canada GDPS (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Snow depth: USDA NRCS. Heights you pick: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> on AWS. Terrain: CHELSA V2.1 and NOAA ETOPO 2022.</p>
 </main>
 <script src="point.js"></script>
+<script src="sync.js"></script>
 <script>
 const $=id=>document.getElementById(id),HOUR=3600e3,DAY=24*HOUR;
 const LEVELS=[['upper','Upper'],['middle','Middle'],['base','Base']];
@@ -132,8 +137,58 @@ function daily(list,d,level){const days=mornings(d,level),top=Math.max(6,...days
     const li=el('li',{className:later?'later':''},el('b',{textContent:inches(snow)+'"'}),bar,day.toLocaleDateString([],{weekday:'short'}),el('br'),day.toLocaleDateString([],{month:'numeric',day:'numeric'}));
     return li}))}
 
-function keep(){try{localStorage.setItem('ski-areas',JSON.stringify(mine))}catch{}
+const bare=()=>history.replaceState(null,'',location.pathname+location.search);
+let viewing=false;   // with sync on, a list that came from a link stays apart from the synced one
+function keep(){if(!viewing){try{localStorage.setItem('ski-areas',JSON.stringify(mine))}catch{}
+    if(syncer.code()){bare();syncer.sync();return}}
   history.replaceState(null,'','#'+mine.join(','))}
+function setList(list){mine=[...new Set(list)].filter(id=>info(id));
+  for(const box of [...$('cards').children])if(!mine.includes(box.id.slice(2)))box.remove();
+  for(const id of mine)if(!document.getElementById('a-'+id))card(id);
+  if(mine.some((id,i)=>$('cards').children[i]?.id!=='a-'+id))$('cards').append(...mine.map(id=>document.getElementById('a-'+id)));
+  compare()}
+
+// Sync between devices: sync.js does the work, worker/sync.js stores the encrypted list
+let synced=null;
+const store={getItem:k=>{try{return localStorage.getItem(k)}catch{return null}},setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>{try{localStorage.removeItem(k)}catch{}}};
+const syncer=createSync({url:'https://caltopo-snowfall-sync.surmofficial.workers.dev/',storage:store,read:()=>saved()??[],
+  apply(list){store.setItem('ski-areas',JSON.stringify(list));if(!viewing)setList(list)},
+  report(state,error){if(state==='done')synced=new Date();
+    $('sync').textContent=!syncer.code()?'Sync':state==='failed'?'Sync: not saved':'Sync: on';
+    say(state==='busy'?'Syncing…':state==='done'?'Synced '+synced.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.':state==='gone'?'The synced list was deleted from another device, so sync is now off here. Your list is still on this device.':
+      error?.status===413?'Your list is too long to sync. Remove some places.':'Could not sync just now. Your list is safe on this device, and this will try again after your next change or visit.');
+    if(state==='gone')syncPanel()}});
+const say=text=>{$('syncsay').textContent=text};
+const codeLink=()=>location.origin+location.pathname+'#sync='+syncer.code();
+async function copy(text,what){try{await navigator.clipboard.writeText(text);say(what+' copied.')}catch{say('Could not copy. Select the code and copy it yourself.')}}
+async function during(work){const all=[...$('syncbody').querySelectorAll('button')];all.forEach(b=>b.disabled=true);
+  try{await work()}catch{say('Could not reach the sync service. Try again in a moment.')}all.forEach(b=>b.disabled=false)}
+function syncPanel(offered){const body=$('syncbody'),code=syncer.code(),button=(textContent,onclick)=>el('button',{textContent,onclick});
+  $('sync').textContent=code?'Sync: on':'Sync';
+  const input=el('input',{id:'code',value:offered||code||'',readOnly:!!code&&!offered,autocomplete:'off',spellcheck:false,placeholder:'Code from your other device'});
+  input.setAttribute('aria-label','Sync code');if(input.readOnly)input.onfocus=()=>input.select();
+  const join=button('Use this code',()=>during(async()=>{if(!syncer.tidy(input.value)){say('That is not a complete code. It has 26 letters and numbers.');return}
+    say('Looking for that list…');if(location.hash.length>1&&!code&&!viewing)keep();
+    if(await syncer.join(input.value)){viewing=false;bare();show();syncPanel()}else say('No list has that code. Check it against your other device.')}));
+  input.onkeydown=e=>{if(e.key==='Enter'&&!input.readOnly)join.click()};
+  if(offered)body.replaceChildren(el('p',{textContent:(code?'This device already syncs with another code and would switch to this one. ':'')+'Use this code only if it is yours or from someone you trust. Your places will be added to its list, and everyone with the code can see and change them.'}),input,
+    el('div',{className:'set'},join,button('No thanks',()=>{syncPanel();$('syncer').close()})));
+  else if(code){const erase=button('Delete synced list',()=>during(async()=>{if(!erase.dataset.sure){erase.dataset.sure=1;erase.textContent='Yes, delete it everywhere';say('This turns sync off on all your devices. Each one keeps its own copy of the list.');return}
+      await syncer.erase();keep();syncPanel();say('Deleted. Sync is off.')}));
+    body.replaceChildren(el('p',{textContent:'Sync is on. To add another device, open the link there or type the code into its Sync window.'}),input,
+      el('div',{className:'set'},button('Copy link',()=>copy(codeLink(),'Link')),button('Copy code',()=>copy(syncer.code(),'Code'))),
+      el('p',{className:'soft',textContent:'Keep it private: anyone with it can see and change your list. It cannot be recovered, so save it somewhere safe.'}),
+      el('div',{className:'set'},button('Stop syncing this device',()=>{syncer.stop();viewing=false;mine=saved()??mine;keep();show();syncPanel();say('Sync is off on this device. Your list is still here.')}),erase))}
+  else body.replaceChildren(el('p',{textContent:'Keep the same list on all your devices, with no account. Your list is encrypted with your code before it is saved, so only someone with the code can read it.'}),
+      el('div',{className:'set'},button('Create a sync code',()=>during(async()=>{keep();await syncer.create();viewing=false;bare();syncPanel()}))),
+      el('p',{textContent:'Already have a code?'}),input,el('div',{className:'set'},join))}
+$('sync').onclick=()=>{syncPanel();say(syncer.code()&&synced?'Synced '+synced.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.':'');$('syncer').showModal()};
+$('syncclose').onclick=()=>$('syncer').close();
+$('own').onclick=()=>{viewing=false;bare();show()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncer.sync()});
+addEventListener('storage',e=>{   // another tab of this page
+  if(e.key==='sync-code'){syncPanel();show()}
+  if(e.key==='ski-areas'&&syncer.code()&&!viewing)setList(saved()??[])});
 function add(id){if(!mine.includes(id)){mine.unshift(id);keep();card(id,true)}
   $('q').value='';$('hits').replaceChildren();document.getElementById('a-'+id)?.scrollIntoView({block:'nearest'})}
 
@@ -293,14 +348,18 @@ $('q').onkeydown=e=>{const b=[...$('hits').querySelectorAll('button')];if(e.key=
   if(e.key==='Enter'){e.preventDefault();b[pick].click()}
   const m={ArrowDown:1,ArrowUp:-1}[e.key];if(m){e.preventDefault();b[pick].className='';pick=(pick+m+b.length)%b.length;b[pick].className='on'}};
 document.addEventListener('click',e=>{if(!$('find').contains(e.target))$('hits').replaceChildren()});
-function show(){const linked=location.hash.slice(1).split(/,|%2C(?=~|%7E|[0-9a-f]{10}(?:,|%2C|$))/i).filter(Boolean).map(id=>id.replace(/^%7E/i,'~')),known=id=>!!info(id);
-  mine=(linked.length?linked:saved()??STARTERS).filter(known);mine=[...new Set(mine)];
+function show(){const offer=/^#sync=(.+)$/.exec(location.hash);   // the code leaves the address at once
+  if(offer){bare();if(syncer.tidy(offer[1])!==syncer.tidy(syncer.code()||'')){syncPanel(offer[1]);say('');if(!$('syncer').open)$('syncer').showModal()}}
+  const linked=location.hash.slice(1).split(/,|%2C(?=~|%7E|[0-9a-f]{10}(?:,|%2C|$))/i).filter(Boolean).map(id=>id.replace(/^%7E/i,'~')),known=id=>!!info(id);
+  const own=saved();viewing=!!syncer.code()&&linked.length>0&&linked.join()!==(own??[]).join();if(syncer.code()&&!viewing)bare();
+  $('viewing').hidden=!viewing;
+  mine=(linked.length?linked:own??STARTERS).filter(known);mine=[...new Set(mine)];
   $('cards').replaceChildren();mine.forEach(id=>card(id))}
 addEventListener('hashchange',show);
 fetch('data/list.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(list=>{
   areas=list.areas;areas.forEach(a=>a.key=plain(a.name+' '+a.region+' '+(REGIONS[a.region]||'')));
   now=Math.max(now,+new Date(list.start));$('old').hidden=now-new Date(list.start)<48*HOUR;
   $('when').textContent='Updated '+new Date(list.updated).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'. New forecasts arrive twice a day.';
-  show()}).catch(()=>{$('when').textContent='Could not load the forecasts. Try refreshing the page.'});
+  show();$('sync').textContent=syncer.code()?'Sync: on':'Sync';syncer.sync()}).catch(()=>{$('when').textContent='Could not load the forecasts. Try refreshing the page.'});
 </script>
 </html>
