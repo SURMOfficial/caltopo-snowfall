@@ -81,9 +81,14 @@ globalThis.featureLayer = (() => {
   }).catch(e => { heights = null; throw e });
   const INK = "#2c2f33", WATER = "#b9c2c9", SHORE = "#8d99a3";
   const dark = (layer, color = INK) => ({ ...layer, paint: { ...layer.paint, "text-color": color, "text-halo-color": "rgba(255,255,255,.85)", "text-halo-width": 1.4, "text-halo-blur": .4 } });
+  // Contour lines with a wider one now and then: steps by zoom, in the unit
+  const STEPS = { ft: { 8: [500, 1000], 10: [200, 1000], 12: [100, 500], 13: [40, 200] }, m: { 8: [200, 1000], 10: [100, 500], 12: [50, 250], 13: [20, 100] } };
+  const lines = (source, unit) => ({ type: "vector", maxzoom: 14, tiles: [source.contourProtocolUrl({ multiplier: unit === "m" ? 1 : 3.28084, thresholds: STEPS[unit], contourLayer: "contours", elevationKey: "ele", levelKey: "level" })] });
+  const numbers = unit => ({ id: "contour-height", type: "symbol", source: "contours", "source-layer": "contours", minzoom: 10, filter: [">", ["get", "level"], 0],
+    layout: { "symbol-placement": "line", "symbol-spacing": 280, "text-field": ["concat", ["number-format", ["get", "ele"], {}], " " + unit], "text-font": ["Noto Sans Regular"], "text-size": size(10, 9.5, 14, 11.5), "text-padding": 8 } });
   const feetStyle = source => ({ version: 8, glyphs: styleFor().glyphs,
     sources: { osm: styleFor().sources.osm, dem: { type: "raster-dem", encoding: "terrarium", tiles: [source.sharedDemProtocolUrl], maxzoom: 13, tileSize: 256 },
-      contours: { type: "vector", maxzoom: 14, tiles: [source.contourProtocolUrl({ multiplier: 3.28084, thresholds: { 8: [500, 1000], 10: [200, 1000], 12: [100, 500], 13: [40, 200] }, contourLayer: "contours", elevationKey: "ele", levelKey: "level" })] } },
+      contours: lines(source, "ft") },
     layers: [
       { id: "land", type: "background", paint: { "background-color": "#f3f3f1" } },
       { id: "wood", type: "fill", source: "osm", "source-layer": "landcover", filter: is("wood"), paint: { "fill-color": "#d9dcd8" } },
@@ -95,10 +100,16 @@ globalThis.featureLayer = (() => {
       line("borders", "boundary", ["all", ["<=", ["get", "admin_level"], 4], ["!=", ["get", "maritime"], 1]], 3, "#5b5f66", [3, .8, 12, 1.8], [5, 2, 1, 2]),
       ...ROADS.filter(([id]) => !["track", "path", "rail", "lift"].includes(id)).map(([id, filter, from, , width]) => line(id + "-edge", "transportation", filter, from, "#6d7178", wider(width, 1.2))),
       ...ROADS.map(([id, filter, from, , width, dash]) => line(id, "transportation", filter, from, dash || id === "lift" ? INK : "#fff", width, dash)),
-      dark({ id: "contour-height", type: "symbol", source: "contours", "source-layer": "contours", minzoom: 10, filter: [">", ["get", "level"], 0],
-        layout: { "symbol-placement": "line", "symbol-spacing": 280, "text-field": ["concat", ["number-format", ["get", "ele"], {}], " ft"], "text-font": ["Noto Sans Regular"], "text-size": size(10, 9.5, 14, 11.5), "text-padding": 8 } }, "#55504a"),
+      dark(numbers("ft"), "#55504a"),
       ...styleFor("ft").layers.filter(l => l.type === "symbol").map(l => dark(l, ["water", "stream"].includes(l.id) ? "#44525e" : INK))] });
   const feet = async pane => { const source = await terrain(); return over(pane, feetStyle(source)) };
+  // Contour lines alone, to lay over satellite pictures: light with a dark edge, so they show on snow and on forest
+  const level = (major, minor) => ["match", ["get", "level"], 1, major, minor], onPhoto = paint => ({ type: "line", source: "contours", "source-layer": "contours", layout: { "line-join": "round" }, paint });
+  const contourStyle = (source, unit) => ({ version: 8, glyphs: styleFor().glyphs, sources: { contours: lines(source, unit) }, layers: [
+    { id: "contour-edge", ...onPhoto({ "line-color": "#14100a", "line-opacity": level(.5, .24), "line-width": level(2.8, 1.8) }) },
+    { id: "contour", ...onPhoto({ "line-color": "#ffe9bd", "line-opacity": level(.9, .4), "line-width": level(1.2, .7) }) },
+    { ...numbers(unit), paint: { "text-color": "#fff1d2", "text-halo-color": "rgba(10,14,22,.85)", "text-halo-width": 1.3, "text-halo-blur": .4 } }] });
+  const contours = async (pane, unit) => { const source = await terrain(); return over(pane, contourStyle(source, unit)) };
 
   // Downhill ski runs from runs/ (made by runs.py), colored by difficulty: easy, intermediate, advanced, expert, not given
   const RUNS = ["#22b45c", "#2f7bff", "#101418", "#101418", "#8b93a1"], byLevel = values => ["match", ["get", "level"], ...values.flatMap((v, i) => i < 4 ? [i, v] : [v])];
@@ -130,5 +141,5 @@ globalThis.featureLayer = (() => {
     gl.getSource("runs") ? put() : gl.once("load", put);
   }
   // A Leaflet layer, once the drawing library has loaded. `pane` is the map pane it is drawn in, `unit` is ft or m for summits
-  return Object.assign((pane, unit) => over(pane, styleFor(unit)), { runs: pane => over(pane, runStyle), feet, fill, RUNS });
+  return Object.assign((pane, unit) => over(pane, styleFor(unit)), { runs: pane => over(pane, runStyle), feet, contours, fill, RUNS });
 })();
