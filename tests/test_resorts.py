@@ -63,7 +63,7 @@ def test_forecast_gives_more_snow_higher_up_when_the_base_is_rainy(late, tmp_pat
     resorts.publish(tmp_path, places, RUN, RUN, result)
     assert json.loads((tmp_path / "x.json").read_text())["levels"]["base"]["m"] == 1000
     short = json.loads((tmp_path / "table.json").read_text())["areas"]["x"]["upper"]
-    assert len(short["best"]) == 37 and short["best"][28] == upper["best"][28]
+    assert short["best"] == upper["best"] and len(short["best"]) > 60   # 15 days
     gfs = json.loads((tmp_path / "lines-gfs.json").read_text())
     assert short["timing"] == {"best": upper["timing"]["best"]} and gfs["timing"]["x"] == upper["timing"]["gfs"]
     assert gfs["areas"]["x"]["middle"] == middle["gfs"] and gfs["start"] == RUN.isoformat()

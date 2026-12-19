@@ -20,7 +20,7 @@ import terrain
 import timing
 
 HOURS = nbm.HOURS
-EXTRA = [174, 180, 186, 192]   # so a run older than the NBM's still covers its 7 days at the ski areas
+EXTRA = [174, 180, 186, 192]   # so a run older than the NBM's still covers its 7 days
 STEP = {"ecmwf": 0.1, "gfs": 0.25, "gdps": 0.15}  # grid, degrees
 AREA = terrain.AREA  # west, south, east, north: plenty around the map
 NAMES = {"ecmwf": "ECMWF (Euro)", "gfs": "GFS", "gdps": "GDPS (Canada)"}
@@ -235,8 +235,14 @@ def _place(field, source, shape, crs, transform):
     return out
 
 
-def depth_totals(steps, ratios, place, wetter, higher):
-    """Two {days: inches}: as the model has it, and adjusted for terrain.
+def skip(run, nbm_run, last):
+    """Hours of an older run to leave out, so its totals start with the NBM's: over 1 day, 12 hours matter a lot."""
+    late = round((nbm_run - run).total_seconds() / 3600)
+    return max(0, min(late, last - HOURS[-1]))
+
+
+def depth_totals(steps, ratios, place, wetter, higher, late=0):
+    """Two {days: inches} from hour `late` of the run: as the model has it, and adjusted for terrain.
 
     steps: {hour: fields}; ratios: {hour: snow ratio}; place: puts a field on the output grid."""
     def one(h):
@@ -246,22 +252,24 @@ def depth_totals(steps, ratios, place, wetter, higher):
 
     plain, adjusted = ({d: 0 for d in nbm.DAYS} for _ in range(2))
     with ThreadPoolExecutor(4) as pool:
-        for i in range(0, len(HOURS), 4):   # a few at a time, to save memory
-            for h, (a, b) in zip(HOURS[i:i + 4], pool.map(one, HOURS[i:i + 4])):
+        hours = [h + late for h in HOURS]
+        for i in range(0, len(hours), 4):   # a few at a time, to save memory
+            for h, (a, b) in zip(hours[i:i + 4], pool.map(one, hours[i:i + 4])):
                 for d in nbm.DAYS:
-                    if h <= d * 24:
+                    if h - late <= d * 24:
                         plain[d], adjusted[d] = plain[d] + a, adjusted[d] + b
     return plain, adjusted
 
 
 def load_totals(model, now, nbm_run, ratios, land, crs, transform):
-    """(run, {days: inches}, {days: inches adjusted for terrain}, steps, their grid); inches on the NBM's grid."""
+    """(run, start of the totals, {days: inches}, {days: inches adjusted for terrain}, steps, their grid); inches on the NBM's grid."""
     run, steps, source = newest(model, now)
     shape = ratios[HOURS[0]].shape
-    matched = {h: ratios[ratio_hour(run + timedelta(hours=h), nbm_run)] for h in HOURS}
+    matched = {h: ratios[ratio_hour(run + timedelta(hours=h), nbm_run)] for h in steps}
+    late = skip(run, nbm_run, max(steps))
     plain, adjusted = depth_totals(steps, matched, lambda f: _place(f, source, shape, crs, transform),
-                                   *terrain.differences(*land, crs, transform, STEP[model]))
-    return run, plain, adjusted, steps, source
+                                   *terrain.differences(*land, crs, transform, STEP[model]), late)
+    return run, run + timedelta(hours=late), plain, adjusted, steps, source
 
 
 def mix(blend, others):

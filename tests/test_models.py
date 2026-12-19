@@ -20,6 +20,15 @@ def test_totals_turn_water_into_depth():
     assert plain[3][0] == pytest.approx([12, 0]) and plain[7][0] == pytest.approx([28, 0])
     assert adjusted[3][0] == pytest.approx([18, 0]) and adjusted[7][0] == pytest.approx([42, 0])
 
+def test_totals_of_an_older_run_start_with_the_blend():
+    run = datetime(2026, 12, 18, 0, tzinfo=timezone.utc)
+    assert models.skip(run, run + timedelta(hours=12), 192) == 12
+    assert models.skip(run, run + timedelta(hours=12), 174) == 6      # no further than the data goes
+    assert models.skip(run + timedelta(hours=6), run, 192) == 0
+    steps = {h: {"snow": FLAT * (25.4 if h <= 12 else 2.54), "precip": FLAT * 2.54, "temp": FLAT * 260} for h in models.HOURS + models.EXTRA}
+    plain, _ = models.depth_totals(steps, {h: FLAT * 10 for h in steps}, lambda f: f, FLAT, FLAT * 0, 12)
+    assert [plain[d][0, 0] for d in (1, 2, 3, 7)] == pytest.approx([4, 8, 12, 28])
+
 def test_mix_is_half_blend_with_the_range_of_everything():
     amount, low, high = models.mix(np.array([10.0]), [np.array([20.0]), np.array([30.0]), np.array([4.0])])
     assert (amount[0], low[0], high[0]) == (14, 4, 30)

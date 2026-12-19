@@ -57,14 +57,14 @@ def main():
         # One model being down must not stop the others. Its layers then return
         # an error rather than a map that looks snow-free.
         try:
-            model_run, plain, better, steps, grid = models.load_totals(model, now, run, ratios, land, crs, transform)
+            model_run, start, plain, better, steps, grid = models.load_totals(model, now, run, ratios, land, crs, transform)
         except Exception as e:
             missing(name, e)
             continue
         print(f"Using {model} run {model_run:%Y-%m-%d %H}Z")
         for d in nbm.DAYS:
             publish(f"{model}-{d}day", plain[d], crs, transform)
-        listed.append(entry(f"{model}-", name, model_run))
+        listed.append(entry(f"{model}-", name, start))
         adjusted.append(better)
         weather[model] = model_run, steps, grid
         used.append(name)

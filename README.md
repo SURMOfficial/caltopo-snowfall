@@ -1,10 +1,10 @@
 # Snowfall forecast layer for CalTopo
 
-Forecast total snowfall (inches) for the next 7 days and 3 days over the lower 48 and southern Canada (to about 53-57N, not Newfoundland), from the NWS National Blend of Models, plus ECMWF, GFS and Canada's GDPS for comparison, a mix of all four, and a 15-day outlook from the 31-run GEFS ensemble. GitHub Actions rebuilds it twice a day.
+Forecast total snowfall (inches) for the next 7, 3, 2 and 1 days over the lower 48 and southern Canada (to about 53-57N, not Newfoundland), from the NWS National Blend of Models, plus ECMWF, GFS and Canada's GDPS for comparison, a mix of all four, and a 15-day outlook from the 31-run GEFS ensemble. GitHub Actions rebuilds it twice a day.
 
 ## Add it to CalTopo (Pro or higher)
 1. **+ Add Layer > Custom Source**
-2. Copy the URL template from this project's web page: `https://caltopo-snowfall.surmofficial.workers.dev/7day/{z}/{x}/{y}.png` (or `3day`, `ecmwf-7day`, `ecmwf-3day`, `gfs-7day`, `gfs-3day`, `gdps-7day`, `gdps-3day`, `mix-7day`, `mix-3day`, `gefs-15day`, or `depth` for the snow on the ground now)
+2. Copy the URL template from this project's web page: `https://caltopo-snowfall.surmofficial.workers.dev/7day/{z}/{x}/{y}.png` (or `3day`, `2day`, `1day`, `ecmwf-7day`, `ecmwf-3day`, `gfs-7day`, `gfs-3day`, `gdps-7day`, `gdps-3day`, `mix-7day`, `mix-3day`, the same models with `2day` or `1day`, `gefs-15day`, or `depth` for the snow on the ground now)
 3. Type **Tile**, max zoom **21**, and set it as a **transparent overlay**
 4. **Save to Account**
 
@@ -12,14 +12,14 @@ From zoom 10 in (on fewer tiles from zoom 14), labels such as `7d 14"` show the 
 
 The web page has the legend, the forecast period and the last update time.
 
-## Ski area dashboard
-https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour and 7-day totals at base, middle and upper elevation, and a zoomable 15-day graph, for any listed ski area. A table compares your areas, each area shows new snow by 8 AM each morning, and `gauges.py` adds snow depth now from nearby USDA NRCS mountain gauges (mostly western US).
+## Snowstake, the ski area dashboard
+https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour, 7-day and 15-day totals at base, middle and upper elevation, and a zoomable 15-day graph, for any listed ski area. A table compares your areas, each area shows new snow by 8 AM each morning, and `gauges.py` adds snow depth now from nearby USDA NRCS mountain gauges (mostly western US).
 
 **Regions:** `regions.json` (state and province outlines, made once by `regions.py`) lets the page put custom locations in the right group without sending them anywhere.
 
 **Map view:** the ski page can show the list on a map over the same snowfall layers as CalTopo, read from the tile Worker and `info.json`. The icons use the same forecasts as the table, at the chosen elevation. Choosing a place, or right-clicking (long press on touch) any spot, shows a quick forecast with a 15-day graph, and custom locations can be added there. It asks the Worker for tiles with `?plain=1`, which have no numbers on them. The map fills the window, over OpenTopoMap, satellite photos (USGS in the US, EOxCloudless 2016 elsewhere) or NASA GIBS daily pictures.
 
-**All ski areas:** both views can show every listed area. `data/table.json` (7-day totals) and `data/lines-{model}.json` (each model's own line, for the icons) hold them all, so the page does not load 758 files.
+**All ski areas:** both views can show every listed area. `data/table.json` (totals to day 15) and `data/lines-{model}.json` (each model's own line, for the icons) hold them all, so the page does not load 758 files.
 
 **Sync code:** optional, keeps a list the same on several devices without accounts. `sync.js` encrypts the list in the browser with a random 130-bit code and merges changes; `worker/sync.js` is a separate Cloudflare Worker (`caltopo-snowfall-sync`, D1 database bound as `DB`) that stores only the encrypted list under an id derived from the code.
 

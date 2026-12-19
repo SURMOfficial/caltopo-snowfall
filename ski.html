@@ -2,39 +2,40 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ski area snow forecasts</title>
+<title>Snowstake: ski area snow forecasts</title>
 <style>
-:root{color-scheme:light dark;--page:#f5f6f7;--card:#fff;--ink:#191919;--ink2:#666;--line:#e3e5e8;--hover:#eef2f6;--group:#dfe7f0;
---best:#257de0;--nbm:#f47230;--ecmwf:#00b894;--gfs:#f2a600;--gdps:#ee7fac;--gefs:#008a17}
-@media (prefers-color-scheme:dark){:root{--page:#101112;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#303234;--hover:#26292c;--group:#2c3947;
---best:#338ced;--nbm:#e76624;--ecmwf:#00a888;--gfs:#d28e05;--gdps:#e24d8b;--gefs:#0aac23}}
+:root{color-scheme:dark;--page:#070d18;--card:#0f1a2b;--ink:#eaf3ff;--ink2:#8ba2bf;--line:#1f3048;--hover:#15243a;--group:#16304d;--glow:linear-gradient(135deg,#4cc9ff,#7aa8ff);
+--best:#4cc9ff;--nbm:#e76624;--ecmwf:#00a888;--gfs:#d28e05;--gdps:#e24d8b;--gefs:#0aac23}
+@font-face{font-family:Sora;font-weight:100 800;font-display:swap;src:url("https://cdn.jsdelivr.net/npm/@fontsource-variable/sora@5.2.8/files/sora-latin-wght-normal.woff2") format("woff2")}
 *{box-sizing:border-box}
-body{font:16px/1.45 system-ui,sans-serif;margin:0;background:var(--page);color:var(--ink)}
+body{font:15px/1.5 Sora,system-ui,sans-serif;margin:0;min-height:100vh;background:var(--page);color:var(--ink)}
+body:not(.full){background:radial-gradient(900px 420px at 75% -120px,#16508455,transparent) no-repeat,radial-gradient(700px 380px at 12% -80px,#4b2a8a44,transparent) no-repeat,var(--page)}
 main{max-width:1040px;margin:0 auto;padding:16px}
-h1{font-size:1.5rem;margin:0 0 2px}h2{font-size:1.2rem;margin:0}
+h1{font-size:1.75rem;letter-spacing:-.02em;margin:0 0 2px}h1::before{content:"";display:inline-block;width:26px;height:22px;margin-right:12px;vertical-align:-2px;background:linear-gradient(135deg,#4cc9ff,#9d7bff);clip-path:polygon(0 100%,36% 22%,52% 52%,68% 0,100% 100%)}h2{font-size:1.2rem;margin:0}
 p{margin:0 0 12px}.soft{color:var(--ink2);font-size:.875rem}a{color:var(--best)}
 button,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 button{cursor:pointer}button:hover{background:var(--hover)}button[aria-pressed=true]{border-color:var(--best);box-shadow:inset 0 0 0 1px var(--best)}
 :focus-visible{outline:2px solid var(--best);outline-offset:2px}
-#find{position:relative;margin:12px 0 16px}#q{width:100%;padding:10px 12px}
+#find{position:relative;margin:12px 0 16px}#q{width:100%;padding:12px 16px;border-radius:12px}
 #find[hidden]{display:none}.custom{color:var(--best)}
 dialog{width:min(900px,96vw);max-width:none;height:min(720px,94dvh);max-height:none;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#0008}
 dialog>div{padding:12px 14px}#map{flex:1;min-height:200px;padding:0;background:var(--page);cursor:crosshair;z-index:0}
 #picks{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#picks button span{color:var(--ink2);font-size:.8125rem}
-#foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#foot input{flex:1 1 160px;min-width:0}#save{background:var(--best);border-color:var(--best);color:#fff;font-weight:600}#save:disabled{opacity:.45;cursor:default}
+#foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#foot input{flex:1 1 160px;min-width:0}#save{background:var(--best);border-color:var(--best);color:#06121f;font-weight:600}#save:disabled{opacity:.45;cursor:default}
 #say{margin:0;min-height:1.45em}.pin{width:auto!important;height:auto!important;transform-origin:0 0}
 .pin b{position:absolute;transform:translate(-50%,-100%);margin-top:-7px;padding:2px 8px;border-radius:6px;background:#191919;color:#fff;font:600 12px system-ui,sans-serif;white-space:nowrap}
 .pin::before{content:"";position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#257de0;border:2px solid #fff;box-shadow:0 0 3px #000}.pin.top::before{background:#f47230}
 #syncer{width:min(520px,96vw);height:fit-content;max-height:94dvh;overflow:auto}#syncer .set{margin:10px 0}#code{width:100%;font-family:ui-monospace,monospace}#syncer p{margin:0 0 10px}#viewing{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}#viewing[hidden]{display:none}
+#remover{width:min(400px,92vw);height:fit-content;padding:6px}#remover p{margin:8px 0 16px}#remover .set{justify-content:flex-end}#remover button{padding:7px 16px;font-size:.9375rem}#removeyes{background:#c62f3f;border-color:#c62f3f;color:#fff;font-weight:600}
 #hits{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px #0003}
 #hits:empty{display:none}#hits button{display:block;width:100%;text-align:left;border:0}#hits button.on{background:var(--hover)}
-article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 16px}
+article{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 50px #0008;padding:20px;margin:0 0 16px}
 header{display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin-bottom:8px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:8px 6px;text-align:right;border-top:1px solid var(--line);font-weight:400}
 thead th{border:0;color:var(--ink2);font-size:.8125rem;padding-bottom:4px}tbody th{text-align:left}
-td b{font-size:1.2rem;font-weight:600}td span,th span{display:block;color:var(--ink2);font-size:.75rem}
+td b{font-size:1.2rem;font-weight:600}.sum{position:relative;padding-bottom:14px}.sum::after{content:"";position:absolute;right:6px;bottom:6px;height:4px;border-radius:3px;width:calc(var(--w,0)*1%);background:var(--c);box-shadow:0 0 10px var(--c)}.far b,td.far{color:var(--ink2)}.far::after{opacity:.5}td span,th span{display:block;color:var(--ink2);font-size:.75rem}
 .row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 6px}.set{display:flex;gap:6px;flex-wrap:wrap}.links{margin:12px 0 4px}.button{display:inline-block;padding:7px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);text-decoration:none}.button:hover{background:var(--hover)}.set button{padding:4px 9px;font-size:.875rem}
 .plot{position:relative;touch-action:pan-y;user-select:none}.plot svg{display:block;width:100%;height:300px;cursor:crosshair}
 .plot text{fill:var(--ink2);font-size:12px}
@@ -46,24 +47,23 @@ td b{font-size:1.2rem;font-weight:600}td span,th span{display:block;color:var(--
 #overmap{height:min(68vh,620px);min-height:300px;border-radius:8px;position:relative;z-index:0;background:var(--page)}
 #overmap .gray{filter:grayscale(1) contrast(.85) brightness(1.1)}@media (max-width:560px){#overmap{height:56vh}}
 #legend{display:flex;margin:10px 0 4px;font-size:.75rem;color:var(--ink2)}#legend div{flex:1;min-width:0}#legend i{display:block;height:12px}#mapsay{margin:4px 0 0}
-.quick section{min-height:150px;margin-top:8px}.quick h4{margin:0;font-size:.8125rem}.quick.quick .read{margin:0 0 2px;color:#191919}.quick svg{display:block;width:100%;cursor:crosshair;touch-action:none}.quick svg text{fill:#555;font-size:11px}
-.quick{--ink2:#666;--line:#e3e5e8;--best:#257de0;color:#191919;font:13px/1.4 system-ui,sans-serif}.quick h3{margin:0 20px 6px 0}.quick.quick p{margin:6px 0 0;color:#555}.quick.quick .ask{color:#191919}.quick th,.quick td{padding:4px 5px;border-color:#ddd}.quick td{font-weight:600}.quick thead th{font-size:.75rem;color:#555}.quick div{display:flex;gap:6px;align-items:center;margin-top:8px}.quick button{flex:1;padding:5px 8px;color:#191919;background:#fff;border-color:#bbb}.quick .act{color:#1763b5;border-color:#257de0}.quick span{color:#555}
+.quick section{min-height:150px;margin-top:8px}.quick h4{margin:0;font-size:.8125rem}.quick.quick .read{margin:0 0 2px;color:var(--ink)}.quick svg{display:block;width:100%;cursor:crosshair;touch-action:none}.quick svg text{fill:var(--ink2);font-size:11px}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card)!important;color:var(--ink)!important}.leaflet-popup-content-wrapper{border:1px solid #4cc9ff40;box-shadow:0 8px 30px #000a!important}.leaflet-popup-close-button{color:var(--ink2)!important}.quick{color:var(--ink);font:13px/1.4 Sora,system-ui,sans-serif}.quick h3{margin:0 20px 6px 0}.quick.quick p{margin:6px 0 0;color:var(--ink2)}.quick.quick .ask{color:var(--ink)}.quick th,.quick td{padding:4px 5px}.quick td{font-weight:600}.quick thead th{font-size:.75rem}.quick div{display:flex;gap:6px;align-items:center;margin-top:8px}.quick button{flex:1;padding:5px 8px;background:var(--hover)}.quick .act{color:var(--best);border-color:var(--best)}.quick span{color:var(--ink2)}
 #onmap{border:1px solid var(--best);border-radius:8px;padding:10px 12px;margin:0 0 10px}#onmap[hidden]{display:none}#onmap #foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#onmap #name{flex:1;min-width:160px}.picking,.picking .spot{cursor:crosshair}
-.spot{cursor:pointer}.spot i{position:absolute;inset:0;box-sizing:border-box;border-radius:50%;border:2px solid #fff;box-shadow:0 0 5px #000;background:#8a8a8a;color:#fff;font:700 11px/24px system-ui,sans-serif;text-align:center}.spot.new i{border-color:#ffd23e}
+.spot{cursor:pointer}.spot i{position:absolute;inset:0;box-sizing:border-box;border-radius:50%;border:2px solid #070d18;box-shadow:0 0 0 2px #eaf3ff,0 0 14px #4cc9ff;background:#8a8a8a;color:#fff;font:700 11px/24px system-ui,sans-serif;text-align:center}.spot.new i{box-shadow:0 0 0 2px #ffd23e,0 0 14px #ffd23e}
 .spot b{display:none;position:absolute;left:32px;top:4px;padding:1px 7px;border-radius:6px;background:#191919e0;color:#fff;font:600 12px/18px system-ui,sans-serif;white-space:nowrap}.spot:hover{z-index:9999!important}.spot:hover b,.spot:focus-visible b,.named .spot b{display:block}
-.spot.other i{inset:7px;border-width:1px;font-size:0;box-shadow:0 0 3px #000}.near .spot.other i{inset:0;border-width:2px;font-size:11px}
-.choose{max-height:240px;overflow:auto}.choose div{display:flex;gap:6px;margin:4px 0;align-items:center}.choose button{flex:1;text-align:left;color:#191919;background:#fff;border-color:#bbb}.choose .act{flex:none;color:#1763b5;border-color:#257de0}.choose span{flex:none;color:#555;padding:0 4px}
-#compare tbody a{color:inherit;font-weight:600}#compare tbody tr:not(.region){cursor:pointer}#compare .region th{padding:9px 12px;border:0;background:var(--group);color:var(--ink);font-size:1.1875rem;font-weight:700;line-height:1.3}#compare tbody+tbody .region th{border-top:26px solid var(--card)}#compare .region+tr>*{border-top:0}#compare .tools{margin:0}#compare .tools>button{padding:4px 9px;font-size:.875rem}#compare tbody tr:not(.region):hover,#compare .fresh{background:var(--hover)}.back{margin:0 0 12px}#compare td b{font-size:1rem}#compare .row{margin:0 0 6px;justify-content:space-between}
+.spot.other i{inset:7px;border-width:1px;font-size:0;box-shadow:0 0 0 1px #eaf3ff}.near .spot.other i{inset:0;border-width:2px;font-size:11px}
+.choose{max-height:240px;overflow:auto}.choose div{display:flex;gap:6px;margin:4px 0;align-items:center}.choose button{flex:1;text-align:left;background:var(--hover)}.choose .act{flex:none;color:var(--best);border-color:var(--best)}.choose span{flex:none;color:var(--ink2);padding:0 4px}
+#compare tbody a{color:inherit;font-weight:600;text-decoration:none}#compare tbody a:hover{text-decoration:underline}#compare tbody tr:not(.region){cursor:pointer}#compare .region th{padding:9px 12px;border:0;background:var(--group);color:var(--ink);font-size:1.1875rem;font-weight:700;line-height:1.3}#compare tbody+tbody .region th{border-top:26px solid var(--card)}#compare .region+tr>*{border-top:0}#compare .tools{margin:0}#compare .tools>button{padding:4px 9px;font-size:.875rem}#compare tbody tr:not(.region):hover,#compare .fresh{background:var(--hover)}.back{margin:0 0 12px}#compare td b{font-size:1.125rem}#compare .row{margin:0 0 6px;justify-content:space-between}
 h3{font-size:.9375rem;font-weight:600;margin:14px 0 6px}
 .read{margin:0 0 6px;font-size:.875rem}.panel{margin-top:16px}.title{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline;justify-content:space-between}.title h3,.title .read{margin:0 0 4px}.title .read{font-variant-numeric:tabular-nums}.plot svg .n{fill:var(--ink);font-weight:600}
 article h4{margin:12px 0 4px;font-size:.875rem}.now{max-width:520px}.now b{font-size:1.05rem!important}.sky{margin:0 0 2px}.sky b{font-size:1.2rem;font-weight:600}
 @media (min-width:761px){.span{position:sticky;top:0;z-index:2;background:var(--card);padding:8px 0;margin:10px 0 0}}
-.state{display:inline-block;padding:1px 8px;border:1px solid currentColor;border-radius:99px;font-size:.8125rem;font-weight:600;margin-right:6px}.yes{color:#087a1a}.no{color:#b3261e}.part{color:#8a5a00}
-@media (prefers-color-scheme:dark){.yes{color:#4cc95e}.no{color:#ff8a80}.part{color:#e5b04a}}
+.state{display:inline-block;padding:1px 8px;border:1px solid currentColor;border-radius:99px;font-size:.8125rem;font-weight:600;margin-right:6px}.yes{color:#4cc95e}.no{color:#ff8a80}.part{color:#e5b04a}
 details{margin:6px 0}summary{cursor:pointer;color:var(--best)}details h4{margin:10px 0 4px;font-size:.875rem}
 .runs{margin:0;padding:0;list-style:none;columns:240px;column-gap:24px;font-size:.875rem}.runs li{display:flex;justify-content:space-between;gap:8px;break-inside:avoid;padding:2px 0;border-bottom:1px solid var(--line)}.runs b{font-weight:600;white-space:nowrap}
 .depth{margin:0 0 4px}.depth b{font-size:1.2rem;font-weight:600}
-.warn{color:#b3261e;font-weight:600}@media (prefers-color-scheme:dark){.warn{color:#ff8a80}}
+.warn{color:#ff8a80;font-weight:600}
 @media (max-width:560px){main{padding:10px}article{padding:12px}th,td{padding:7px 3px}td b{font-size:1.05rem}}
 main{position:relative}#sync{position:absolute;top:20px;right:16px;z-index:3;display:flex;align-items:center;gap:7px;padding:4px 11px;font-size:.8125rem;border-radius:99px}h1{padding-right:84px}
 #sync::before{content:"";width:9px;height:9px;border-radius:50%;background:#8b9096}#sync.on::before{background:#22a559}#sync.failed::before{background:#e8850c}
@@ -87,37 +87,37 @@ body.full #sync{position:fixed;top:12px;right:12px;background:var(--card);box-sh
 @media (min-width:761px){body.full #overmap .leaflet-top{top:42px}}
 /* Two-sided switches: table or map, my places or all */
 .switch{padding:3px;border:1px solid var(--line);border-radius:99px;background:var(--hover)}.switch button,body.full #top .switch button{border:0;border-radius:99px;background:none;box-shadow:none;padding:5px 14px;font-size:.875rem;color:var(--ink);white-space:nowrap}
-.switch button[aria-pressed=true],body.full #top .switch button[aria-pressed=true]{background:var(--ink);color:var(--card);font-weight:600;cursor:default}body.full .switch{background:color-mix(in srgb,var(--card) 45%,transparent);border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.switch button[aria-pressed=true],body.full #top .switch button[aria-pressed=true]{background:var(--glow);color:#06121f;font-weight:600;cursor:default}body.full .switch{background:color-mix(in srgb,var(--card) 45%,transparent);border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
 @media (max-width:760px){body.full #top .switch button{font-size:.8125rem;padding:4px 8px}}
 /* Map view: the map fills the window and everything else floats on it */
 body.full{overflow:hidden}body.full #mapview{position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;z-index:0}
 body.full #overmap{position:absolute;inset:0;height:auto;min-height:0;border-radius:0}
-body.full #top,#key{position:fixed;z-index:2;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 18px #0005;padding:12px 14px}
+body.full #top,#key{position:fixed;z-index:2;background:var(--card);border:1px solid #4cc9ff40;border-radius:16px;box-shadow:0 4px 18px #0005;padding:12px 14px}
 body.full #top{left:12px;top:12px;width:400px}#key{z-index:1;left:12px;bottom:12px;width:480px;padding:10px 14px}#key #legend{margin-top:0}#key p{margin:0 0 4px;font-size:.8125rem}
-body.full h1{font-size:1.2rem}body.full #when{margin:0}body.full #find{margin:10px 0}
-body.full #views,body.full #which{margin:0 10px 0 0}body.full #mapbar{margin:10px 0 0;gap:8px 12px}
+body.full h1{font-size:1.3rem}body.full #when{margin:0}body.full #find{margin:10px 0}
+body.full #views,body.full #which{margin:0 8px 0 0}body.full #top>.switch button{padding:5px 11px;font-size:.8125rem}body.full #mapbar{margin:10px 0 0;gap:8px 12px}
 body.full #fold{display:block;margin:10px 0 0;padding:0;border:0;background:none;color:var(--best);font-size:.875rem}body.full #onmap{margin:10px 0 0}body.full #viewing{padding:10px;margin:0 0 10px}
 body.full.folded #top>:is(h1,#when,#find,#mapbar){display:none}
 #about{width:min(720px,96vw);height:fit-content;max-height:90dvh;overflow:auto;padding:16px}#about[open]{display:block}.more{border:0;background:none;padding:0;color:var(--best);font-size:inherit;text-decoration:underline}.more:hover{background:none}
 /* See-through panels: the blur and the tint keep the words readable over any map */
-body.full{--dim:brightness(1.35);--tint:50%}@media (prefers-color-scheme:dark){body.full{--dim:brightness(.6);--tint:38%}}body.full #q::placeholder{color:var(--ink);opacity:.75}
+body.full{--dim:brightness(.6);--tint:66%}body.full #q::placeholder{color:var(--ink);opacity:.75}
 body.full #top,#key{background:color-mix(in srgb,var(--card) var(--tint),transparent);-webkit-backdrop-filter:blur(4px) var(--dim);backdrop-filter:blur(4px) var(--dim)}
 body.full :is(#top,#key) :is(.soft,#legend,#legend div){color:var(--ink)}body.full #top :is(#q,#onmap,button:not(#fold,#save,.switch button),select){background:color-mix(in srgb,var(--card) 45%,transparent)}body.full :is(#fold,.more){color:var(--ink)!important;text-decoration:underline}
 body.full #top option{background:var(--card)}
 @media (max-width:760px){#overmap .leaflet-control-scale{display:none}body.full #top{left:8px;right:8px;top:8px;width:auto;padding:9px 10px}#key{left:8px;right:8px;bottom:8px;width:auto;padding:8px 10px}
-body.full #overmap .leaflet-bottom{bottom:calc(var(--low,90px) + 6px)}body.full #views,body.full #which{margin:0 6px 0 0}body.full #when{display:none}body.full #sync{top:15px;right:17px;box-shadow:none}body.full.folded #sync{top:55px}}
+body.full #overmap .leaflet-bottom{bottom:calc(var(--low,90px) + 6px)}body.full #views,body.full #which{margin:0 6px 0 0}body.full #when{display:none}body.full #sync{top:15px;right:17px;box-shadow:none}body.full.folded #sync{top:82px}}
 /* Phones: shorter table words, buttons a finger can hit, and room for a quick forecast */
 .long,.short{display:inline!important;font:inherit!important;color:inherit!important}.short{display:none!important}#sync::after{content:"";position:absolute;inset:-9px}
 @media (max-width:760px){.long{display:none!important}.short{display:inline!important}
 button:not(thead button,#sync,.more,.switch button),.button,select,input[type=search],#name,#code,summary{min-height:44px}.button,summary{display:inline-flex;align-items:center}
 summary::before{content:"▸ ";white-space:pre}[open]>summary::before{content:"▾ "}thead button,.more{min-height:36px}.switch button,body.full #top .switch button{min-height:38px}#compare .act button{min-width:44px;font-size:1.125rem}
 body.popped #key{display:none}
-td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .tools{flex-wrap:nowrap;gap:8px}#compare .tools>button{padding:4px 8px;white-space:nowrap}#compare .switch button{padding:5px 11px}}
+td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .tools{flex-wrap:nowrap;gap:8px}#compare .tools>button{padding:4px 8px;white-space:nowrap}#compare .switch{display:flex}#compare .switch button{padding:5px 9px;font-size:.8125rem}#views,#which{margin-right:8px}#top>.switch button{padding:5px 10px;font-size:.8125rem}}
 #compare thead td{border:0}
 </style>
 <main>
 <button id="sync">Sync</button>
-<div id="top"><h1>Ski area snow forecasts</h1>
+<div id="top"><h1>Snowstake</h1>
 <p class="soft" id="when">Loading…</p><p class="warn" id="old" hidden>This forecast is out of date. The automatic update may have stopped.</p>
 <div id="find"><input id="q" type="search" autocomplete="off" placeholder="Add a place: type a name, state or province" aria-label="Add a place"><ul id="hits"></ul></div>
 <article id="viewing" hidden><span>You are looking at a list from a link. Changes here do not affect your synced list.</span><button id="own">Show my list</button></article>
@@ -135,6 +135,7 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 </dialog>
 <dialog id="syncer" aria-labelledby="synctitle"><div><h2 id="synctitle">Sync your list</h2><div id="syncbody"></div>
 <p class="soft" id="syncsay" role="status"></p><div class="set"><button id="syncclose">Close</button></div></div></dialog>
+<dialog id="remover" aria-labelledby="removetitle"><div><h2 id="removetitle"></h2><p class="soft" id="removenote"></p><div class="set"><button id="removeno">Cancel</button><button id="removeyes">Remove</button></div></div></dialog>
 <article id="compare" hidden></article>
 <article id="mapview" hidden><div id="overmap"></div><div id="key"><div id="legend"></div><p class="soft" id="mapsay" role="status"></p><p class="soft" id="mapall" hidden>Smaller dots are ski areas that are not in your list.</p><p><button class="more">About this forecast</button></p></div></article>
 <div id="cards"></div>
@@ -147,7 +148,7 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 <p class="soft">Base, middle and upper amounts are estimates from mapped heights, not measurements or resort reports. Not an official forecast, and not for judging avalanche conditions. Your list, including custom locations, is saved in this browser and in the page address, so you can bookmark or share it. With Sync on, an encrypted copy is also kept on Cloudflare until you delete it, and the address no longer shows your list.</p>
 <p class="soft"><a href="../">Map layers for CalTopo</a>. Ski areas: <a href="https://openskimap.org">OpenSkiMap</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Data, modified here: NOAA/NWS NBM, GFS and GEFS; ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); Environment and Climate Change Canada GDPS and weather stations (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Snow depth: USDA NRCS. Roads, trails and names: <a href="https://openfreemap.org">OpenFreeMap</a>, © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>. State and province outlines: US Census Bureau; Statistics Canada, <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>. Heights you pick: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> on AWS. Terrain: CHELSA V2.1 and NOAA ETOPO 2022.</p>
 </dialog>
-<div id="notes"><p class="soft">Inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts. Not an official forecast, and not for judging avalanche conditions. <button class="more">About this forecast</button></p></div>
+<div id="notes"><p class="soft">Inches of new snow from now, not depth on the ground. Small numbers show the range between forecasts. The 15-day column is only a rough guide. Not an official forecast, and not for judging avalanche conditions. <button class="more">About this forecast</button></p></div>
 </main>
 <script src="point.js"></script>
 <script src="sync.js"></script>
@@ -170,7 +171,7 @@ const curvesOf=(L,k)=>L.timing?.[k==='low'||k==='high'?'best':k];
 // Times with data between two moments: hourly for 48 hours after the run, then every 3 hours, and every 6 after a week
 function ticks(start,from,to){const out=[];let h=Math.floor((from-start)/HOUR);for(;;){const by=h<48?1:h<168?3:6;h=(Math.floor(h/by)+1)*by;const t=start+h*HOUR;if(t>=to)return out;if(t>from)out.push(t)}}
 const saved=()=>{try{return JSON.parse(localStorage.getItem('ski-areas'))}catch{return null}};
-const SPANS=[[24,'24 hours'],[48,'48 hours'],[72,'72 hours'],[168,'7 days']];
+const SPANS=[[24,'24 hours'],[48,'48 hours'],[72,'72 hours'],[168,'7 days'],[360,'15 days']];   // the last one is a rough guide, and shown fainter
 const brief_=name=>[el('span',{className:'long',textContent:name}),el('span',{className:'short',textContent:name.replace(/ (\w).*/,'$1')})];   // 24h on phones
 // A custom location's id holds all of it, so it can live in the address: ~name~lat_lon_metres~lat_lon_metres (base, then top)
 const spotId=(name,b,t)=>'~'+encodeURIComponent(name.replaceAll('~','-'))+[b,t].map(p=>`~${p.lat.toFixed(5)}_${p.lon.toFixed(5)}_${Math.round(p.m)}`).join('');
@@ -192,10 +193,14 @@ async function forecast(a){
   return {id:a.id,name:a.name,start:ix.start,gauges,levels:Object.fromEntries(LEVELS.map(([k],i)=>[k,L[i]]))}}
 let areas=[],mine=[],now=Date.now(),loaded={},sorted=168,height='upper';
 
-// [best, low, high] inches from now until `hours` from now
-function total(d,level,hours){const L=d.levels[level],start=+new Date(d.start),part=k=>at(L[k],start,now+hours*HOUR,curvesOf(L,k))-at(L[k],start,now,curvesOf(L,k)),v=part('best');
+// [best, low, high] inches from now until `hours` from now; nothing when the forecast ends well before that
+function total(d,level,hours){const L=d.levels[level];if(hours>168&&L.best.length*6<hours-24)return [];const start=+new Date(d.start),part=k=>at(L[k],start,now+hours*HOUR,curvesOf(L,k))-at(L[k],start,now,curvesOf(L,k)),v=part('best');
   return [v,Math.min(v,part('low')),Math.max(v,part('high'))]}
-const cell=([v,lo,hi])=>el('td',{},el('b',{textContent:inches(v)+'"'}),el('span',{textContent:Math.round(lo)===Math.round(hi)?'\u00a0':`${Math.round(lo)}–${Math.round(hi)}`}));
+// An amount, with a bar in its map color (bands and colors as in tiles.py); 48 inches or more fills the bar
+const BANDS=[.1,1,2,4,6,8,12,18,24,36,48,72,100],COLORS=['#bee1fa','#87c3f0','#509be1','#236ec8','#0f41a0','#5f2da0','#912daf','#c32da0','#e13c6e','#fa8246','#ffbe3c','#fff28c','#b3273a'];   // the last one is darker on the map, too dark to see here
+const cell=([v,lo,hi],hours)=>{if(v==null)return el('td',{className:'sum far'},el('b',{textContent:'–',title:'Not available in this update'}));
+  const td=el('td',{className:hours>168?'sum far':'sum'},el('b',{textContent:inches(v)+'"'}),el('span',{textContent:Math.round(lo)===Math.round(hi)?'\u00a0':`${Math.round(lo)}–${Math.round(hi)}`})),i=BANDS.filter(b=>v>=b).length-1;
+  if(i>=0){td.style.setProperty('--c',COLORS[i]);td.style.setProperty('--w',Math.min(90,6+v/48*84))}return td};
 
 let backward=false;   // only when sorted by name
 // The page shows either the table or one place. Opening a place adds a step to the browser's history, so Back closes it.
@@ -244,7 +249,7 @@ function compare(){
   if(all&&!brief)loadBrief();
   if(!mine.length&&!all){$('compare').replaceChildren(el('p',{textContent:'Your list is empty. Use the box above to add a ski area or a custom location, or choose All ski areas.'}));return}
   const list=all&&brief?places():mine,data=id=>loaded[id]||all&&brief?.[id],waiting=list.filter(id=>!data(id)),collate=new Intl.Collator(undefined,{numeric:true});
-  const rows=list.filter(data).map(id=>({id,d:data(id),name:label(info(id)),by:sorted==='name'?0:total(data(id),height,sorted)[0]})).sort((a,b)=>sorted==='name'?collate.compare(a.name,b.name)*(backward?-1:1):b.by-a.by);
+  const rows=list.filter(data).map(id=>({id,d:data(id),name:label(info(id)),by:sorted==='name'?0:total(data(id),height,sorted)[0]??-1})).sort((a,b)=>sorted==='name'?collate.compare(a.name,b.name)*(backward?-1:1):b.by-a.by);
   const heights=el('div',{className:'switch'},...LEVELS.map(([k,name])=>{const b=el('button',{textContent:name,onclick(){height=k;compare()}});b.setAttribute('aria-pressed',k===height);return b}));
   const byName=sorted==='name',name=el('th',{scope:'col'},el('button',{textContent:'Name'+(byName?backward?' ▼':' ▲':''),title:byName&&!backward?'Sort by name, Z to A':'Sort by name, A to Z',onclick(){backward=byName&&!backward;sorted='name';compare()}}));
   if(byName)name.setAttribute('aria-sort',backward?'descending':'ascending');
@@ -254,7 +259,7 @@ function compare(){
     const b=el('button',{onclick(e){e.stopPropagation();quickAdd(id);document.querySelector(`#compare a[data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true})}},'+',el('span',{className:'long',textContent:' Add'}));b.setAttribute('aria-label',`Add ${label(info(id))} to my list`);return [el('td',{className:'act'},b)]};
   const line=(id,d,...more)=>{const a=el('a',{href:'#',textContent:label(info(id)),onclick(e){e.preventDefault()}});a.dataset.id=id;
     return el('tr',{className:id===fresh?'fresh':'',onclick:()=>openPlace(id)},el('th',{scope:'row'},a,...more))};
-  const body=rows.map(({id,d})=>{const tr=line(id,d,...(open[id]?.runs?[el('span',{textContent:(open[id].open?'':'Reported closed, ')+open[id].percent+`% of ${open[id].by==='area'?'terrain':'runs'} open`})]:[]));tr.append(...SPANS.map(([h])=>cell(total(d,height,h))),...quick(id));return tr});
+  const body=rows.map(({id,d})=>{const tr=line(id,d,...(open[id]?.runs?[el('span',{textContent:(open[id].open?'':'Reported closed, ')+open[id].percent+`% of ${open[id].by==='area'?'terrain':'runs'} open`})]:[]));tr.append(...SPANS.map(([h])=>cell(total(d,height,h),h)),...quick(id));return tr});
   for(const id of waiting){const tr=line(id,info(id));tr.append(el('td',{colSpan:SPANS.length},el('span',{textContent:failed[id]?'Forecast not available':'Loading…'})),...quick(id));body.push(tr)}
   const order=[...rows.map(x=>x.id),...waiting],groups=new Map();   // by snowfall, the region with the deepest place comes first
   order.forEach((id,i)=>{const g=grouped?regionOf(id):'';groups.has(g)||groups.set(g,[]);groups.get(g).push(body[i])});
@@ -354,7 +359,7 @@ async function card(id,first){
   loaded[id]=d;compare();
   const start=+new Date(d.start),body=el('tbody');
   for(const [k,name] of LEVELS){const L=d.levels[k],row=el('tr',{},el('th',{scope:'row'},name,el('span',{textContent:feet(L.m).toLocaleString()+' ft'})));
-    for(const [h] of SPANS)row.append(cell(total(d,k,h)));
+    for(const [h] of SPANS)row.append(cell(total(d,k,h),h));
     body.append(row)}
   box.append(el('table',{},el('thead',{},el('tr',{},el('th'),...SPANS.map(([,t])=>el('th',{scope:'col'},...brief_(t))))),body));
   const weather=airOf(area,d);graph(box,d,start,weather);
@@ -489,16 +494,19 @@ async function stations(a){
   const fits=x=>x.miles<=25&&x.ft>=a.base*3.28084-1500&&x.ft<=a.top*3.28084+1000,f=c=>c==null?null:c*1.8+32,mph=k=>k==null?null:k/1.609344;
   const canada=async()=>{const t=Date.now(),box=[a.lon-.5,a.lat-.35,a.lon+.5,a.lat+.35].map(v=>v.toFixed(2)),iso=t=>new Date(t).toISOString().slice(0,19)+'Z';
     const list=(await get(`https://api.weather.gc.ca/collections/swob-realtime/items?f=json&bbox=${box}&datetime=${iso(t-75*6e4)}/${iso(t)}&limit=500&sortby=-date_tm-value`)).features,seen=new Map();
-    for(const {properties:p,geometry:g} of list){const n=p['stn_nam-value'];if(n&&!seen.has(n))seen.set(n,{name:calm(n),ft:(g.coordinates[2]??0)*3.28084,miles:miles(g.coordinates),time:+new Date(p['date_tm-value']),temp:f(p.air_temp),wind:mph(p.avg_wnd_spd_10m_pst10mts??p.avg_wnd_spd_10m_pst2mts),gust:mph(p.max_wnd_spd_10m_pst10mts)})}
+    for(const {properties:p,geometry:g} of list){const n=p['stn_nam-value'];if(n&&!seen.has(n))seen.set(n,{name:calm(n),ft:(g.coordinates[2]??0)*3.28084,miles:miles(g.coordinates),lon:g.coordinates[0],lat:g.coordinates[1],time:+new Date(p['date_tm-value']),temp:f(p.air_temp),wind:mph(p.avg_wnd_spd_10m_pst10mts??p.avg_wnd_spd_10m_pst2mts),gust:mph(p.max_wnd_spd_10m_pst10mts)})}
     return [...seen.values()].filter(fits).sort((x,y)=>x.miles-y.miles)};
   let list;try{list=(await get(`https://api.weather.gov/points/${a.lat.toFixed(2)},${a.lon.toFixed(2)}/stations`)).features}catch(e){if(e.message!=='404')throw e;return canada()}
-  const near=list.map(({geometry:g,properties:p})=>({id:p.stationIdentifier,name:calm(p.name),ft:(p.elevation?.value??0)*3.28084,miles:miles(g.coordinates)})).sort((x,y)=>x.miles-y.miles);
+  const near=list.map(({geometry:g,properties:p})=>({id:p.stationIdentifier,name:calm(p.name),ft:(p.elevation?.value??0)*3.28084,miles:miles(g.coordinates),lon:g.coordinates[0],lat:g.coordinates[1]})).sort((x,y)=>x.miles-y.miles);
   const airports=near.filter(x=>/^[KP]\w{3}$/.test(x.id)&&x.miles<=40).slice(0,2),pick=[...new Set([...near.filter(fits).slice(0,6),...airports])];
   const value=q=>q?.value==null||/^[XQB]$/.test(q.qualityControl)?null:q.value;
   return (await Promise.all(pick.map(x=>get(`https://api.weather.gov/stations/${x.id}/observations/latest`).then(({properties:p})=>({...x,time:+new Date(p.timestamp),...(fits(x)&&{temp:f(value(p.temperature)),wind:mph(value(p.windSpeed)),gust:mph(value(p.windGust))}),sky:p.textDescription||null})).catch(()=>null)))).filter(Boolean).filter(x=>Date.now()-x.time<2*HOUR).sort((x,y)=>x.miles-y.miles)}
+// Compass direction from a place to a station, such as SE
+const POINTS=['N','NE','E','SE','S','SW','W','NW'];
+const toward=(a,lat,lon)=>{const r=Math.PI/180,x=(lon-a.lon)*Math.cos((lat+a.lat)/2*r),y=lat-a.lat;return POINTS[(Math.round(Math.atan2(x,y)/r/45)+8)%8]};
 function rightNow(box,a,d,weather){
   const when=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric'}),est=el('div',{},el('p',{className:'soft',textContent:'Loading…'})),seen=el('div');
-  const from=x=>` ${x.ft?`${Math.round(x.ft).toLocaleString()} ft, `:''}${x.miles<1?'under 1 mile':x.miles<1.5?'1 mile':Math.round(x.miles)+' miles'} away, ${when(x.time)}`;
+  const from=x=>` ${x.ft?`${Math.round(x.ft).toLocaleString()} ft, `:''}${x.miles<1?'under 1 mile':x.miles<1.5?'1 mile':Math.round(x.miles)+' miles'}${x.lat==null?' away':' '+toward(a,x.lat,x.lon)}, ${when(x.time)}`;
   const row=(bold,name,x)=>el('p',{className:'depth'},el('b',{textContent:bold}),` at ${name} `,el('span',{className:'soft',textContent:from(x)}));
   const gauges=d.gauges?.length?d.gauges.map(g=>row(g.inches+'" of snow on the ground',g.name,{...g,time:g.time})):[el('p',{className:'soft',textContent:d.gauges?'No automatic snow gauge nearby at a similar height. They are mostly in the western US.':'Snow gauge readings were not available at the last update.'})];
   box.append(el('h3',{textContent:'Right now'}),est,el('h4',{textContent:'Measured nearby'}),...gauges,seen);
@@ -584,7 +592,7 @@ function drawOverlay(){const m=layers.models[$('model').value],d=$('span').value
 function setUpOverlay(){
   layers.bands.forEach((b,i)=>{const bar=el('i');bar.style.background=layers.colors[i];$('legend').append(el('div',{},bar,b+(i===layers.bands.length-1?'+':'')))});
   const spans=[...new Set(layers.models.flatMap(m=>Object.keys(m.end)))].sort((a,b)=>a-b),has=d=>layers.models.findIndex(m=>m.end[d]);
-  $('span').append(...spans.map(d=>new Option(`Next ${d} days`,d)));$('model').append(...layers.models.map((m,i)=>new Option(m.name,i)));
+  $('span').append(...spans.map(d=>new Option(d==='1'?'Next 24 hours':`Next ${d} days`,d)));$('model').append(...layers.models.map((m,i)=>new Option(m.name,i)));
   if(spans.includes('7'))$('span').value='7';
   const mix=layers.models.findIndex(m=>m.prefix==='mix-');$('model').value=mix<0?0:mix;
   let usual=$('model').value;   // not every model has every timespan, so changing one may change the other
@@ -593,9 +601,9 @@ function setUpOverlay(){
   $('model').onchange=()=>{usual=$('model').value;if(!model().end[$('span').value])$('span').value=model().end[7]?'7':Object.keys(model().end)[0];drawOverlay()};
   drawOverlay()}
 // A quick forecast in a popup: for a place, or for any spot on the map
-const quickTable=(d,levels)=>el('table',{},el('thead',{},el('tr',{},el('th'),...SPANS.map(([h])=>el('th',{scope:'col',textContent:h<168?h+' h':'7 days'})))),
-  el('tbody',{},...levels.map(([k,name])=>el('tr',{},el('th',{scope:'row',textContent:name}),...SPANS.map(([h])=>el('td',{textContent:inches(total(d,k,h)[0])+'"'}))))));
-const quickNote=()=>el('p',{textContent:'New snow from now, model mix. Less certain after the dotted line.'});
+const quickTable=(d,levels)=>el('table',{},el('thead',{},el('tr',{},el('th'),...SPANS.map(([h])=>el('th',{scope:'col',textContent:h<168?h+' h':h/24+' d'})))),
+  el('tbody',{},...levels.map(([k,name])=>el('tr',{},el('th',{scope:'row',textContent:name}),...SPANS.map(([h])=>{const [v]=total(d,k,h);return el('td',{className:h>168?'far':'',textContent:v==null?'–':inches(v)+'"'})})))));
+const quickNote=()=>el('p',{textContent:'New snow from now, model mix. After 7 days, only a rough guide.'});
 // The running total for 15 days with its range, small enough for a popup. Point at it, drag along it or use the arrow keys to read values
 function quickGraph(box,d,level,where){
   const L=d.levels[level],start=+new Date(d.start),end=Math.min(now+15*DAY,start+(L.best.length-1)*6*HOUR),ts=[now,...ticks(start,now,end),end];
@@ -612,7 +620,7 @@ function quickGraph(box,d,level,where){
   let on=null;
   const show=i=>{on=i;const n=i??ts.length-1,lo=Math.round(low[n]),hi=Math.round(high[n]);mark.replaceChildren();
     read.replaceChildren(el('b',{textContent:inches(best[n])+'"'}),` by ${i==null?day(ts[n]):new Date(ts[n]).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric'})}`+(lo===hi?'':`, range ${lo}–${hi}"`));
-    if(i!=null)mark.append(svg('line',{x1:X(ts[n]),x2:X(ts[n]),y1:t0,y2:H-b,stroke:'var(--ink2)'}),svg('circle',{cx:X(ts[n]),cy:Y(best[n]),r:4,fill:'var(--best)',stroke:'#fff','stroke-width':2}))};
+    if(i!=null)mark.append(svg('line',{x1:X(ts[n]),x2:X(ts[n]),y1:t0,y2:H-b,stroke:'var(--ink2)'}),svg('circle',{cx:X(ts[n]),cy:Y(best[n]),r:4,fill:'var(--best)',stroke:'var(--card)','stroke-width':2}))};
   const move=e=>{const r=g.getBoundingClientRect(),x=now+((e.clientX-r.left)/r.width*W-l)/(W-l-right)*(end-now);let n=0;ts.forEach((t,i)=>{if(Math.abs(t-x)<Math.abs(ts[n]-x))n=i});show(n)};
   g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);move(e)};g.onpointermove=move;g.onpointerleave=g.onblur=()=>show(null);
   g.onkeydown=e=>{const by={ArrowLeft:-1,ArrowRight:1}[e.key];if(!by)return;e.preventDefault();e.stopPropagation();show(Math.max(0,Math.min(ts.length-1,(on??0)+by)))};
@@ -626,8 +634,13 @@ const popup=(at,body)=>{if(innerWidth<=760){fold(true);document.body.classList.a
 const settle=p=>{p.update();setTimeout(()=>p.isOpen()&&p.update(),450)};   // an update during a move does not move the map
 const addButton=id=>{const done=()=>el('span',{textContent:'✓ Added'});if(mine.includes(id))return done();
   const b=el('button',{className:'act',textContent:'+ Add',onclick(e){e.stopPropagation();quickAdd(id);b.replaceWith(done())}});b.setAttribute('aria-label',`Add ${label(info(id))} to my list`);return b};
+// Taking a place off the list from the map asks first
+const removeButton=id=>el('button',{textContent:'Remove',onclick(e){e.stopPropagation();const name=label(info(id));
+  $('removetitle').textContent=`Remove ${name}?`;$('removenote').textContent=info(id).points?'This custom location will leave your list. To get it back, you would have to pick its spots again.':'It will leave your list. You can add it back any time.';
+  $('removeyes').onclick=()=>{$('remover').close();big.closePopup();mine=mine.filter(x=>x!==id);document.getElementById('a-'+id)?.remove();keep();compare()};$('removeno').onclick=()=>$('remover').close();
+  $('remover').showModal();$('removeno').focus()}});
 async function quickPlace(id){const body=el('div',{className:'quick'},el('h3',{textContent:label(info(id))}),el('p',{textContent:'Loading…'})),open_=open[id],p=popup(pins[id].getLatLng(),body);
-  const buttons=el('div',{},el('button',{textContent:'Full forecast',onclick(){big.closePopup();openPlace(id)}}),addButton(id));
+  const buttons=el('div',{},el('button',{textContent:'Full forecast',onclick(){big.closePopup();openPlace(id)}}),mine.includes(id)?removeButton(id):addButton(id));
   try{const d=loaded[id]||brief?.[id]||await forecast(info(id));
     const plot=quickPlot();
     (loaded[id]?Promise.resolve(loaded[id]):forecast(info(id))).then(all=>quickGraph(plot,all,height,`, ${height} elevation`)).catch(()=>plot.replaceChildren(el('p',{textContent:'Graph not available.'}))).then(()=>settle(p));   // the short list has no 15 days

@@ -11,7 +11,8 @@ const COLORS = [[190, 225, 250], [135, 195, 240], [80, 155, 225], [35, 110, 200]
                 [95, 45, 160], [145, 45, 175], [195, 45, 160], [225, 60, 110], [250, 130, 70],
                 [255, 190, 60], [255, 242, 140], [110, 20, 30]];   // the same as in tiles.py
 const ALPHA = 165;
-// Each layer: how its label starts, and the pixel row it is printed on (so layers can be stacked)
+// Each layer: how its label starts, and the pixel row it is printed on (so layers can be stacked). There is room for
+// 12 rows, so a model's 1 and 2-day labels share the rows of its 7 and 3-day ones
 const LAYERS = {
   "gdps-3day": ["GDPS 3d", 11],
   "gdps-7day": ["GDPS 7d", 32],
@@ -25,6 +26,16 @@ const LAYERS = {
   "ecmwf-3day": ["EC 3d", 200],
   "gefs-15day": ["15d", 221],
   "depth": ["", 242],
+  "gdps-1day": ["GDPS 1d", 32],
+  "gdps-2day": ["GDPS 2d", 11],
+  "gfs-1day": ["GFS 1d", 74],
+  "gfs-2day": ["GFS 2d", 53],
+  "1day": ["1d", 95],
+  "2day": ["2d", 116],
+  "mix-1day": ["MIX 1d", 137],
+  "mix-2day": ["MIX 2d", 158],
+  "ecmwf-1day": ["EC 1d", 179],
+  "ecmwf-2day": ["EC 2d", 200],
 };
 const RANGE_BASE = 5;    // zoom of the low and high grids some layers have
 const HAS_RANGE = /^(mix|gefs)-/;

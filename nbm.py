@@ -11,7 +11,7 @@ from rasterio.io import MemoryFile
 
 BASE = "https://noaa-nbm-grib2-pds.s3.amazonaws.com"
 HOURS = list(range(6, 169, 6))
-DAYS = (3, 7)
+DAYS = (1, 2, 3, 7)
 INCHES_PER_METER = 1 / 0.0254
 
 

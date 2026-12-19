@@ -173,9 +173,9 @@ def publish(out, places, run, now, result, depths=None):
     for p, levels in zip(places, result):
         (out / f"{p['id']}.json").write_text(json.dumps(p | {"start": run.isoformat(), "gauges": depths and depths[p["id"]], "levels": levels}, ensure_ascii=False,
                                                         separators=(",", ":")), encoding="utf8")
-    # What the table of all ski areas needs: totals up to 7 days ahead, for a page opened up to 2 days after the run
+    # What the table of all ski areas needs: totals up to 15 days ahead
     when = lambda L, n: {"timing": {n: L["timing"][n]}} if "timing" in L else {}
-    short = {p["id"]: {k: {n: L[n][:37] for n in ("best", "low", "high")} | when(L, "best") for k, L in levels.items()} for p, levels in zip(places, result)}
+    short = {p["id"]: {k: {n: L[n] for n in ("best", "low", "high")} | when(L, "best") for k, L in levels.items()} for p, levels in zip(places, result)}
     (out / "table.json").write_text(json.dumps({"start": run.isoformat(), "areas": short}, separators=(",", ":")), encoding="utf8")
     # One file for each model's own line, for the map of all ski areas
     for n in sorted({n for levels in result for n in levels["base"]} - {"m", "best", "low", "high", "timing"}):

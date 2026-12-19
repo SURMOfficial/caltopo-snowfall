@@ -78,6 +78,15 @@ def test_every_layer_has_its_own_label_line(tmp_path):
     assert rows[0][0] >= 2 and rows[-1][1] <= 253
     assert all(a[1] + 4 < b[0] for a, b in zip(rows, rows[1:]))
 
+def test_one_and_two_day_layers_are_drawn(tmp_path):
+    flat = np.zeros((300, 600)); flat[90:110, 130:150] = 108
+    short = [m + d for m in ("", "ecmwf-", "gfs-", "gdps-", "mix-") for d in ("1day", "2day")]
+    for d in short:
+        tiles.write_values(flat, "EPSG:4326", TRANSFORM, tmp_path / "s" / "values" / d)
+    x, y = (int(v) for v in tiles.lonlat_to_tile(-111, 40, 13))
+    assert run(tmp_path / "s", tmp_path / "o", *[f"/{d}/13/{x}/{y}.png" for d in short]) == [200] * len(short)
+    assert all(len(label_rows(tmp_path / "o" / f"{i}.png")) for i in range(len(short)))
+
 def test_plain_tiles_have_no_label(site, tmp_path):
     x, y = (int(v) for v in tiles.lonlat_to_tile(-111.05, 40.05, 13))
     assert run(site, tmp_path / "o", f"/7day/13/{x}/{y}.png", f"/7day/13/{x}/{y}.png?plain=1") == [200, 200]

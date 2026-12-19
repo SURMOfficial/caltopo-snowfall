@@ -16,7 +16,7 @@ h1{font-size:1.5rem;margin:0 0 4px}
 code{display:block;background:#eef2f6;padding:8px;overflow-wrap:anywhere;user-select:all}
 </style>
 <h1>Forecast snowfall</h1>
-<p><a href="ski/">Ski area forecasts</a></p>
+<p><a href="ski/">Snowstake: ski area forecasts</a></p>
 <p id="when">Loading…</p><p id="old" hidden></p>
 <label>Model <select id="model"></select></label> <label id="period">Show <select id="days"></select></label>
 <div id="legend"></div><p style="margin:0 0 12px">Inches of <span id="what">new snow</span>. No color means under 0.1".</p>
@@ -47,7 +47,7 @@ fetch('info.json',{cache:'no-cache'}).then(r=>r.json()).then(info=>{
   if(window.L){map=L.map('map').setView([41,-100],4);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map)}
   const ground=()=>$('model').value==='depth';
-  const periods=()=>{$('period').hidden=ground();if(ground())return;const old=$('days').value;$('days').replaceChildren(...Object.keys(info.models[$('model').value].end).sort((a,b)=>b-a).map(d=>new Option(`next ${d} days`,d)));
+  const periods=()=>{$('period').hidden=ground();if(ground())return;const old=$('days').value;$('days').replaceChildren(...Object.keys(info.models[$('model').value].end).sort((a,b)=>b-a).map(d=>new Option(d==1?'next day':`next ${d} days`,d)));
     if([...$('days').options].some(o=>o.value===old))$('days').value=old};
   const show=()=>{const d=$('days').value,m=ground()?{start:info.depth}:info.models[$('model').value],u=base+(ground()?'depth':m.prefix+d+'day')+'/{z}/{x}/{y}.png';
     $('old').hidden=Date.now()-new Date(m.start)<(ground()?72:48)*3600e3;$('old').textContent='This map is out of date. The automatic update may have stopped.';
