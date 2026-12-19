@@ -46,7 +46,7 @@ td b{font-size:1.2rem;font-weight:600}.sum{position:relative;padding-bottom:14px
 .tip div{display:flex;gap:6px;align-items:center}.key{display:inline-block;width:16px;height:0;border-top:2px solid;flex:none}
 .keys label{display:inline-flex;gap:6px;align-items:center;font-size:.875rem;cursor:pointer}.box{display:inline-block;width:16px;height:10px;background:var(--best);opacity:.2}
 #compare thead th:first-child{text-align:left}#compare thead button{border:0;padding:2px 0;background:none;font-size:.8125rem;color:var(--ink2)}#compare thead [aria-sort] button{color:var(--ink);font-weight:600}
-#views,#which{display:inline-flex;margin:0 18px 10px 0}#views[hidden],#which[hidden]{display:none}#compare .act{width:1%;white-space:nowrap;padding-right:0}#compare .act button,.choose .act{padding:3px 9px;font-size:.8125rem;border-color:var(--best);color:var(--best)}#compare .act span{display:inline;font-size:.8125rem}#mapbar{margin:0 0 10px}#mapbar label{display:inline-flex;gap:6px;align-items:center}#fade{padding:0;width:110px;accent-color:var(--best)}#dayrow[hidden],#mapbar[hidden],#fold,body.full #notes{display:none}select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 8px;max-width:100%}
+#views,#which{display:inline-flex;margin:0 18px 10px 0;vertical-align:middle}#views[hidden],#which[hidden]{display:none}#compare .act{width:1%;white-space:nowrap;padding-right:0}#compare .act button,.choose .act{padding:3px 9px;font-size:.8125rem;border-color:var(--best);color:var(--best)}#compare .act span{display:inline;font-size:.8125rem}#mapbar{margin:0 0 10px}#mapbar label{display:inline-flex;gap:6px;align-items:center}#fade{padding:0;width:110px;accent-color:var(--best)}#dayrow[hidden],#mapbar[hidden],#fold,body.full #notes{display:none}select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 8px;max-width:100%}
 #overmap{height:min(68vh,620px);min-height:300px;border-radius:8px;position:relative;z-index:0;background:var(--page)}
 :is(#overmap,#map) .gray{filter:grayscale(1) contrast(.85) brightness(1.1)}@media (max-width:560px){#overmap{height:56vh}}
 #legend{display:flex;margin:10px 0 4px;font-size:.75rem;color:var(--ink2)}#legend div{flex:1;min-width:0}#legend i{display:block;height:12px}#mapsay{margin:4px 0 0}#mapsay:empty{display:none}
@@ -90,9 +90,10 @@ body.full #sync{position:fixed;top:12px;right:12px;background:var(--card);box-sh
 @media (max-width:760px){:is(#overmap,#map) :is(.leaflet-control-layers-toggle,.leaflet-bar a){width:44px;height:44px;line-height:44px}#overmap .day label{display:flex;align-items:center;gap:6px;min-height:36px}}
 @media (min-width:761px){body.full #overmap .leaflet-top{top:42px}}
 /* Two-sided switches: table or map, my places or all */
+#views{align-items:center;gap:7px;min-height:38px;padding:5px 14px;border:1px solid var(--best);border-radius:99px;font-size:.875rem;font-weight:600;white-space:nowrap}#views svg{width:16px;height:16px;fill:none;stroke:var(--best);stroke-width:1.5;stroke-linejoin:round}body.full #views .tomap,body:not(.full) #views .totable{display:none}
 .switch{padding:3px;border:1px solid var(--line);border-radius:99px;background:var(--hover)}.switch button,body.full #top .switch button{border:0;border-radius:99px;background:none;box-shadow:none;padding:5px 14px;font-size:.875rem;color:var(--ink);white-space:nowrap}
 .switch button[aria-pressed=true],body.full #top .switch button[aria-pressed=true]{background:var(--glow);color:#06121f;font-weight:600;cursor:default}body.full .switch{background:color-mix(in srgb,var(--card) 45%,transparent);border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
-@media (max-width:760px){body.full #top .switch button{font-size:.8125rem;padding:4px 8px}}
+@media (max-width:760px){body.full #views{padding:5px 10px;font-size:.8125rem;gap:6px}body.full #top .switch button{font-size:.8125rem;padding:4px 8px}}
 /* Map view: the map fills the window and everything else floats on it */
 body.full{overflow:hidden}body.full #mapview{position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;z-index:0}
 body.full #overmap{position:absolute;inset:0;height:auto;min-height:0;border-radius:0}
@@ -132,7 +133,7 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 <p class="warn" id="old" hidden>This forecast is out of date. The automatic update may have stopped.</p>
 <div id="find"><input id="q" type="search" autocomplete="off" placeholder="Add a place: type a name, state or province" aria-label="Add a place"><ul id="hits"></ul></div>
 <article id="viewing" hidden><span>You are looking at a list from a link. Changes here do not affect your synced list.</span><button id="own">Show my list</button></article>
-<div id="views" class="switch" role="group" aria-label="View" hidden><button data-view="table">Table</button><button data-view="map">Map</button></div>
+<button id="views" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path class="tomap" d="M1.5 3.5 6 1.8l4 1.7 4.5-1.7v10.7L10 14.2l-4-1.7-4.5 1.7zM6 1.8v10.7M10 3.5v10.7"/><path class="totable" d="M1.8 2.5h12.4v11H1.8zM1.8 6.2h12.4M1.8 9.8h12.4M6 6.2v7.3"/></svg><span></span></button>
 <div id="which" class="switch" role="group" aria-label="Places shown" hidden><button data-all="">My places</button><button data-all="1">All ski areas</button></div>
 <div class="row" id="mapbar" hidden><div id="pick"><p class="lab"><span id="spanlab">New snow over the next</span><b id="until"></b></p><div class="switch" id="span" role="group" aria-labelledby="spanlab"></div>
 <p class="lab" id="modellab">Forecast model</p><button id="model" aria-expanded="false" aria-controls="models" aria-describedby="modellab"></button><div id="models" role="group" aria-labelledby="modellab" hidden></div></div><span class="switch" id="heights" role="group" aria-label="Elevation of the amounts on the icons"></span>
@@ -260,7 +261,7 @@ function compare(){
   for(const box of [...$('cards').children]){const id=box.id.slice(2);if(id!==chosen&&!mine.includes(id)){box.remove();continue}box.hidden=id!==chosen;box.update()}
   $('compare').hidden=!!chosen||mode==='map';$('mapview').hidden=!!chosen||mode!=='map';$('views').hidden=$('which').hidden=$('find').hidden=!!chosen;$('mapbar').hidden=$('mapview').hidden;document.body.classList.toggle('full',!$('mapview').hidden);
   for(const b of $('which').children)b.setAttribute('aria-pressed',!!b.dataset.all===all);
-  for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.view===mode);
+  $('views').lastElementChild.textContent=mode==='map'?'Table view':'Map view';
   if(!$('mapview').hidden)overview();
   if($('compare').hidden)return;
   if(all&&!brief)loadBrief();
@@ -814,7 +815,7 @@ async function overview(){
     const c=pins[id].getElement().classList;c.toggle('new',id===fresh);c.toggle('other',!listed);pins[id].setZIndexOffset(listed?2000:0)}
   colorPins();
   if(added.length&&!(big._fitted&&added.every(id=>big.getBounds().contains(pins[id].getLatLng())))){big._fitted=true;big.fitBounds(mine.map(id=>pins[id].getLatLng()),{paddingTopLeft:freeSpace()[0].map(x=>x+24),paddingBottomRight:freeSpace()[1].map(x=>x+24),maxZoom:10})}}
-for(const b of $('views').children)b.onclick=()=>{mode=b.dataset.view;try{localStorage.setItem('ski-view',mode)}catch{}compare()};
+$('views').onclick=()=>{mode=mode==='map'?'table':'map';try{localStorage.setItem('ski-view',mode)}catch{}compare()};
 const fold=on=>{document.body.classList.toggle('folded',on);$('fold').title=on?'Show controls':'Hide controls';$('fold').setAttribute('aria-label',$('fold').title);$('fold').setAttribute('aria-expanded',!on)};
 $('fold').onclick=()=>fold(!document.body.classList.contains('folded'));fold(innerWidth<=760);
 for(const b of document.querySelectorAll('.more'))b.onclick=()=>{$('about').showModal();$('about').scrollTop=0};$('aboutclose').onclick=()=>$('about').close();
