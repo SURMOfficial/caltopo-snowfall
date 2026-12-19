@@ -64,7 +64,7 @@ def test_labels_only_where_there_is_snow_and_layers_do_not_overlap(tmp_path):
     assert len(seven) and len(three) and len(none) == 0
     assert seven.max() + 4 < three.min()
 
-LAYERS = [m + d for m in ("", "ecmwf-", "gfs-", "gdps-") for d in ("7day", "3day")] + ["mix-7day", "mix-3day", "gefs-15day"]
+LAYERS = [m + d for m in ("", "ecmwf-", "gfs-", "gdps-") for d in ("7day", "3day")] + ["mix-7day", "mix-3day", "gefs-15day", "depth"]
 
 def test_every_layer_has_its_own_label_line(tmp_path):
     flat = np.zeros((300, 600)); flat[90:110, 130:150] = 108

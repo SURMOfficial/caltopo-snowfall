@@ -34,3 +34,6 @@ Totals for 24, 48, 72 hours and 7 days at base, middle and upper elevation, and 
 
 **Addition: custom locations (asked for by the user)**
 A map window where the user picks a base and a top; middle is the height halfway between. The card then shows the same things as a ski area. Considered: making forecasts on the server for a list of saved spots (needs somewhere to send them, and a wait of up to 12 hours), and a third-party forecast service (different numbers from the ski areas). Chosen: publish the inputs cut into map squares, and compute in the browser. Nothing about a spot is sent to this site; the map and height images come from OpenTopoMap and AWS, which see the area viewed.
+
+**Addition: snow depth now (asked for by the user)**
+Layer `depth`: snow on the ground from NOAA's daily SNODAS, unmasked version (about 24-54N, 1 km), same colors, zooms and labels (`DEPTH 45"`) as the forecasts. Cells still snow-covered on 25 August are glaciers where the analysis piles up snow without end; they are filled from their surroundings. Up to 4 days old is accepted, otherwise the layer is left out and returns an error. Checked 18 December 2026: median miss 2.7 in at 870 US gauges, 3.9 in at 87 in British Columbia (not independent: gauges feed into SNODAS).

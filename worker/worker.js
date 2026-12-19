@@ -1,6 +1,6 @@
 // Cloudflare Worker: snowfall map tiles at any zoom.
 // Zooms 0-9 are passed through from GitHub Pages. Closer ones are drawn here
-// from the forecast numbers GitHub publishes (values/, see tiles.py).
+// from the numbers GitHub publishes (values/, see tiles.py).
 const ORIGIN = "https://surmofficial.github.io/caltopo-snowfall";
 const BASE = 7;          // zoom of the number grids
 const SIDE = 258;        // 256 values plus a 1-value border
@@ -13,17 +13,18 @@ const COLORS = [[190, 225, 250], [135, 195, 240], [80, 155, 225], [35, 110, 200]
 const ALPHA = 165;
 // Each layer: how its label starts, and the pixel row it is printed on (so layers can be stacked)
 const LAYERS = {
-  "gdps-3day": ["GDPS 3d", 13],
-  "gdps-7day": ["GDPS 7d", 36],
-  "gfs-3day": ["GFS 3d", 59],
-  "gfs-7day": ["GFS 7d", 82],
-  "7day": ["7d", 105],
-  "3day": ["3d", 128],
-  "mix-7day": ["MIX 7d", 151],
-  "mix-3day": ["MIX 3d", 174],
-  "ecmwf-7day": ["EC 7d", 197],
-  "ecmwf-3day": ["EC 3d", 220],
-  "gefs-15day": ["15d", 243],
+  "gdps-3day": ["GDPS 3d", 11],
+  "gdps-7day": ["GDPS 7d", 32],
+  "gfs-3day": ["GFS 3d", 53],
+  "gfs-7day": ["GFS 7d", 74],
+  "7day": ["7d", 95],
+  "3day": ["3d", 116],
+  "mix-7day": ["MIX 7d", 137],
+  "mix-3day": ["MIX 3d", 158],
+  "ecmwf-7day": ["EC 7d", 179],
+  "ecmwf-3day": ["EC 3d", 200],
+  "gefs-15day": ["15d", 221],
+  "depth": ["DEPTH", 242],
 };
 const RANGE_BASE = 5;    // zoom of the low and high grids some layers have
 const HAS_RANGE = /^(mix|gefs)-/;
@@ -54,6 +55,8 @@ const FONT = {
   "P": [11, "0 1ff 3ff 787 707 707 707 387 1ff 7 7 7 7 7 7 7"],
   "M": [16, "0 f00f f81f f81f f81f fc3f fc3f fc3f ee77 ee77 ee77 e7e7 e7e7 e7e7 e3c7 e3c7"],
   "I": [3, "0 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7"],
+  "T": [13, "0 1fff 1fff e0 e0 e0 e0 e0 e0 e0 e0 e0 e0 e0 e0 e0"],
+  "H": [13, "0 1c07 1c07 1c07 1c07 1c07 1c07 1fff 1fff 1c07 1c07 1c07 1c07 1c07 1c07 1c07"],
   "X": [15, "0 3c0e 1c1c e3c f38 770 3f0 3e0 1e0 3e0 3f0 778 f38 e1c 1c1e 380e"],
   "(": [6, "1c c c e e 6 6 6 6 6 6 6 e e c c"],
   ")": [5, "6 e c c 1c 1c 18 18 18 18 18 1c 1c c c e"],
@@ -131,7 +134,7 @@ function draw(values, z, x, y) {
   return pixels;
 }
 
-// Forecast at one pixel of the tile, as text such as 7d 14"
+// The amount at one pixel of the tile
 function valueAt(values, base, z, x, y, row) {
   const scale = 2 ** (z - base);
   const at = (t, p) => Math.round(((t % scale) * 256 + p) / scale + 0.5);
@@ -184,7 +187,7 @@ export default {
   async fetch(request, env) {
     const origin = env?.ORIGIN ?? ORIGIN;
     if (request.method !== "GET" && request.method !== "HEAD") return reply("Not allowed", 405, "text/plain");
-    const m = new URL(request.url).pathname.match(/^\/([a-z]*-?\d+day)\/(\d{1,2})\/(\d{1,8})\/(\d{1,8})\.png$/);
+    const m = new URL(request.url).pathname.match(/^\/([a-z]*-?\d+day|depth)\/(\d{1,2})\/(\d{1,8})\/(\d{1,8})\.png$/);
     if (!m || !Object.hasOwn(LAYERS, m[1])) return reply("Snowfall map tiles: /{layer}/{z}/{x}/{y}.png where layer is " + Object.keys(LAYERS).join(", "), 404, "text/plain");
     const [z, x, y] = m.slice(2).map(Number);
     if (z > MAX_ZOOM || x >= 2 ** z || y >= 2 ** z) return reply("No such tile", 404, "text/plain");

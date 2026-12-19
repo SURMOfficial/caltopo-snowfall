@@ -11,6 +11,7 @@ import models
 import nbm
 import outlook
 import resorts
+import snodas
 import spots
 import terrain
 import tiles
@@ -88,6 +89,15 @@ def main():
     except Exception as e:
         missing("15-day outlook", e)
 
+    ground = None
+    try:
+        depth, at, measured = snodas.load(now)
+        publish("depth", depth, "EPSG:4326", at)
+        ground = measured.isoformat()
+        print(f"Using snow depth of {measured:%Y-%m-%d %H}Z")
+    except Exception as e:
+        missing("Snow depth map", e)
+
     depths = None
     try:
         readings = gauges.current(now)
@@ -118,6 +128,7 @@ def main():
     info = {
         "updated": now.isoformat(timespec="seconds"),
         "models": listed,
+        "depth": ground,   # time of the snow depth map, or null
         "bands": tiles.BANDS,
         "colors": ["#%02x%02x%02x" % c for c in tiles.COLORS],
     }

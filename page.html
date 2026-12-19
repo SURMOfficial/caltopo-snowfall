@@ -18,19 +18,20 @@ code{display:block;background:#eef2f6;padding:8px;overflow-wrap:anywhere;user-se
 <h1>Forecast snowfall</h1>
 <p><a href="ski/">Ski area forecasts</a></p>
 <p id="when">Loading…</p><p id="old" hidden></p>
-<label>Model <select id="model"></select></label> <label>Show <select id="days"></select></label>
-<div id="legend"></div><p style="margin:0 0 12px">Inches of new snow. No color means under 0.1".</p>
+<label>Model <select id="model"></select></label> <label id="period">Show <select id="days"></select></label>
+<div id="legend"></div><p style="margin:0 0 12px">Inches of <span id="what">new snow</span>. No color means under 0.1".</p>
 <div id="map"></div>
 <h2>CalTopo URL template</h2>
 <code id="url"></code>
-<p>From zoom 10 in, numbers on the map give the forecast amount at that spot: <b>7d 14"</b> means about 14 inches of new snow over the 7-day period. Labels from other models start with EC (ECMWF), GFS or GDPS. <b>MIX 7d 59" (32-81)</b> means 59 inches, with the models ranging from 32 to 81. <b>15d</b> labels show the middle 80% of 31 runs in the same way. It is not the depth on the ground.</p>
+<p>From zoom 10 in, numbers on the map give the forecast amount at that spot: <b>7d 14"</b> means about 14 inches of new snow over the 7-day period. Labels from other models start with EC (ECMWF), GFS or GDPS. <b>MIX 7d 59" (32-81)</b> means 59 inches, with the models ranging from 32 to 81. <b>15d</b> labels show the middle 80% of 31 runs in the same way. These are new snow, not the depth on the ground. <b>DEPTH 45"</b>, on the snow depth layer, is the depth on the ground.</p>
 <p>Type: Tile. Max zoom: 21. Overlay: yes, transparent.</p>
 <h2>Which model?</h2>
 <p><b>Model mix</b> is the best guide to amounts, so it is the one shown first. Of the single sources, the <b>NWS blend (NBM)</b> is the best: it combines many models and adjusts for terrain, in cells about 1.5 miles wide. <b>ECMWF</b> (about 7 miles), <b>GDPS</b> (about 10) and <b>GFS</b> (about 17) smooth out mountains, so use them to see whether the models agree. They forecast water, not depth; depth here is estimated with the NBM's snow-to-water ratio. Days 4–7 are much less certain in all of them.</p>
 <p>The mix is half NWS blend and half the average of the other three, after adjusting those for wetter slopes and colder heights. Tested on last winter's storms, it came out about 6% closer than the NWS blend at mountain snow gauges and about the same elsewhere. Its range is only the spread between models: the measured amount often falls outside it.</p>
 <p><b>15-day outlook</b> averages 31 runs of the GFS ensemble (GEFS), adjusted for wetter slopes. Last winter it beat assuming a normal amount of snow, but misses were still about half the measured amount or more, and about one time in three the snow fell outside its range. Use it to see whether a snowy or dry stretch is likely, not to plan around an amount.</p>
+<p><b>Snow depth now</b> is not a forecast: it is NOAA's daily estimate (SNODAS) of the snow on the ground, in cells about half a mile wide, made from a snow model corrected with gauge, aircraft and satellite readings. It is for about 10 PM Pacific the night before and usually arrives here the next morning. On 18 December 2026 it was typically within about 3 inches of 870 US mountain gauges and 4 inches of 87 in British Columbia, but some of those gauges feed into it, so expect bigger misses away from them. It does not see wind drifts or scoured ridges. On glaciers the amount is estimated from the surrounding area. It stops at about 54°N.</p>
 <p>Not an official product of any weather service, and not for judging avalanche conditions.</p>
-<p><small>Data, modified here: NOAA/NWS NBM, GFS and GEFS. Terrain: CHELSA V2.1 climatologies (Karger et al. 2017) and NOAA ETOPO 2022. ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts, accessed through Google Cloud and AWS, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Environment and Climate Change Canada GDPS, under the <a href="https://eccc-msc.github.io/open-data/licence/readme_en/">ECCC Data Servers End-use Licence</a>.</small></p>
+<p><small>Data, modified here: NOAA/NWS NBM, GFS and GEFS. Snow depth: NOAA NOHRSC SNODAS, from <a href="https://nsidc.org/data/g02158">NSIDC</a>. Terrain: CHELSA V2.1 climatologies (Karger et al. 2017) and NOAA ETOPO 2022. ECMWF IFS open data, © European Centre for Medium-Range Weather Forecasts, accessed through Google Cloud and AWS, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Environment and Climate Change Canada GDPS, under the <a href="https://eccc-msc.github.io/open-data/licence/readme_en/">ECCC Data Servers End-use Licence</a>.</small></p>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -39,17 +40,20 @@ fetch('info.json',{cache:'no-cache'}).then(r=>r.json()).then(info=>{
   info.bands.forEach((b,i)=>{const d=document.createElement('div'),s=document.createElement('i');
     s.style.background=info.colors[i];d.append(s,i===info.bands.length-1?b+'+':String(b));$('legend').append(d)});
   info.models.forEach((m,i)=>$('model').add(new Option(m.name,i)));
+  if(info.depth)$('model').add(new Option('Snow depth now','depth'));
   const mix=info.models.findIndex(m=>m.prefix==='mix-');if(mix>0)$('model').value=mix;   // the most accurate in testing
   const base='https://caltopo-snowfall.surmofficial.workers.dev/';
   let layer,map;
   if(window.L){map=L.map('map').setView([41,-100],4);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map)}
-  const periods=()=>{const old=$('days').value;$('days').replaceChildren(...Object.keys(info.models[$('model').value].end).sort((a,b)=>b-a).map(d=>new Option(`next ${d} days`,d)));
+  const ground=()=>$('model').value==='depth';
+  const periods=()=>{$('period').hidden=ground();if(ground())return;const old=$('days').value;$('days').replaceChildren(...Object.keys(info.models[$('model').value].end).sort((a,b)=>b-a).map(d=>new Option(`next ${d} days`,d)));
     if([...$('days').options].some(o=>o.value===old))$('days').value=old};
-  const show=()=>{const d=$('days').value,m=info.models[$('model').value],u=base+m.prefix+d+'day/{z}/{x}/{y}.png';
-    $('old').hidden=Date.now()-new Date(m.start)<48*3600e3;$('old').textContent='This forecast is out of date. The automatic update may have stopped.';
+  const show=()=>{const d=$('days').value,m=ground()?{start:info.depth}:info.models[$('model').value],u=base+(ground()?'depth':m.prefix+d+'day')+'/{z}/{x}/{y}.png';
+    $('old').hidden=Date.now()-new Date(m.start)<(ground()?72:48)*3600e3;$('old').textContent='This map is out of date. The automatic update may have stopped.';
+    $('what').textContent=ground()?'snow on the ground':'new snow';
     $('url').textContent=u;
-    $('when').textContent=`${t(m.start)} to ${t(m.end[d])}. Updated ${t(info.updated)}.`;
+    $('when').textContent=`${ground()?'Snow on the ground at '+t(m.start):t(m.start)+' to '+t(m.end[d])}. Updated ${t(info.updated)}.`;
     if(map){if(layer)layer.remove();layer=L.tileLayer(u,{minZoom:3,maxZoom:19,bounds:[[24,-138.5],[57.2,-59]]}).addTo(map)}};
   $('days').onchange=show;$('model').onchange=()=>{periods();show()};periods();show();
 }).catch(()=>{$('when').textContent='Could not load the forecast details.'});
