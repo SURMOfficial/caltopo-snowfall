@@ -439,7 +439,8 @@ const rowLink=id=>document.querySelector(`#compare a[data-id="${CSS.escape(id)}"
 function openPlace(id){fresh=null;
   if((beside()||floating())&&history.state?.place){history.replaceState({place:id},'');chosen=id}   // another place in the same panel: Back still closes it
   else{listTop=scrollY;history.replaceState({list:1},'');if(mode==='table'&&roomy.matches)history.scrollRestoration='manual';history.pushState({place:id},'');chosen=id}
-  compare();if(beside()){$('cards').scrollTop=0;rowLink(id)?.focus({preventScroll:true});return}
+  compare();document.getElementById('a-'+id)?.opened?.();   // the graphs start at the elevation of the map or table; changing it there stays there
+  if(beside()){$('cards').scrollTop=0;rowLink(id)?.focus({preventScroll:true});return}
   $('cards').scrollTop=0;scrollTo(0,0);document.querySelector('#a-'+CSS.escape(id)+' .back').focus({preventScroll:true})}
 function closePlace(then){if(history.state?.place){addEventListener('popstate',()=>then?.(),{once:true});history.back()}else{chosen=null;compare();then?.()}}
 addEventListener('popstate',e=>{const was=chosen,wasBeside=beside();history.scrollRestoration='auto';chosen=e.state?.place??null;
@@ -750,7 +751,7 @@ async function card(id,first){
       sect.append(el('p',{className:'soft',textContent:`${s.reported?'Resort amounts reported':'Resort amounts checked'} ${s.said}.`}))})}
   snowDepth(box,area,d,rows,heading);
   const weather=airOf(area,d),graphs=graph(part(box,'Forecast graphs'),d,start,weather);
-  box.redraw=()=>{models.update();fill();graphs.use()};
+  box.redraw=()=>{models.update();fill();graphs.use()};box.opened=()=>graphs.at(height);
   const conditions=part(box,'Current conditions','Estimated from current forecast, not measured');if(!area.points)acceptedPasses(part(box,'Ski passes','Passes that include days here. Check the pass for its days and blackout dates.'),id);
   rightNow(conditions,part(box,'Nearby measurements','Latest readings from snow gauges and weather stations.'),area,d,weather);
   if(!area.points)mountain(part(box,'Terrain status','Open terrain, runs and lifts.'),area)}
@@ -785,7 +786,7 @@ const arrow=(x,y,from,size=1,opacity=1)=>svg('path',{d:'M0 -8L5.5 6.5L0 3.4L-5.5
 function graph(box,d,start,weather){
   const levelName=k=>d.single?'this spot':LEVELS.find(([x])=>x===k)[1].toLowerCase();
   const full=[now,Math.min(now+15*DAY,start+(d.levels.upper.best.length-1)*6*HOUR)],week=start+7*DAY;
-  let view=[...full],level='base',main=()=>d.levels.upper[lineKey]?lineKey:'best',shown=new Set([main()]),drag=null,hover=null,tapped=0,air=null,W=800;
+  let view=[...full],level=d.single?'base':height,main=()=>d.levels.upper[lineKey]?lineKey:'best',shown=new Set([main()]),drag=null,hover=null,tapped=0,air=null,W=800;
   const M={l:38,r:14,t:12,b:38},width=()=>view[1]-view[0],X=t=>M.l+(t-view[0])/width()*(W-M.l-M.r),T=x=>view[0]+(x-M.l)/(W-M.l-M.r)*width();
   const clamp=([a,b])=>{const w=Math.min(Math.max(b-a,12*HOUR),full[1]-full[0]);a=Math.max(full[0],Math.min(a,full[1]-w));return [a,a+w]};
   const go=v=>{view=clamp(v);draw()};
@@ -907,7 +908,7 @@ function graph(box,d,start,weather){
     s.onblur=()=>{hover=null;draw()};
     s.onkeydown=e=>{const step={ArrowLeft:-1,ArrowRight:1}[e.key];if(!step)return;e.preventDefault();const ts=times(ends('best')),i=hover==null?0:ts.indexOf(snap(hover));hover=ts[Math.max(0,Math.min(ts.length-1,i+step))];draw()}}
   new ResizeObserver(draw).observe(sum.plot);draw();
-  return {use(){shown=new Set([main()]);tick();named();draw()}}}
+  return {at(k){if(!d.single&&k!==level){level=k;draw()}},use(){shown=new Set([main()]);tick();named();draw()}}}
 
 // Right now: an estimate for each elevation, then what nearby stations measured
 function sunUp(lat,lon,t){const n=(t-Date.UTC(2000,0,1,12))/DAY,r=Math.PI/180,g=(357.53+.98560028*n)*r,l=(280.46+.98564736*n+1.915*Math.sin(g)+.02*Math.sin(2*g))*r,tilt=23.44*r,dec=Math.asin(Math.sin(tilt)*Math.sin(l)),ra=Math.atan2(Math.cos(tilt)*Math.sin(l),Math.cos(l)),turn=(280.46062+360.98564737*n+lon)*r-ra;
