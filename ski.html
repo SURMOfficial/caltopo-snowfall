@@ -211,6 +211,14 @@ body.over #cards td span{white-space:nowrap}body.over #key{width:400px}body.over
 body.split .bar{gap:10px}body.split .bar .panes{margin-left:auto}body.split #compare .bar .sides,body.split .acts{flex:1 1 100%;margin:0}body.split .bar .sides button,body.split .acts button{flex:1 1 0}
 body.split #compare .long{display:none!important}body.split #compare .short{display:inline!important}
 body.split #compare td span{white-space:nowrap;font-size:.6875rem}
+/* The map's controls when collapsed: one slim row, with the arrow hanging below it */
+body.full.folded #top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:max-content;padding:7px 14px 7px 7px}@media (min-width:761px){body.full.folded #top:has(#onmap:not([hidden]),#viewing:not([hidden]),#old:not([hidden])){width:400px}}body.full.over.folded #until{display:none}@media (max-height:500px){body.full.folded #until{display:none}}
+body.full.folded #top>:is(#which,#find){display:none}body.full.folded #top>:is(#old,#viewing,#onmap:not([hidden])){flex:1 1 100%;margin:4px 0}body.full.folded #top>#viewing[hidden],body.full.folded #top>#old[hidden]{display:none}
+body.full.folded #top #views{min-height:34px;margin:0;padding:0 12px}body.full.folded #mapbar,body.full.folded #pick .lab{margin:0}body.full.folded #pick .lab{gap:12px}
+@media (max-width:760px){body.full.folded #top{width:auto;padding:calc(7px + var(--top)) calc(10px + var(--right)) 7px calc(10px + var(--left));gap:6px}body.full.folded #until{display:none}
+body.full.folded #top #views{width:36px;min-height:36px;padding:0;justify-content:center}body.full.folded #views span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body.full.folded #sync{top:calc(9px + var(--top));min-height:32px}}
+@media (max-width:374px){body.full.folded #top{gap:5px}body.full.folded #top #era button{padding:2px 6px;font-size:.75rem}}
 body.split #cards header{position:sticky;top:-2px;z-index:3;margin:0 -6px 12px;padding:10px 6px 8px;background:var(--page)}
 </style>
 <main>
@@ -443,7 +451,7 @@ function compare(){
   $('compare').hidden=away||mode==='map';$('mapview').hidden=!!chosen&&!over||mode!=='map';$('views').hidden=$('which').hidden=listPick.hidden=$('find').hidden=away;$('mapbar').hidden=$('mapview').hidden;document.body.classList.toggle('full',!$('mapview').hidden);globalThis.SnowStakeApp?.full?.(!$('mapview').hidden);
   const under=$($('mapview').hidden?'viewing':'fold');if($('find').nextElementSibling!==under)under.before($('find'));   // the search box is last in the map's panel, first elsewhere
   $('which').setAttribute('aria-pressed',all);
-  $('views').lastElementChild.textContent=mode==='map'?'Table':'Map';$('tablehelp').hidden=away||mode==='map';tableModel.hidden=away||mode==='map';
+  $('views').title=$('views').lastElementChild.textContent=mode==='map'?'Table':'Map';$('tablehelp').hidden=away||mode==='map';tableModel.hidden=away||mode==='map';
   placeTimes();
   if(!$('mapview').hidden)overview();
   if($('compare').hidden)return;
