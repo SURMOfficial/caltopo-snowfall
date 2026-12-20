@@ -1,19 +1,18 @@
-name: Update snowfall map
+name: Forward to the new address
+# Snow Stake moved to https://snowstake.github.io in December 2026. This site only sends people there, with their lists.
 on:
-  schedule:
-    - cron: "17 2,14 * * *"   # UTC, after the 00Z and 12Z forecast runs are posted
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: [android/**, .github/workflows/android.yml]   # the app only shows the page
+    paths: [forward/**, .github/workflows/update.yml]
 permissions:
-  contents: read   # each job below asks for what it needs
+  contents: read
 concurrency:
   group: pages
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7
         with: {persist-credentials: false}
@@ -21,12 +20,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38   # v6
-        with:
-          node-version: "22"
-      - run: pip install -r requirements.txt pytest==9.2.0
-      - run: PYTHONPATH=. python -m pytest -q
-      - run: python build.py
+      - run: pip install -r requirements.txt
+      - run: python forward/build.py site
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf   # v5
         with:
           path: site
@@ -44,21 +39,3 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346   # v5
-  # GitHub stops schedules in public repos after 60 days without a commit
-  keep-active:
-    needs: deploy
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7
-      - run: |
-          age=$(( ($(date +%s) - $(git log -1 --format=%ct)) / 86400 ))
-          if [ "$age" -ge 40 ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit --allow-empty -m "Keep scheduled updates active"
-            git push
-          fi

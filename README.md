@@ -1,3 +1,5 @@
+**Snow Stake has moved to https://snowstake.github.io/ski/ and https://github.com/snowstake/snowstake.github.io.** This copy only keeps the page that sends people from the old address to the new one, with their lists.
+
 # Snowfall forecast layer for CalTopo
 
 Forecast total snowfall (inches) for the next 7, 3, 2 and 1 days over the lower 48, Alaska (east of 180°), the Yukon and southern Canada (not Newfoundland), from the NWS National Blend of Models, plus ECMWF, GFS and Canada's GDPS for comparison, a mix of all four, and a 15-day outlook from the 31-run GEFS ensemble. GitHub Actions rebuilds it twice a day.
