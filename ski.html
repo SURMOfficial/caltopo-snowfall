@@ -11,8 +11,8 @@
 --best:#4cc9ff;--nbm:#e76624;--ecmwf:#00a888;--gfs:#d28e05;--gdps:#e24d8b;--gefs:#0aac23;--rain:#35c98b;--minus:#ff6b66}
 @font-face{font-family:Sora;font-weight:100 800;font-display:swap;src:url("https://cdn.jsdelivr.net/npm/@fontsource-variable/sora@5.2.8/files/sora-latin-wght-normal.woff2") format("woff2")}
 *{box-sizing:border-box}
-/* --top: room for the camera while the map fills the screen in the Android app; 0 anywhere else */
-:root{--top:0px}
+/* Room for the camera while the map fills the screen in the Android app; 0 anywhere else */
+:root{--top:0px;--left:0px;--right:0px}
 body{font:15px/1.5 Sora,system-ui,sans-serif;margin:0;padding-top:var(--top);min-height:100vh;background:var(--page);color:var(--ink)}
 body:not(.full){background:radial-gradient(900px 420px at 75% -120px,#16508455,transparent) no-repeat,radial-gradient(700px 380px at 12% -80px,#4b2a8a44,transparent) no-repeat,var(--page)}
 main{max-width:1040px;margin:0 auto;padding:16px}
@@ -85,9 +85,9 @@ details{margin:6px 0}summary{cursor:pointer;color:var(--best)}details h4{margin:
 .depth{margin:0 0 4px}.depth b{font-size:1.2rem;font-weight:600}
 .warn{color:#ff8a80;font-weight:600}
 @media (max-width:560px){main{padding:10px}article{padding:12px}.sect{padding:14px 12px;margin-bottom:14px}#cards header h2{font-size:1.3rem}th,td{padding:7px 3px}td b{font-size:1.05rem}}
-main{position:relative}#sync{position:absolute;top:20px;right:16px;z-index:3;display:flex;align-items:center;gap:7px;padding:4px 11px;font-size:.8125rem;border-radius:99px}h1{padding-right:84px}#home{color:inherit;text-decoration:none}
+main{position:relative}#sync{position:absolute;top:20px;right:16px;z-index:3;display:flex;align-items:center;gap:7px;padding:4px 11px;font-size:.8125rem;border-radius:99px}h1{padding-right:130px}#tablehelp{position:absolute;z-index:3;top:19px;right:104px}#tablehelp[hidden]{display:none}#home{color:inherit;text-decoration:none}
 #sync::before{content:"";width:9px;height:9px;border-radius:50%;background:#8b9096}#sync.on::before{background:#22a559}#sync.failed::before{background:#e8850c}
-body.full #sync{position:fixed;top:calc(12px + var(--top));right:12px;background:var(--card);box-shadow:0 2px 8px #0004}
+body.full #sync{position:fixed;top:calc(12px + var(--top));right:calc(12px + var(--right));background:var(--card);box-shadow:0 2px 8px #0004}
 /* Map buttons: the same see-through panels as the rest, and a small picture for each base map */
 :is(#overmap,#map) :is(.leaflet-control-layers,.leaflet-bar){border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 2px 10px #0005;color:var(--ink);background:color-mix(in srgb,var(--card) var(--tint),transparent);-webkit-backdrop-filter:blur(4px) var(--dim);backdrop-filter:blur(4px) var(--dim)}
 :is(#overmap,#map) :is(.leaflet-control-layers-toggle,.leaflet-bar a){width:38px;height:38px;line-height:38px;color:var(--ink);background:none;border-radius:0;font-weight:400}:is(#overmap,#map) .leaflet-bar a+a{border-top:1px solid var(--line)}:is(#overmap,#map) .leaflet-bar a{border-bottom:0}
@@ -106,6 +106,7 @@ body.full #sync{position:fixed;top:calc(12px + var(--top));right:12px;background
 :is(#overmap,#map) .leaflet-control-scale-line{color:var(--ink);background:color-mix(in srgb,var(--card) 60%,transparent);border-color:var(--ink2);text-shadow:none}
 @media (max-width:760px){:is(#overmap,#map) :is(.leaflet-control-layers-toggle,.leaflet-bar a){width:44px;height:44px;line-height:44px}#overmap .day label{display:flex;align-items:center;gap:6px;min-height:36px}#overmap .day{margin-top:6px;padding-top:6px}#overmap .day.next{margin-top:0;padding-top:0;border-top:0}
   body.full #overmap .leaflet-control-layers-expanded section{max-height:max(180px,calc(100dvh - var(--low,90px) - var(--top) - 390px));overflow:hidden auto}}
+body.full #overmap .leaflet-left{left:var(--left)}body.full #overmap .leaflet-right{right:var(--right)}
 @media (min-width:761px){body.full #overmap .leaflet-top{top:calc(42px + var(--top))}}
 /* Two-sided switches: table or map, my places or all */
 #views,#which{align-items:center;gap:7px;min-height:38px;padding:5px 14px;border:1px solid var(--best);border-radius:99px;font-size:.875rem;font-weight:600;white-space:nowrap}#which{border-color:var(--line);background:var(--hover)}#which::before{content:"";width:10px;height:10px;border:1.5px solid var(--ink2);border-radius:50%}#which[aria-pressed=true],body.full #top #which[aria-pressed=true]{background:var(--glow);color:#06121f;border-color:transparent}#which[aria-pressed=true]::before{width:9px;height:5px;margin:-4px 1px 1px;border:solid #06121f;border-width:0 0 2px 2px;border-radius:0;transform:rotate(-45deg)}#views svg{width:16px;height:16px;fill:none;stroke:var(--best);stroke-width:1.5;stroke-linejoin:round}body.full #views .tomap,body:not(.full) #views .totable{display:none}
@@ -116,10 +117,11 @@ body.full #sync{position:fixed;top:calc(12px + var(--top));right:12px;background
 body.full{overflow:hidden}body.full #mapview{position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;z-index:0}
 body.full #overmap{position:absolute;inset:0;height:auto;min-height:0;border-radius:0}
 body.full #top,#key{position:fixed;z-index:2;background:var(--card);border:1px solid #4cc9ff40;border-radius:16px;box-shadow:0 4px 18px #0005;padding:12px 14px}
-body.full #top{left:12px;top:calc(12px + var(--top));width:400px}#key{z-index:1;left:12px;bottom:12px;width:480px;padding:10px 14px}#key #legend{margin-top:0}#key p{margin:0 0 4px;font-size:.8125rem}
+body.full #top{left:calc(12px + var(--left));top:calc(12px + var(--top));width:400px}#key{z-index:1;left:calc(12px + var(--left));bottom:12px;width:480px;padding:10px 14px}#key #legend{margin-top:0}#key p{margin:0 0 4px;font-size:.8125rem}
 body.full h1{font-size:1.3rem}body.full #find{margin:10px 0 0}body.full #hits{max-height:45dvh;overflow:auto}@media (max-width:760px),(max-height:800px){body.full #hits{top:auto;bottom:100%;margin:0 0 4px;max-height:min(45dvh,290px)}}
 body.full #views,body.full #which{margin:0 8px 0 0}body.full #top>.switch button{padding:5px 11px;font-size:.8125rem}body.full #mapbar{margin:10px 0 0;gap:8px 12px}
-body.full #fold{display:flex;justify-content:center;align-items:center;width:100%;height:26px;margin:6px 0 -8px;padding:0;border:0;background:none}#fold::before{content:"";width:11px;height:11px;margin-top:6px;border:solid var(--best);border-width:2.5px 0 0 2.5px;transform:rotate(45deg)}body.folded #fold::before{margin-top:-6px;transform:rotate(225deg)}#fold:hover::before{border-color:var(--ink)}body.full #onmap{margin:10px 0 0}body.full #viewing{padding:10px;margin:0 0 10px}
+/* The arrow is a tab that hangs under the panel, so it takes no room in it */
+body.full #fold{position:absolute;top:100%;left:50%;display:flex;justify-content:center;align-items:center;width:64px;height:20px;min-height:0!important;margin:0 0 0 -32px;padding:0;border:1px solid #4cc9ff40;border-top:0;border-radius:0 0 14px 14px;background:color-mix(in srgb,var(--card) 88%,transparent)}#fold::after{content:"";position:absolute;inset:-6px -14px -18px}#fold::before{content:"";width:8px;height:8px;margin-top:4px;border:solid var(--best);border-width:2.5px 0 0 2.5px;transform:rotate(45deg)}body.folded #fold::before{margin-top:-5px;transform:rotate(225deg)}#fold:hover::before{border-color:var(--ink)}body.full #onmap{margin:10px 0 0}body.full #viewing{padding:10px;margin:0 0 10px}
 body.full.folded #top>:is(h1,#find){display:none}body.full.folded #mapbar>:not(#pick),body.full.folded #pick>:not(.lab){display:none!important}body.full.folded #pick .lab{margin:0}
 #app{padding:0!important;margin:0}#about{width:min(720px,96vw);height:fit-content;max-height:90dvh;overflow:auto;padding:16px}#about[open]{display:block}.more{border:0;background:none;padding:0;color:var(--best);font-size:inherit;text-decoration:underline}.more:hover{background:none}
 /* Timespan buttons and the model menu */
@@ -135,8 +137,9 @@ body.full.folded #top>:is(h1,#find){display:none}body.full.folded #mapbar>:not(#
 .times_ .track i.tight::before{inset:-25px auto auto 50%;width:40px;height:22px;margin-left:-20px}.times_ .track i.tight::after{content:"";position:absolute;left:50%;top:-20px;width:26px;height:7px;margin-left:-13px;border-radius:4px;background:var(--best)}.times_ .track i:focus{outline:none}.times_ .track i:not(.tight):focus-visible,.times_ .track i.tight:focus-visible::after{outline:2px solid var(--ink);outline-offset:2px}
 .times_ .scale{position:relative;height:16px;margin:0 var(--thumb);font-size:.6875rem;color:var(--ink2)}.times_ .scale span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 #pick .times_{margin:0 0 12px}#ranger{width:min(520px,94vw);height:fit-content}#ranger>div{padding:18px}#ranger .set{justify-content:space-between;margin:20px 0 0}#ranger .set button{padding:8px 16px;font-size:.9375rem}#ranger .set button:disabled{opacity:.45;cursor:default}#rangedone{background:var(--best);border-color:var(--best);color:#06121f;font-weight:600}
-#rangepick{text-align:left;line-height:1.25;padding:4px 14px;min-height:40px;border-radius:12px;border-color:#4cc9ff55;background:#0a1423cc}#rangepick b{display:block;font-size:.875rem;font-weight:600}#rangepick small{display:block;color:var(--ink2);font-size:.71875rem;line-height:1.35}#rangepick[aria-pressed=true]{border-color:var(--best);background:#4cc9ff2b}#rangepick[aria-pressed=true] small{color:var(--ink)}
-@media (max-width:760px){#rangepick{flex:1 1 140px;min-width:0}}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 14px}.bar .acts{display:flex;gap:8px;margin-left:auto}
+.acts button{text-align:left;line-height:1.25;padding:4px 14px;min-height:40px;border-radius:12px;border-color:#4cc9ff55;background:#0a1423cc}.acts b{display:block;font-size:.875rem;font-weight:600}.acts small{display:block;color:var(--ink2);font-size:.71875rem;line-height:1.35}.acts button[aria-pressed=true]{border-color:var(--best);background:#4cc9ff2b}.acts button[aria-pressed=true] small{color:var(--ink)}
+@media (max-width:760px){.bar{gap:10px}.bar .panes{margin-left:auto}#compare .bar .sides,.bar .acts{flex:1 1 100%;margin:0}.bar .sides button{flex:1}.acts button{flex:1 1 0;min-width:0;padding:4px 12px}}
 /* Six columns on a phone, while a range is chosen */
 @media (max-width:560px){#compare .ranged td b{font-size:1rem}#compare .ranged td span{font-size:.625rem}#compare .ranged thead :is(th,button){font-size:.75rem}#compare .ranged thead button{padding-left:0;padding-right:0;letter-spacing:-.02em}#compare .ranged tr:not(.region)>:is(th,td){padding-left:1px;padding-right:1px}#compare .ranged tbody tr:not(.region)>th{padding-left:7px}#compare .ranged .sum::after{right:1px}}@media (max-width:370px){#compare .ranged tbody tr:not(.region)>th{font-size:.75rem;padding-left:5px}#compare .ranged thead :is(th,button){font-size:.6875rem}#compare .ranged td b{font-size:.9375rem}#compare .ranged td span{letter-spacing:-.04em}}
 #compare .held{margin:0 0 6px;font-size:.8125rem}@media (max-width:760px){#compare tbody tr:not(.region){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#compare tr.mine>*{background:#4cc9ff14}#compare tr.mine>th:first-child{box-shadow:inset 3px 0 #4cc9ff99}#compare .every tbody tr:not(.region) th{padding-left:7px}}.quick.quick p.chosen{color:var(--ink);font-weight:600}.quick.quick p.chosen[hidden]{display:none}.quick .chosen small{display:block;font-weight:400;color:var(--ink2);font-size:.75rem}
@@ -149,10 +152,13 @@ body.full{--dim:brightness(.6);--tint:66%}body.full #q::placeholder{color:var(--
 body.full #top,#key{background:color-mix(in srgb,var(--card) var(--tint),transparent);-webkit-backdrop-filter:blur(4px) var(--dim);backdrop-filter:blur(4px) var(--dim)}
 body.full :is(#top,#key) :is(.soft,#legend,#legend div){color:var(--ink)}body.full #top :is(#q,#onmap,button:not(#fold,#save,.switch button),select){background:color-mix(in srgb,var(--card) 45%,transparent)}body.full .more{color:var(--ink)!important;text-decoration:underline}
 body.full #top option{background:var(--card)}
-@media (max-width:760px){#overmap .leaflet-control-scale{display:none}body.full #top{left:8px;right:8px;top:calc(8px + var(--top));width:auto;padding:9px 10px}#key{left:8px;right:8px;bottom:8px;width:auto;padding:8px 10px}
-body.full #overmap .leaflet-bottom{bottom:calc(var(--low,90px) + 6px)}body.full #views,body.full #which{margin:0 6px 0 0}body.full #sync{top:calc(15px + var(--top));right:17px;box-shadow:none}body.full.folded #pick .lab{min-height:46px}}
+@media (max-width:760px){#overmap .leaflet-control-scale{display:none}body.full #top{left:0;right:0;top:0;width:auto;padding:calc(8px + var(--top)) calc(10px + var(--right)) 10px calc(10px + var(--left));border-width:0 0 1px;border-radius:0 0 16px 16px}#key{left:calc(8px + var(--left));right:calc(8px + var(--right));bottom:8px;width:auto;padding:8px 10px}
+body.full #overmap .leaflet-bottom{bottom:calc(var(--low,90px) + 6px)}body.full #views,body.full #which{margin:0 6px 0 0}body.full #sync{top:calc(13px + var(--top));right:calc(10px + var(--right));box-shadow:none}body.full.folded #pick .lab{margin-top:8px}body.full.folded #mapbar{margin:0}}
+/* Low windows, such as a phone on its side: the open panel scrolls, with its arrow always in reach */
+@media (max-height:660px){body.full:not(.folded) #top{max-height:calc(100dvh - 24px - var(--top));overflow:hidden auto;overscroll-behavior:contain;padding-bottom:0;scrollbar-width:thin;scrollbar-color:var(--line) transparent}body.full:not(.folded) #fold{position:sticky;z-index:3;bottom:0;left:0;top:auto;width:100%;height:28px;margin:10px 0 0;border:0;border-radius:0;background:var(--card)}body.full:not(.folded) #fold::after{inset:-4px 0 0}body.full #hits{max-height:200px}body.full:not(.folded) #key{visibility:hidden}}
+@media (min-width:761px) and (max-height:500px){body.full #top{top:calc(8px + var(--top))}body.full #sync{top:calc(8px + var(--top))}body.full #overmap .leaflet-control-scale{display:none}}
 /* Collapsed, the Sync button keeps its corner, so the two buttons beside it make room on narrow phones */
-@media (max-width:400px){body.full.folded #top :is(#views,#which){padding:0 8px;gap:5px;margin-right:4px;font-size:.8125rem}body.full.folded #sync{padding:4px 8px;gap:5px;font-size:.75rem}}@media (max-width:345px){body.full.folded #sync{font-size:0;gap:0;padding:6px}}
+@media (max-width:400px){body.full.folded #top :is(#views,#which){padding:0 9px;gap:5px;margin-right:4px;font-size:.8125rem}body.full.folded #sync{padding:4px 8px;gap:5px;font-size:.75rem}}@media (max-width:345px){body.full.folded #sync{font-size:0;gap:0;padding:6px}}
 @media (max-width:760px) and (max-height:760px){body.full.popped #mapbar{display:none}}
 /* Phones: shorter table words, buttons a finger can hit, and room for a quick forecast */
 .long,.short{display:inline!important;font:inherit!important;color:inherit!important}.short{display:none!important}#sync::after{content:"";position:absolute;inset:-9px}
@@ -169,7 +175,8 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 .pickbtn::after{content:"";flex:none;width:8px;height:8px;margin:-4px 2px 0 0;border:solid var(--best);border-width:0 2px 2px 0;transform:rotate(45deg)}.pickbtn[aria-expanded=true]::after{margin-top:4px;transform:rotate(225deg)}
 .menu{position:absolute;z-index:20;top:calc(100% + 5px);left:0;min-width:100%;width:max-content;max-width:min(330px,calc(100vw - 24px));max-height:min(420px,60dvh);overflow:auto;border:1px solid #4cc9ff55;border-radius:12px;background:#0a1423;box-shadow:0 10px 30px #000a}.menu[hidden]{display:none}.menu.left{left:auto;right:0}
 .menu button,body.full #top .menu button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 14px;border:0;border-radius:0;background:none;text-align:left;font-size:.875rem;line-height:1.3}.menu button+button,body.full #top .menu button+button{border-top:1px solid var(--line)}body.full #top .menu button.apart,.menu button.apart{border-top:2px solid #35557c}.menu button:hover,body.full #top .menu button:hover{background:#4cc9ff1f}.menu button span{flex:1}.menu i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--k)}.menu [aria-pressed=true]{box-shadow:none}.menu [aria-pressed=true]::after{content:"✓";color:var(--best);font-weight:700}.menu button:focus-visible{outline-offset:-2px}
-#listpick{min-width:190px;max-width:100%;margin:0 0 10px}body.full #top #listpick{display:block;margin:10px 0 0}body.full #top #listpick[hidden],body.full.folded #top #listpick,body.popped #top #listpick{display:none}
+body:not(.full) #top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px}body:not(.full) #top>:is(h1,.warn,#find,#viewing){flex:1 0 100%;margin:0;min-width:0;box-sizing:border-box}body:not(.full) #top>:is(#views,#which){margin:0;min-height:40px}body:not(.full) #top>.drop{flex:1 1 150px;margin:0;min-width:0}#tablemodel .menu{z-index:21}
+#listpick{min-width:190px;max-width:100%;margin:0 0 10px}body:not(.full) #listpick{min-width:0}body.full #top #listpick{display:block;margin:10px 0 0}body.full #top #listpick[hidden],body.full.folded #top #listpick,body.popped #top #listpick{display:none}
 #compare .drop .pickbtn{min-width:200px}.head.withmenu{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}.heading{display:flex;align-items:center;gap:10px}
 .helper{flex:none;width:30px;height:30px;min-height:0!important;padding:0;border-radius:50%;border-color:#4cc9ff77;color:var(--best);font-weight:700;line-height:1;position:relative}.helper::after{content:"";position:absolute;inset:-7px}
 #compare .act button{font-weight:600;font-size:1.125rem;line-height:1;width:30px;height:30px;padding:0}#compare .act .off,.quick .minus{border-color:var(--minus);color:var(--minus)}
@@ -186,8 +193,11 @@ td span,thead button{white-space:nowrap}td span{font-size:.6875rem}#compare .too
 @media (max-width:560px){#compare .every .act button{position:relative;min-width:32px;width:32px}#compare .act button::after{content:"";position:absolute;inset:-4px -5px}#compare .gone td.sum{width:43px}#compare .every .edge+*{padding-left:4px}#compare .every tbody th{font-size:.875rem;overflow-wrap:break-word}}
 @media (max-width:400px){#compare .every tbody th{font-size:.8125rem}#compare .every .act button{min-width:30px;width:30px}}
 @media (max-width:760px){body.popped #overmap .leaflet-bottom.leaflet-right .leaflet-bar,body.popped #overmap .leaflet-control-layers{display:none}}
+/* Map credits */
+:is(#overmap,#map) .leaflet-control-attribution{max-width:min(420px,calc(100vw - 16px));margin:0;padding:0 2px 0 7px;border-radius:8px 0 0;background:color-mix(in srgb,var(--card) 72%,transparent);color:var(--ink);font-size:.625rem;line-height:1.5}:is(#overmap,#map) .leaflet-control-attribution a{color:inherit}.allcredits{padding:6px 5px 4px 0;font-size:.6875rem}.allcredits a{text-decoration:underline}.allcredits[hidden]{display:none}
+.brief{display:flex;align-items:center;justify-content:flex-end;gap:5px}.brief button{position:relative;flex:none;width:15px;height:15px;min-height:0!important;margin:2px;padding:0;border:1px solid currentColor;border-radius:50%;background:none;font:600 .5625rem/1 system-ui,sans-serif}.brief button::after{content:"";position:absolute;inset:-9px -4px -9px -12px}
 #overmap .clearview{display:none}#overmap .clearview a{display:flex}#overmap .clearview svg{display:block;width:21px;height:21px;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media (max-width:760px),(max-height:500px){#overmap .clearview{display:block;margin-bottom:46px}body.popped:not(.clear) #overmap .clearview{display:none}body.full.clear :is(#top,#sync,#key),body.full.clear #overmap .leaflet-right .leaflet-control:not(.leaflet-control-attribution){display:none}}
+@media (max-width:760px),(max-height:500px){#overmap .clearview{display:block;margin-bottom:26px}body.popped:not(.clear) #overmap .clearview{display:none}body.full.clear :is(#top,#sync,#key),body.full.clear #overmap .leaflet-right .leaflet-control:not(.leaflet-control-attribution){display:none}}
 /* These switches never break over two lines */
 #era,#heights,#compare .switch{display:flex;flex:none;max-width:100%}#heights[hidden]{display:none}#pick .lab{gap:8px}#until{flex:0 1 auto;min-width:0;text-align:right;line-height:1.25}@media (max-width:400px){#until{white-space:normal}}
 /* A wide window shows the place beside the table. The place scrolls by itself */
@@ -198,7 +208,7 @@ body.split #compare td span{white-space:nowrap;font-size:.6875rem}
 body.split #cards header{position:sticky;top:-2px;z-index:3;margin:0 -6px 12px;padding:10px 6px 8px;background:var(--page)}
 </style>
 <main>
-<button id="sync">Sync</button>
+<button id="tablehelp" class="helper" title="Help: what each part does" aria-label="Help: what each part does" hidden>?</button><button id="sync">Sync</button>
 <div id="top"><h1><a id="home" href="./" title="Back to the map or table">Snow Stake</a></h1>
 <p class="warn" id="old" hidden>This forecast is out of date. The automatic update may have stopped.</p>
 <div id="find"><input id="q" type="search" autocomplete="off" placeholder="Add a place by name" aria-label="Add a place"><button id="bypass">Ski passes</button><ul id="hits"></ul></div>
@@ -244,8 +254,8 @@ body.split #cards header{position:sticky;top:-2px;z-index:3;margin:0 -6px 12px;p
 <script src="point.js"></script>
 <script src="sync.js"></script><script src="snow.js"></script>
 <script>
-function cameraRoom(px){document.documentElement.style.setProperty('--top',px+'px')}   // the Android app calls this when the room changes
-if(globalThis.SnowStakeApp?.top)cameraRoom(SnowStakeApp.top());
+function cameraRoom(top,left=0,right=0){for(const [k,px] of Object.entries({top,left,right}))document.documentElement.style.setProperty('--'+k,px+'px')}   // the Android app calls this when the room changes
+if(globalThis.SnowStakeApp?.top)cameraRoom(SnowStakeApp.top(),SnowStakeApp.left?.(),SnowStakeApp.right?.());
 const $=id=>document.getElementById(id),HOUR=3600e3,DAY=24*HOUR;
 const LEVELS=[['upper','Upper mountain'],['middle','Mid mountain'],['base','Base']],SIDES=[...LEVELS].reverse(),levelName=k=>LEVELS.find(([x])=>x===k)[1].toLowerCase();
 const ABOUT={best:'A mix of the models',nbm:'National Weather Service',ecmwf:'European model',gfs:'Main US model',gdps:'Canadian model',gefs:'Many runs of the US model'};
@@ -414,7 +424,7 @@ function compare(){
   $('compare').hidden=away||mode==='map';$('mapview').hidden=!!chosen||mode!=='map';$('views').hidden=$('which').hidden=listPick.hidden=$('find').hidden=away;$('mapbar').hidden=$('mapview').hidden;document.body.classList.toggle('full',!$('mapview').hidden);globalThis.SnowStakeApp?.full?.(!$('mapview').hidden);
   const under=$($('mapview').hidden?'viewing':'fold');if($('find').nextElementSibling!==under)under.before($('find'));   // the search box is last in the map's panel, first elsewhere
   $('which').setAttribute('aria-pressed',all);
-  $('views').lastElementChild.textContent=mode==='map'?'Table view':'Map view';
+  $('views').lastElementChild.textContent=mode==='map'?'Table':'Map';$('tablehelp').hidden=away||mode==='map';tableModel.hidden=away||mode==='map';
   placeTimes();
   if(!$('mapview').hidden)overview();
   if($('compare').hidden)return;
@@ -424,7 +434,7 @@ function compare(){
   const both=(split?wider:wide).matches;if(!both&&sorted!=='name'&&sorted<0!==(pane==='past'))pane=sorted<0?'past':'next';
   const before=[[DEPTH,'Depth'],...AGO],ahead=custom()?[[RANGE,pickedName()],...SPANS.filter(([h])=>both||phone.matches||h!==72)]:SPANS,cols=both?[...before,...ahead]:pane==='past'?before:ahead,mark=h=>h===DEPTH||both&&h===-24?' edge':'';
   const rows=list.filter(data).map(id=>({id,d:data(id),name:label(info(id)),by:sorted==='name'?0:amount(data(id),height,sorted)[0]??-1})).sort((a,b)=>sorted==='name'?collate.compare(a.name,b.name)*(backward?-1:1):b.by-a.by);
-  const heights=el('div',{className:'switch'},...SIDES.map(([k,name])=>{const b=el('button',{textContent:name,onclick(){height=k;compare()}});b.setAttribute('aria-pressed',k===height);return b}));
+  const heights=el('div',{className:'switch sides'},...SIDES.map(([k,name])=>{const b=el('button',{textContent:name,onclick(){height=k;compare()}});b.setAttribute('aria-pressed',k===height);return b}));heights.setAttribute('role','group');heights.setAttribute('aria-label','Elevation');
   const byName=sorted==='name',name=el('th',{scope:'col'},el('button',{textContent:'Name'+(byName?backward?' ▼':' ▲':''),title:byName&&!backward?'Sort by name, Z to A':'Sort by name, A to Z',onclick(){backward=byName&&!backward;sorted='name';compare()}}));
   if(byName)name.setAttribute('aria-sort',backward?'descending':'ascending');
   const head=el('tr',{},name,...cols.map(([h,name])=>{const on=h===sorted,th=el('th',{scope:'col',className:mark(h)},el('button',{title:h===DEPTH?'Sort by snow depth now':h===RANGE?'Sort by the snow from '+name:`Sort by the ${h<0?'last':'next'} ${name}`,onclick(){sorted=h;compare()}},...(h===RANGE?['Range']:brief_(name)),on?' ▼':''));
@@ -448,12 +458,12 @@ function compare(){
     else if(every[g])name.after(el('small',{textContent:'✓ All added'}));return row};
   if(grouped&&fresh&&order.includes(fresh)&&shut.delete(regionOf(fresh)))keepShut();   // a place that was just added has to be seen
   const bodies=names.map(g=>el('tbody',{},...(g?[region(g)]:[]),...(g&&shut.has(g)?[]:groups.get(g))));
-  const byRegion=el('button',{textContent:'Group by state/province',onclick(){grouped=!grouped;try{localStorage.setItem('ski-group',grouped?'region':'')}catch{}compare()}});byRegion.setAttribute('aria-pressed',grouped);
+  const byRegion=el('button',{id:'grouper',onclick(){grouped=!grouped;try{localStorage.setItem('ski-group',grouped?'region':'')}catch{}compare();$('grouper').focus({preventScroll:true})}},el('b',{textContent:'Group places'}),el('small',{textContent:'By state/province'}));byRegion.setAttribute('aria-pressed',grouped);
   const times=both?[el('tr',{className:'times'},el('td'),el('td',{className:'edge'}),el('th',{scope:'colgroup',colSpan:3,className:'edge',textContent:'Recent snow'}),el('th',{scope:'colgroup',colSpan:ahead.length,textContent:'Forecast'}),el('td'))]:[];
-  const panes=el('div',{className:'switch'},...[['past','Recent snow'],['next','Forecast']].map(([k,t])=>{const b=el('button',{textContent:t,onclick(){if(pane===k)return;pane=k;if(sorted!=='name')sorted=k==='past'?-24:168;compare()}});b.setAttribute('aria-pressed',pane===k);return b}));panes.setAttribute('role','group');panes.setAttribute('aria-label','Snow to show');
-  $('compare').replaceChildren(el('div',{className:'row'},el('div',{className:'heading'},el('h2',{textContent:'Snow totals'}),helpButton('table')),...(both?[]:[panes]),tableModel,rangeButton(),el('div',{className:'row tools'},byRegion,...(all?[]:[el('button',{textContent:'Clear list',onclick:clearList})]),heights)),...(phone.matches&&!knowsHold?[el('p',{className:'soft held',textContent:'Press and hold a place to '+(all?'add or remove it.':'remove it from your list.')})]:[]),el('table',{className:'every '+(both?'eight':pane==='past'?'gone':custom()?'ranged':'')},el('thead',{},...times,head),...bodies),...(all&&!brief?[el('p',{className:'soft',textContent:briefFailed?'Could not load all ski areas. Try refreshing the page.':'Loading all ski areas…'})]:[]),...(lineKey!=='best'&&lineFiles[lineKey]&&!lineFiles[lineKey].data?[el('p',{className:'soft',textContent:lineFiles[lineKey].failed?`Could not load ${modelName(lineKey)} for some places. Choose it again in a moment.`:`Loading ${modelName(lineKey)}…`})]:[]),
+  const panes=el('div',{className:'switch panes'},...[['past','Recent snow'],['next','Forecast']].map(([k,t])=>{const b=el('button',{textContent:t,onclick(){if(pane===k)return;pane=k;if(sorted!=='name')sorted=k==='past'?-24:168;compare()}});b.setAttribute('aria-pressed',pane===k);return b}));panes.setAttribute('role','group');panes.setAttribute('aria-label','Snow to show');
+  $('compare').replaceChildren(el('div',{className:'bar'},el('h2',{textContent:'Snow totals'}),...(both?[]:[panes]),heights,el('div',{className:'acts'},byRegion,rangeButton())),...(phone.matches&&!knowsHold?[el('p',{className:'soft held',textContent:'Press and hold a place to '+(all?'add or remove it.':'remove it from your list.')})]:[]),el('table',{className:'every '+(both?'eight':pane==='past'?'gone':custom()?'ranged':'')},el('thead',{},...times,head),...bodies),...(all&&!brief?[el('p',{className:'soft',textContent:briefFailed?'Could not load all ski areas. Try refreshing the page.':'Loading all ski areas…'})]:[]),...(lineKey!=='best'&&lineFiles[lineKey]&&!lineFiles[lineKey].data?[el('p',{className:'soft',textContent:lineFiles[lineKey].failed?`Could not load ${modelName(lineKey)} for some places. Choose it again in a moment.`:`Loading ${modelName(lineKey)}…`})]:[]),
     ...(all&&brief?[el('p',{className:'soft',textContent:`All ${byId.size} ski areas and your custom locations.`})]:[]))}
-const tableModel=modelMenu();
+const tableModel=modelMenu();tableModel.id='tablemodel';
 // Phones have no room for a button on each row. Holding a row asks instead, as does a right click or the keyboard's menu key
 let knowsHold=false,holding=false;try{knowsHold=!!localStorage.getItem('ski-hold')}catch{}   // the tip goes away once it was used
 function holdPlace(id){if($('remover').open)return;knowsHold=true;try{localStorage.setItem('ski-hold','1')}catch{}
@@ -531,8 +541,8 @@ function openList(key){viewing=false;$('viewing').hidden=true;listKey=key;listKe
 function saveLists(raw,key=listKey){try{localStorage.setItem('ski-areas',JSON.stringify(raw))}catch{return}openList(key)}
 
 const listPick=dropMenu('List',()=>viewing?['List from a link','Not one of your lists']:[currentList().name,placesOf(mine.length)],()=>[...lists().map(l=>({title:l.name,note:placesOf(l.ids.length),on:!viewing&&l.key===listKey,act:()=>openList(l.key)})),
-  {title:'+ New list',apart:true,act:()=>makeList()},{title:'Manage lists',note:'Rename, merge, export, import or delete',act:()=>manageLists()}]);
-listPick.id='listpick';$('which').after(listPick);
+  {title:'+ New list',apart:true,act:()=>makeList()},...(mine.length?[{title:'Clear this list',note:'Takes every place off it, after asking',act:()=>clearList()}]:[]),{title:'Manage lists',note:'Rename, merge, export, import or delete',act:()=>manageLists()}]);
+listPick.id='listpick';$('which').after(listPick,tableModel);
 // The window for everything else about lists. Each step replaces what it shows
 const listWindow=(title,...kids)=>{$('lister').firstElementChild.replaceChildren(el('h2',{id:'listertitle',textContent:title}),...kids.flat().filter(Boolean));if(!$('lister').open)$('lister').showModal()};
 const push=(textContent,onclick,className='')=>el('button',{textContent,onclick,className}),pushes=(end,...b)=>el('div',{className:'set'+(end?' end':'')},...b.filter(Boolean)),softly=textContent=>el('p',{className:'soft',textContent});
@@ -1134,7 +1144,14 @@ async function canada(m){try{
 }catch{}}
 // The terrain map with heights in the chosen unit, on a map or in a group of layers
 function ground(target){target.ground?.forEach(x=>target.removeLayer(x));target.ground=[topo(),...(units==='ft'?[feetTopo()]:[])];target.ground.forEach(x=>target.addLayer(x));return target}
-const corners=m=>{L.control.zoom({position:'bottomright'}).addTo(m);L.control.scale({position:'bottomright'}).addTo(m)};
+// The credits on one short line: the sources that ask to be named on the map itself, and a button for all of them in full
+const NAMED=[['OpenStreetMap','https://www.openstreetmap.org/copyright','© OpenStreetMap'],['OpenMapTiles','https://www.openmaptiles.org/','OpenMapTiles'],['OpenTopoMap','https://opentopomap.org','OpenTopoMap (CC-BY-SA)'],['EOxCloudless','https://cloudless.eox.at','EOX'],['Copernicus','https://dataspace.copernicus.eu','Copernicus Sentinel']];
+function credits(m){const c=m.attributionControl,fill=c._update;let open=false;c.setPrefix(false);
+  c._update=function(){fill.call(this);const box=this._container;if(!box)return;const text=box.textContent,all=el('div',{className:'allcredits',hidden:!open},...box.childNodes),b=el('button',{textContent:open?'✕':'i',title:open?'Close the credits':'All map credits',onclick(e){e.preventDefault();open=!open;c._update();box.querySelector('button').focus({preventScroll:true})}});
+    b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',open);
+    box.replaceChildren(all,el('div',{className:'brief'},el('span',{},...NAMED.filter(([name])=>text.includes(name)).flatMap(([,href,t],i)=>[...(i?[' · ']:[]),el('a',{href,textContent:t})])),b))};
+  c._update();m.on('movestart',()=>{if(open){open=false;c._update()}})}
+const corners=m=>{credits(m);L.control.zoom({position:'bottomright'}).addTo(m);L.control.scale({position:'bottomright'}).addTo(m)};
 async function snowPictures(group){
   const mine_=++snowAsk;group.clearLayers();dayNote.textContent='';
   // NASA's daily picture: zoomed out, and wherever Sentinel-2 has nothing clear
@@ -1240,10 +1257,11 @@ async function overview(){
   colorPins();
   const move=refit;refit=false;if(mine.length&&(move||added.length&&!(big._fitted&&added.every(id=>big.getBounds().contains(pins[id].getLatLng()))))){big._fitted=true;big.fitBounds(mine.map(id=>pins[id].getLatLng()),{paddingTopLeft:freeSpace()[0].map(x=>x+24),paddingBottomRight:freeSpace()[1].map(x=>x+24),maxZoom:10})}}
 // The title goes back to the map or the table, whichever was used last
+$('tablehelp').onclick=()=>openHelp('table');
 $('home').onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();if(chosen)closePlace();else{big?.closePopup();scrollTo(0,0)}};
 $('views').onclick=()=>{if(chosen){closePlace(()=>$('views').onclick());return}mode=mode==='map'?'table':'map';try{localStorage.setItem('ski-view',mode)}catch{}compare()};
 const fold=on=>{document.body.classList.toggle('folded',on);$('fold').title=on?'Show controls':'Hide controls';$('fold').setAttribute('aria-label',$('fold').title);$('fold').setAttribute('aria-expanded',!on)};
-$('fold').onclick=()=>fold(!document.body.classList.contains('folded'));fold(innerWidth<=760);
+$('fold').onclick=()=>fold(!document.body.classList.contains('folded'));fold(innerWidth<=760||innerHeight<=500);
 function about(){$('about').showModal();$('about').scrollTop=0}
 for(const b of document.querySelectorAll('.more'))b.onclick=about;$('aboutclose').onclick=()=>$('about').close();
 $('which').onclick=()=>{all=!all;try{localStorage.setItem('ski-all',all?'1':'')}catch{}compare()};
@@ -1252,15 +1270,14 @@ $('which').onclick=()=>{all=!all;try{localStorage.setItem('ski-all',all?'1':'')}
 const HELP={
   map:()=>[[[...document.querySelectorAll('.spot:not(.other)'),...document.querySelectorAll('.spot')].find(x=>{const b=x.getBoundingClientRect(),c=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return c&&x.contains(c)})??null,'Ski areas','Each icon shows snow at the elevation and time you chose. Choose one for a quick forecast, then its name for the full one. With all resorts on, the small dots are not on your list.'],
     [null,'Anywhere else','Right-click the map, or press and hold on a phone, for a forecast at that exact spot. You can save it as a custom location.'],
-    ['#views','Table view','Switches between the map and the table.'],['#which','Show all resorts','Shows every ski area, not only the ones on your list.'],['#listpick','Your lists','Chooses which list you see. You can also make, rename, merge, export and delete lists here.'],
+    ['#views','Table','Switches between the map and the table.'],['#which','Show all resorts','Shows every ski area, not only the ones on your list.'],['#listpick','Your lists','Chooses which list you see. You can also make, clear, rename, merge, export and delete lists here.'],
     ['#era','Recent snow, Forecast or Depth','What the icons and the map colors show: snow that already fell, snow to come, or snow on the ground now.'],['#span','Time covered','How many hours or days of snow to add up.'],['#pickmodel','Forecast model','Which weather model to use. The model mix is the best choice for most uses. The table and full forecasts follow it.'],
     ['#heights','Elevation','Which part of the mountain the icons show, for snow and for depth. The map colors are always for the ground at each spot.'],['#mapbar>label','Forecast Overlay','Slide to fade the snow colors in or out.'],['#find','Add places','Type a name to add a ski area, or choose Ski passes to add every resort of a pass.'],['#fold','Hide controls','Makes this panel smaller, so you see more of the map.'],
     ['#overmap .clearview','Show only the map','Hides these controls for a clean look at the map. Tap it again to bring them back.'],['#sync','Sync','Keeps your lists the same on all your devices, with a private code and no account.'],['.asks','About and help','Where the forecasts come from, and this help.'],['#overmap .leaflet-control-layers','Base map','Terrain, satellite or recent snow cover, with ski runs, roads, names and contour lines. Also sets feet or meters.'],['#overmap .leaflet-control-zoom','Zoom','Closer in, names and ski runs appear.'],['#legend','Colors','Inches of snow for each color, on the map and on the icons.']],
   table:()=>[['#compare tbody tr:not(.region) th','Places','Choose a place for its graphs of snow, temperature and wind, plus conditions there now.'+(phone.matches?' Press and hold it to add it to your list or remove it. With all resorts shown, the ones on your list are highlighted.':'')],['#compare thead tr:last-child','Columns','Choose a column to sort by it. Depth is the snow on the ground now, recent snow already fell, and forecast is still to come.'],
     ['#compare tbody tr:not(.region) td.sum','Amounts','Inches of snow. Small numbers show the range between forecasts. The bar has the same colors as the map.'],['#compare td.act button','Add or remove','− takes a place off your list, after asking. + adds it.'],
-    ['#rangepick','Select range','Adds a column with the snow between any two times. Clear range takes it away again.'],['#compare .drop','Forecast model','Which weather model the table uses. Full forecasts, their graphs and the map follow it. The model mix is the best choice for most uses.'],['#compare .tools .switch','Elevation','Amounts for the base, the middle or the upper mountain.'],['#compare .row>.switch','Recent snow or Forecast','Switches the columns between snow that already fell, with depth, and snow to come.'],
-    ['#compare .tools>button','Group by state/province','Puts places under a heading for each state or province. Choose a heading to hide or show its places.'],['#compare .tools>button+button','Clear list','Takes every place off this list, after asking.'],
-    ['#listpick','Your lists','Chooses which list you see. You can also make, rename, merge, export and delete lists here.'],['#views','Map view','Switches between the table and the map.'],['#which','Show all resorts','Shows every ski area, not only the ones on your list.'],['#find','Add places','Type a name to add a ski area, or choose Ski passes to add every resort of a pass.'],['#sync','Sync','Keeps your lists the same on all your devices, with a private code and no account.']],
+    ['#rangepick','Select range','Adds a column with the snow between any two times. Clear range takes it away again.'],['#tablemodel','Forecast model','Which weather model the table uses. Full forecasts, their graphs and the map follow it. The model mix is the best choice for most uses.'],['#compare .sides','Elevation','Amounts for the base, the middle or the upper mountain.'],['#compare .panes','Recent snow or Forecast','Switches the columns between snow that already fell, with depth, and snow to come.'],
+    ['#grouper','Group places','Puts places under a heading for each state or province. Choose a heading to hide or show its places.'],['#listpick','Your lists','Chooses which list you see. You can also make, clear, rename, merge, export and delete lists here.'],['#views','Map','Switches between the table and the map.'],['#which','Show all resorts','Shows every ski area, not only the ones on your list.'],['#find','Add places','Type a name to add a ski area, or choose Ski passes to add every resort of a pass.'],['#sync','Sync','Keeps your lists the same on all your devices, with a private code and no account.']],
   place:()=>{const box=document.getElementById('a-'+chosen),q=x=>box?.querySelector(x),sect=t=>[...box?.querySelectorAll('.sect')??[]].find(x=>x.querySelector('h3').textContent===t);
     return [[q('.back'),'Back','Returns to your list or the map.'],[q('header .set'),'Add or remove','Puts this place on your list or takes it off. Custom locations can be edited.'],[q('.sect .drop'),'Forecast model','Which weather model this page uses. It is the same choice as in the table and on the map.'],
       [q('table.rise'),'Snow forecast','New snow from now at three elevations, with the range between forecasts below each amount.'],[q('table.ago'),'Recent snow','Snow that fell in the last 72, 48 and 24 hours.'],[q('.span .switch'),'Elevation','Which part of the mountain the graphs show.'],[q('.span .switch+.switch'),'Time shown','How far ahead the graphs go.'],

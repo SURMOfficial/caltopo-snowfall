@@ -34,7 +34,7 @@ public class Main extends Activity {
     ValueCallback<Uri[]> choosing;  // the page waiting for a file
     boolean failed;
     boolean full;                   // the map is showing, which fills the whole screen
-    volatile int top;               // room the camera needs at the top then, in the page's pixels
+    volatile int top, left, right;  // room the camera needs on each side then, in the page's pixels
 
     static boolean ours(Uri to) {
         return "https".equals(to.getScheme()) && "surmofficial.github.io".equals(to.getHost())
@@ -57,7 +57,7 @@ public class Main extends Activity {
         page.setWebChromeClient(new Chrome());
         FrameLayout frame = new FrameLayout(this);
         frame.addView(page);
-        // The page stays clear of the bars, the camera and the keyboard. Its map goes up to the top edge,
+        // The page stays clear of the bars, the camera and the keyboard. Its map goes up to every edge,
         // and there the page itself keeps its buttons clear of the camera, see room()
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams w = getWindow().getAttributes();
@@ -68,14 +68,16 @@ public class Main extends Activity {
         frame.setOnApplyWindowInsetsListener((v, in) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(i.left, full ? 0 : i.top, i.right, i.bottom);
-                room(full ? i.top : 0);
+                v.setPadding(full ? 0 : i.left, full ? 0 : i.top, full ? 0 : i.right, i.bottom);
+                if (full) room(i.top, i.left, i.right); else room(0, 0, 0);
                 return WindowInsets.CONSUMED;
             }
-            int camera = Build.VERSION.SDK_INT >= 28 && in.getDisplayCutout() != null ? in.getDisplayCutout().getSafeInsetTop() : 0;
-            int above = Math.max(camera, in.getSystemWindowInsetTop());
-            v.setPadding(in.getSystemWindowInsetLeft(), full ? 0 : above, in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
-            room(full ? above : 0);
+            boolean camera = Build.VERSION.SDK_INT >= 28 && in.getDisplayCutout() != null;
+            int above = Math.max(camera ? in.getDisplayCutout().getSafeInsetTop() : 0, in.getSystemWindowInsetTop());
+            int before = Math.max(camera ? in.getDisplayCutout().getSafeInsetLeft() : 0, in.getSystemWindowInsetLeft());
+            int after = Math.max(camera ? in.getDisplayCutout().getSafeInsetRight() : 0, in.getSystemWindowInsetRight());
+            v.setPadding(full ? 0 : before, full ? 0 : above, full ? 0 : after, in.getSystemWindowInsetBottom());
+            if (full) room(above, before, after); else room(0, 0, 0);
             return in.consumeSystemWindowInsets();
         });
         setContentView(frame);
@@ -99,11 +101,12 @@ public class Main extends Activity {
     /** They can come back with the keyboard or another window */
     @Override public void onWindowFocusChanged(boolean here) { super.onWindowFocusChanged(here); if (here && full) setBars(); }
 
-    void room(int pixels) {
-        int now = (int) Math.ceil(pixels / getResources().getDisplayMetrics().density);
-        if (now == top) return;
-        top = now;
-        page.evaluateJavascript("globalThis.cameraRoom?.(" + now + ")", null);
+    void room(int above, int before, int after) {
+        float d = getResources().getDisplayMetrics().density;
+        int t = (int) Math.ceil(above / d), l = (int) Math.ceil(before / d), r = (int) Math.ceil(after / d);
+        if (t == top && l == left && r == right) return;
+        top = t; left = l; right = r;
+        page.evaluateJavascript("globalThis.cameraRoom?.(" + t + "," + l + "," + r + ")", null);
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -167,6 +170,8 @@ public class Main extends Activity {
     /** What the page can ask of the app. Only the page itself is ever shown here, see ours(). */
     class Bridge {
         @JavascriptInterface public int top() { return top; }
+        @JavascriptInterface public int left() { return left; }
+        @JavascriptInterface public int right() { return right; }
 
         @JavascriptInterface public void full(boolean on) {
             runOnUiThread(() -> {
