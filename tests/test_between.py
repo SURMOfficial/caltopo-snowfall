@@ -3,6 +3,7 @@ import json
 import os
 import shutil
 import subprocess
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -106,3 +107,14 @@ def test_packing_survives_any_numbers():
     raw = np.frombuffer(gzip.decompress(tiles.pack(tiles.corners(a))), "uint8").reshape(2, -1)
     v = (raw[0] | raw[1].astype("uint16") << 8).reshape(258, 258)
     assert (np.cumsum(np.cumsum(v, axis=0, dtype="uint16"), axis=1, dtype="uint16") == a).all()
+
+
+def test_the_page_reads_the_number_files(tmp_path):
+    """The page reads the snow depth and recent snow of a spot from these files"""
+    a = np.random.default_rng(1).integers(0, 65536, (258, 258))
+    (tmp_path / "a.bin").write_bytes(tiles.pack(tiles.corners(a)))
+    code = "require('./snow.js');snowMap.grid(require('fs').readFileSync(process.argv[1])).then(v=>console.log(JSON.stringify([...v])))"
+    out = subprocess.run(["node", "-e", code, str(tmp_path / "a.bin")], capture_output=True, text=True, check=True).stdout
+    assert (np.array(json.loads(out)).reshape(258, 258) == a).all()
+    page = Path("ski.html").read_text("utf8")
+    assert page.count("snowMap.grid(") == 2 and "new Uint16Array(b)" not in page
