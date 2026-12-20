@@ -107,9 +107,11 @@ globalThis.snowMap = (() => {
       return [(P.y0 + rho0 - rho * Math.cos(turn) - f) / e - .5, (P.x0 + rho * Math.sin(turn) - c) / a - .5] };
   }
 
-  // The snow between any two times, from the files of ranges.py. homes: their folders, the first one wins where they overlap
-  function range(homes, { bands, colors }, options) {
-    const DETAIL = 8, rgba = new Uint32Array([0, ...colors.map(c => (165 << 24 | parseInt(c.slice(5, 7), 16) << 16 | parseInt(c.slice(3, 5), 16) << 8 | parseInt(c.slice(1, 3), 16)) >>> 0)]);
+  // The snow between any two times, from the files of between.py. homes: their folders, the first one wins where they overlap.
+  // points: what point.js made for each of them, for the close view of single models
+  function range(homes, { bands, colors }, options, points = []) {
+    const DETAIL = 8, MODEL_DETAIL = 9,   // a model's squares are larger to load, so the far view goes on a little longer
+       rgba = new Uint32Array([0, ...colors.map(c => (165 << 24 | parseInt(c.slice(5, 7), 16) << 16 | parseInt(c.slice(3, 5), 16) << 8 | parseInt(c.slice(1, 3), 16)) >>> 0)]);
     const edges = bands.map(b => b - .025);   // half of what the amounts are rounded to, so that the edge of light snow does not follow the cells
     const ask = async url => { const r = await fetch(url); if (!r.ok) throw Error(url + " " + r.status); return r };
     const keep = (cache, most, key, make) => {
@@ -119,13 +121,14 @@ globalThis.snowMap = (() => {
       if (cache.size > most) cache.delete(cache.keys().next().value);
       return got;
     };
-    const areas = homes.map(home => {
-      const wholes = new Map(), squares = new Map();
+    const areas = homes.map((home, n) => {
+      const wholes = new Map(), squares = new Map(), single = new Map();
       let index;
       const ready = () => index ??= fetch(home + "index.json", { cache: "no-cache" }).then(r => { if (!r.ok) throw Error(home + " " + r.status); return r.json() })
         .then(ix => ({ ...ix, at: projector(ix), from: +new Date(ix.start), has: new Set(ix.tiles), v: "?v=" + encodeURIComponent(ix.start) })).catch(e => { index = undefined; throw e });
       return { ready,
-        whole: (ix, i) => keep(wholes, 10, i, async () => fill(await unpack(await (await ask(`${home}all-${i}.bin${ix.v}`)).arrayBuffer()), ix.wide[1])),
+        whole: (ix, i, model = "all") => keep(wholes, 16, model + i, async () => fill(await unpack(await (await ask(`${home}${model}-${i}.bin${ix.v}`)).arrayBuffer()), ix.wide[1])),
+        model: (name, model) => keep(single, 32, model + name, () => points[n].totals(name, model)),
         square: (ix, name) => keep(squares, 48, name, async () => {   // every step of one square
           const v = await unpack(await (await ask(`${home}${name}.bin${ix.v}`)).arrayBuffer()), n = ix.tile ** 2, all = new Uint16Array(v.length + n);
           for (let i = n; i < all.length; i++) all[i] = all[i - n] + v[i - n];
@@ -133,37 +136,68 @@ globalThis.snowMap = (() => {
         }) };
     });
     // The steps around a moment, and how much of each
-    function parts(ix, time) {
-      const h = Math.min(Math.max((time - ix.from) / 36e5, 0), ix.hours.at(-1));
-      let i = 0; while (i < ix.hours.length - 2 && ix.hours[i + 1] <= h) i++;
-      const f = (h - ix.hours[i]) / (ix.hours[i + 1] - ix.hours[i]);
+    const hourOf = (ix, time) => Math.min(Math.max((time - ix.from) / 36e5, 0), ix.hours.at(-1));
+    function parts(ix, time) { return around(ix.hours, hourOf(ix, time)) }
+    function around(hours, h) {
+      let i = 0; while (i < hours.length - 2 && hours[i + 1] <= h) i++;
+      const f = (h - hours[i]) / (hours[i + 1] - hours[i]);
       return [[i, 1 - f], [i + 1, f]].filter(p => p[1] > 1e-6);
     }
     const inches = new Map();   // the far view's numbers for the chosen times, so that its tiles share them
-    function far(area, ix, [from, to]) {
-      return keep(inches, 4, homes[areas.indexOf(area)] + from + "/" + to, async () => {
+    // A single model's running total in the far view. Inside the first steps it grows as the best estimate does; after its last one, as much
+    async function modelFar(area, ix, model, time) {
+      const hours = ix.models[model], last = hours.at(-1), h = hourOf(ix, time);
+      const mix = async h => {
+        const [[v, w], [u, x] = [v, 0]] = await Promise.all(around(ix.hours, h).map(async ([i, w]) => [await area.whole(ix, i), w]));
+        return i => v[i] * w + u[i] * x;
+      };
+      if (h > last) {
+        const [end, now, then] = await Promise.all([area.whole(ix, hours.length - 1, model), mix(h), mix(last)]);
+        return i => end[i] + now(i) - then(i);
+      }
+      const got = around(hours, h), sheets = await Promise.all(got.map(([i]) => area.whole(ix, i, model)));
+      if (got.length < 2) return i => sheets[0][i];
+      const [a, b] = got.map(([i]) => hours[i]), f = got[1][1];
+      if (!ix.hours.includes(a + 1)) return i => sheets[0][i] * (1 - f) + sheets[1][i] * f;
+      const [now, start, end] = await Promise.all([h, a, b].map(mix));
+      return i => { const all = end(i) - start(i); return sheets[0][i] + (sheets[1][i] - sheets[0][i]) * (all > 2 ? (now(i) - start(i)) / all : f) };
+    }
+    function far(area, ix, [from, to, model]) {
+      return keep(inches, 4, homes[areas.indexOf(area)] + from + "/" + to + model, async () => {
+        if (model) {
+          const [b, a] = await Promise.all([to, from].map(t => modelFar(area, ix, model, t))), out = new Float32Array(ix.wide[0] * ix.wide[1]);
+          for (let i = 0; i < out.length; i++) out[i] = (b(i) - a(i)) * ix.unit;
+          return { data: out, wide: ix.wide[1], high: ix.wide[0], top: 0, left: 0, step: ix.coarse };
+        }
         const all = await Promise.all([...parts(ix, to), ...parts(ix, from).map(([i, w]) => [i, -w])].map(async ([i, w]) => [await area.whole(ix, i), w * ix.unit]));
         const out = new Float32Array(all[0][0].length);
         for (const [v, w] of all) for (let i = 0; i < out.length; i++) out[i] += v[i] * w;
         return { data: out, wide: ix.wide[1], high: ix.wide[0], top: 0, left: 0, step: ix.coarse };
       });
     }
-    async function near(area, ix, [from, to], r0, r1, c0, c1) {
-      const S = ix.tile, wide = c1 - c0 + 1, high = r1 - r0 + 1, data = new Float32Array(wide * high), use = [...parts(ix, to), ...parts(ix, from).map(([i, w]) => [i, -w])], jobs = [];
-      for (let a = Math.floor(r0 / S); a <= Math.floor(r1 / S); a++) for (let b = Math.floor(c0 / S); b <= Math.floor(c1 / S); b++) if (ix.has.has(a + "-" + b)) jobs.push([a, b, area.square(ix, a + "-" + b)]);
-      for (const [a, b, job] of jobs) {
-        const v = await job;
-        for (const [i, w] of use) for (let r = Math.max(r0, a * S); r <= Math.min(r1, a * S + S - 1); r++) for (let c = Math.max(c0, b * S); c <= Math.min(c1, b * S + S - 1); c++)
-          data[(r - r0) * wide + c - c0] += v[(i * S + r - a * S) * S + c - b * S] * w * ix.unit;
+    async function near(area, ix, [from, to, model], r0, r1, c0, c1) {
+      const S = ix.tile, wide = c1 - c0 + 1, high = r1 - r0 + 1, data = new Float32Array(wide * high), jobs = [];
+      const add = (v, use, unit, a, b) => { for (const [i, w] of use) for (let r = Math.max(r0, a * S); r <= Math.min(r1, a * S + S - 1); r++) for (let c = Math.max(c0, b * S); c <= Math.min(c1, b * S + S - 1); c++)
+        data[(r - r0) * wide + c - c0] += v[(i * S + r - a * S) * S + c - b * S] * w * unit };
+      const less = all => all.map(([i, w]) => [i, -w]), last = model && ix.models[model].at(-1), [h0, h1] = [from, to].map(t => hourOf(ix, t));
+      let use = [...parts(ix, to), ...less(parts(ix, from))];
+      if (model) {   // up to its last hour the model, after that the best estimate
+        use = h1 > last ? [...parts(ix, to), ...less(around(ix.hours, Math.max(h0, last)))] : [];
+        const own = [];
+        if (h0 < last) for (let a = Math.floor(r0 / S); a <= Math.floor(r1 / S); a++) for (let b = Math.floor(c0 / S); b <= Math.floor(c1 / S); b++) own.push([a, b, area.model(a + "-" + b, model)]);
+        for (const [a, b, job] of own) { const got = await job; if (got) add(got.data, [...around(got.hours, Math.min(h1, last)), ...less(around(got.hours, h0))], 1, a, b) }
+        if (!use.length) return { data, wide, high, top: r0, left: c0, step: 1 };
       }
+      for (let a = Math.floor(r0 / S); a <= Math.floor(r1 / S); a++) for (let b = Math.floor(c0 / S); b <= Math.floor(c1 / S); b++) if (ix.has.has(a + "-" + b)) jobs.push([a, b, area.square(ix, a + "-" + b)]);
+      for (const [a, b, job] of jobs) add(await job, use, ix.unit, a, b);
       return { data, wide, high, top: r0, left: c0, step: 1 };
     }
     const STEP = 16, N = 256 / STEP + 1;
-    async function picture({ x, y, z }, span) {
+    async function picture({ x, y, z }, [from, to, asked]) {
       const world = 2 ** z, lon = t => t / world * 360 - 180, lat = t => Math.atan(Math.sinh(Math.PI * (1 - 2 * t / world))) * 180 / Math.PI;
       const sheets = [];
       for (const area of areas) {
-        const ix = await area.ready(), rows = new Float64Array(N * N), cols = new Float64Array(N * N), [H, W] = ix.shape;
+        const ix = await area.ready(), model = ix.models?.[asked] && asked, span = [from, to, model], rows = new Float64Array(N * N), cols = new Float64Array(N * N), [H, W] = ix.shape;
         let r0 = Infinity, r1 = -Infinity, c0 = Infinity, c1 = -Infinity, whole = true;
         for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
           const [r, c] = ix.at(lat(y + j * STEP / 256), lon(x + i * STEP / 256));
@@ -172,7 +206,7 @@ globalThis.snowMap = (() => {
         }
         if (!(r1 < 0 || c1 < 0 || r0 > H - 1 || c0 > W - 1)) {
           const cut = (v, n) => Math.min(Math.max(Math.floor(v), 0), n - 1);
-          sheets.push({ rows, cols, H, W, from: z < DETAIL ? await far(area, ix, span) : await near(area, ix, span, cut(r0, H), cut(r1 + 1, H), cut(c0, W), cut(c1 + 1, W)) });
+          sheets.push({ rows, cols, H, W, from: z < (model ? MODEL_DETAIL : DETAIL) ? await far(area, ix, span) : await near(area, ix, span, cut(r0, H), cut(r1 + 1, H), cut(c0, W), cut(c1 + 1, W)) });
         }
         if (whole) break;
       }
@@ -205,8 +239,8 @@ globalThis.snowMap = (() => {
         if (canvas.span === span) canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(got.buffer), 256, 256), 0, 0);
       },
       // New times, painted over the tiles that are there, so the map does not blink
-      setSpan(from, to) {
-        this.span = [from, to];
+      setSpan(from, to, model) {
+        this.span = [from, to, model];
         return Promise.all(Object.values(this._tiles ?? {}).map(t => this._paint(t.el, t.coords).catch(() => this.fire("tileerror"))));
       }
     });

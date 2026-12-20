@@ -343,7 +343,7 @@ const byId=new Map(),info=id=>spot(id)||byId.get(id),label=a=>a.name+(a.region?'
 // The forecast for any point comes in two parts: one for the lower 48 and southern Canada, one for Alaska and northwestern Canada
 const point=(()=>{const part=dir=>createPoint(async url=>{const r=await fetch('data/any/'+dir+url,url.endsWith('index.json')?{cache:'no-cache'}:{});if(!r.ok)throw Error(url+' '+r.status);return r.arrayBuffer()}),main=part(''),north=part('ak/');
   const pick=async(lat,lon)=>await main.covered(lat,lon)?main:lat>50&&await north.covered(lat,lon).catch(()=>false)?north:null,use=name=>async(lat,lon,x)=>(await pick(lat,lon)??main)[name](lat,lon,x);
-  return {ready:main.ready,covered:async(lat,lon)=>!!await pick(lat,lon),forecast:use('forecast'),air:use('air'),lift:use('lift')}})();
+  return {ready:main.ready,areas:[main,north],covered:async(lat,lon)=>!!await pick(lat,lon),forecast:use('forecast'),air:use('air'),lift:use('lift')}})();
 // The same choice as near() in gauges.py
 async function gaugesNear(a){const list=await fetch('data/gauges.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),rad=Math.PI/180;
   return list&&list.map(g=>({...g,miles:3959*Math.hypot((g.lon-a.lon)*rad*Math.cos(a.lat*rad),(g.lat-a.lat)*rad)}))
@@ -1030,10 +1030,11 @@ for(const [k,name] of SIDES){const b=el('button',{textContent:name,onclick(){hei
 const overlayLook=()=>({zIndex:5,opacity:$('fade').value/100,minZoom:3,maxZoom:17,bounds:layers.alaska?[[24,-180],[72,-59]]:[[24,-138.5],[57.2,-59]]});
 const overlayFailed=()=>{$('mapsay').textContent='Some of the snowfall layer could not be loaded. Try again in a moment.'};
 // The colors for the times on the slider: worked out here, from the running totals of between.py
-function drawRange(){$('period').hidden=false;$('mapsay').textContent=lineKey==='best'?'':`For chosen times the map colors show the model mix. The icons show ${modelName(lineKey)}.`;
+function drawRange(){$('period').hidden=false;const times=pickedTimes(),own=lineKey==='best'?undefined:lineKey,ends=own&&own!=='gefs'&&+new Date(layers.models.find(m=>m.prefix===(own==='nbm'?'':own+'-'))?.end[7]);
+  $('mapsay').textContent=ends&&times[1]>ends?`After ${new Date(ends).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})} the map colors follow the 15-day outlook.`:'';
   $('period').textContent=`The map colors show new snow, in ${unitName()}, from ${pickedName()}. Choose a place, or ${matchMedia('(pointer:coarse)').matches?'press and hold':'right-click'} any spot, for a quick forecast. With Show all resorts on, smaller dots are ski areas that are not in your list.`;
-  if(!overlay?.setSpan){overlay?.remove();overlay=snowMap.range(['data/any/between/',...(layers.alaska?['data/any/ak/between/']:[])],layers,overlayLook());overlay.span=pickedTimes();overlay.on('tileerror',overlayFailed).addTo(big)}
-  else overlay.setSpan(...pickedTimes());
+  if(!overlay?.setSpan){overlay?.remove();overlay=snowMap.range(['data/any/between/',...(layers.alaska?['data/any/ak/between/']:[])],layers,overlayLook(),point.areas);overlay.span=[...times,own];overlay.on('tileerror',overlayFailed).addTo(big)}
+  else overlay.setSpan(...times,own);
   colorPins()}
 function drawOverlay(){if(era==='next'&&custom()){drawRange();return}
   const p=layers.past,m=ago()?{prefix:'past-',start:new Date(new Date(p.end)-(-span)*DAY),end:{[-span]:p.end}}:layers.models[model],d=Math.abs(span),t=x=>new Date(x).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric'});
@@ -1059,7 +1060,7 @@ function setUpOverlay(){
   if(eras.length>1)$('era').append(...eras.map(([v,textContent])=>{const b=el('button',{textContent,onclick(){if(v===era)return;open_(false);spans[era]=span;era=v;span=spans[v]??spans.next;big?.closePopup();show()}});b.dataset.v=v;return b}));
   else $('era').textContent='New snow over the next';
   const order=layers.models.map((_,i)=>i).sort((a,b)=>(b===model)-(a===model));   // the mix first
-  $('models').append(...order.map(i=>{const m=layers.models[i],b=el('button',{onclick(){usual=model=i;if(!ends()[span])span=ends()[7]?'7':Object.keys(ends())[0];open_(false);show();setLine(TEXT[m.prefix]?.[0]??'best',true);$('model').focus()}},el('i'),el('span',{},m.name,el('small',{textContent:TEXT[m.prefix]?.[1]??''})));
+  $('models').append(...order.map(i=>{const m=layers.models[i],b=el('button',{onclick(){usual=model=i;if(!ends()[span])span=ends()[7]?'7':Object.keys(ends())[0];open_(false);setLine(TEXT[m.prefix]?.[0]??'best',true);show();$('model').focus()}},el('i'),el('span',{},m.name,el('small',{textContent:TEXT[m.prefix]?.[1]??''})));
     b.dataset.v=i;b.style.setProperty('--k',`var(--${TEXT[m.prefix]?.[0]??'ink2'})`);return b}));
   $('model').onclick=()=>open_($('models').hidden);
   $('pick').onkeydown=e=>{if(e.key==='Escape'&&!$('models').hidden){open_(false);$('model').focus()}};
