@@ -106,9 +106,9 @@ globalThis.featureLayer = (() => {
   // Contour lines alone, to lay over satellite pictures: light with a dark edge, so they show on snow and on forest
   const level = (major, minor) => ["match", ["get", "level"], 1, major, minor], onPhoto = paint => ({ type: "line", source: "contours", "source-layer": "contours", layout: { "line-join": "round" }, paint });
   const contourStyle = (source, unit) => ({ version: 8, glyphs: styleFor().glyphs, sources: { contours: lines(source, unit) }, layers: [
-    { id: "contour-edge", ...onPhoto({ "line-color": "#14100a", "line-opacity": level(.5, .24), "line-width": level(2.8, 1.8) }) },
-    { id: "contour", ...onPhoto({ "line-color": "#ffe9bd", "line-opacity": level(.9, .4), "line-width": level(1.2, .7) }) },
-    { ...numbers(unit), paint: { "text-color": "#fff1d2", "text-halo-color": "rgba(10,14,22,.85)", "text-halo-width": 1.3, "text-halo-blur": .4 } }] });
+    { id: "contour-edge", ...onPhoto({ "line-color": "#14100a", "line-opacity": level(.55, .28), "line-width": level(2.6, 1.8) }) },
+    { id: "contour", ...onPhoto({ "line-color": "#d5d4d0", "line-opacity": level(.6, .26), "line-width": level(1.1, .7) }) },
+    { ...numbers(unit), paint: { "text-color": "#e6e5e1", "text-halo-color": "rgba(10,14,22,.85)", "text-halo-width": 1.3, "text-halo-blur": .4 } }] });
   const contours = async (pane, unit) => { const source = await terrain(); return over(pane, contourStyle(source, unit)) };
 
   // Downhill ski runs from runs/ (made by runs.py), colored by difficulty: easy, intermediate, advanced, expert, not given
