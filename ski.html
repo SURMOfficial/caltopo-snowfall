@@ -203,7 +203,7 @@ body:not(.full) #top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;mar
 /* A wide window shows the place beside the table. The place scrolls by itself */
 body.split main{max-width:1800px;display:grid;grid-template-columns:minmax(460px,5fr) minmax(0,7fr);column-gap:16px;align-items:start}body.split main>*{grid-column:1/-1}body.split #compare{grid-column:1;min-width:0}
 body.split #cards{grid-column:2;min-width:0;position:sticky;top:calc(12px + var(--top));max-height:calc(100dvh - 24px - var(--top));overflow:auto;overscroll-behavior:contain;padding:0 6px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-body.split .bar{gap:10px}body.split .bar .sides button{padding:5px 8px}body.split .acts button{padding:4px 11px}
+body.split .bar{gap:10px}body.split .bar .panes{margin-left:auto}body.split #compare .bar .sides,body.split .acts{flex:1 1 100%;margin:0}body.split .bar .sides button,body.split .acts button{flex:1 1 0}
 body.split #compare .long{display:none!important}body.split #compare .short{display:inline!important}
 body.split #compare td span{white-space:nowrap;font-size:.6875rem}
 body.split #cards header{position:sticky;top:-2px;z-index:3;margin:0 -6px 12px;padding:10px 6px 8px;background:var(--page)}
