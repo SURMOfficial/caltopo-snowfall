@@ -3,7 +3,9 @@
 Worked out from the files spots.py makes, with the same sums as point.js at each cell's own height. The page (snow.js)
 subtracts one time from another. Two kinds of files, both packed by tiles.pack:
   all-<step>.bin   the whole grid at one step, 2 x 2 cells averaged, for the far zooms
-  <row>-<col>.bin  one map square with every step, at full detail, for the close ones"""
+  <row>-<col>.bin  one map square with every step, at full detail, for the close ones
+Each model gets files like all-<step>.bin, named <model>-<step>.bin, at fewer steps and only for the first week: after it
+the page adds what the best estimate adds. Close up, the page works a model out itself, with totals() of point.js."""
 import gzip
 import json
 from concurrent.futures import ProcessPoolExecutor
@@ -59,8 +61,20 @@ def steps(index):
     return [*range(early + 1), *range(early + 3, 6 * index["week"] + 1, 3), *range(6 * index["week"] + 6, last + 1, 6)]
 
 
+def model_steps(index):
+    """{model: hours with a file}: every 6, and every 3 after the hourly part for the models that know the halves"""
+    six, early = range(0, 6 * index["week"] + 1, 6), 6 * timing.EARLY
+    return {m: [*six] for m in ("nbm", *(["gefs"] if index.get("gefs") else []))} | {
+        m: [*range(0, early, 6), *range(early, 6 * index["week"] + 1, 3)] for m in index["models"]}
+
+
 def square(folder, name):
     """Running totals in units of UNIT for one map square: steps x rows x columns"""
+    return _square(folder, name)[0]
+
+
+def _square(folder, name):
+    """The same, and {model: running totals in inches at its model_steps}"""
     folder = Path(folder)
     index = json.loads((folder / "index.json").read_text())
     grids, data = read(folder / f"{name}.bin")
@@ -96,32 +110,48 @@ def square(folder, name):
             w = inches[s] / len(own) + .001
             part, weight = part + w * _between(half[s - timing.EARLY], *at) / 100, weight + w
         totals += [totals[-1] + best[s] * (part / weight if np.ndim(weight) else .5), totals[-1] + best[s]]
+    alone = {"nbm": np.cumsum([np.zeros((side, side), "float32"), *blend], axis=0)}
+    for m, (inches, at) in own.items():
+        half, sums = data.get(f"{m}-half"), [np.zeros((side, side), "float32")]
+        for s in range(week):
+            if s >= timing.EARLY:
+                known = half is not None and half[s - timing.EARLY].max() <= 100
+                sums.append(sums[-1] + inches[s] * (_between(half[s - timing.EARLY], *at) / 100 if known else .5))
+                sums.append(sums[-2] + inches[s])
+            else:
+                sums.append(sums[-1] + inches[s])
+        alone[m] = np.stack(sums)
     if index.get("gefs"):
         g, block, last = index["gefs"]["grid"], index["block"], index["gefs"]["steps"]
         gx, gy = (lon - g[0]) / g[2] - .5, (lat - g[1]) / g[3] - .5
         column, line = np.floor(gx / block).astype(int), np.floor(gy / block).astype(int)
-        later = np.zeros((last - week, side, side), "float32")
-        ratios = np.stack([ratio(s) for s in range(week + 1, last + 1)])
+        later = np.zeros((last, side, side), "float32")
+        ratios = np.stack([ratio(s) for s in range(1, last + 1)])
         for j, i in {*zip(line.ravel().tolist(), column.ravel().tolist())}:
             mask = (line == j) & (column == i)
             part = read(folder / f"gefs-{j}-{i}.bin")[1]
             at = gx[mask] - i * block, gy[mask] - j * block
-            snow, rain = (_between(part[f][week:], *at) for f in ("snow", "precip"))
-            water = _water(snow, rain, _between(part["temp"][week:], *at)[:, None], here("gefs-wetter")[0][mask], here("gefs-higher")[0][mask])
+            snow, rain = (_between(part[f], *at) for f in ("snow", "precip"))
+            water = _water(snow, rain, _between(part["temp"], *at)[:, None], here("gefs-wetter")[0][mask], here("gefs-higher")[0][mask])
             later[:, mask] = water.mean(axis=1) * ratios[:, mask]
-        for inches in later:
+        alone["gefs"] = np.cumsum([np.zeros((side, side), "float32"), *later[:week]], axis=0)
+        for inches in later[week:]:
             totals.append(totals[-1] + inches)
     whole = np.rint(np.maximum.accumulate(np.stack(totals), axis=0) / UNIT)
-    return np.clip(whole, 0, 65535).astype("uint16")
+    return np.clip(whole, 0, 65535).astype("uint16"), alone
+
+
+def _far(totals):
+    h, w = (n // COARSE for n in totals.shape[1:])
+    return np.rint(totals.reshape(len(totals), h, COARSE, w, COARSE).mean(axis=(2, 4))).astype("uint16")
 
 
 def _job(args):
     folder, out, name = args
-    totals = square(folder, name)
+    totals, alone = _square(folder, name)
     if totals[-1].any():
         (Path(out) / f"{name}.bin").write_bytes(tiles.pack(np.diff(totals.astype("int32"), axis=0)))
-    h, w = (n // COARSE for n in totals.shape[1:])
-    return np.rint(totals.reshape(len(totals), h, COARSE, w, COARSE).mean(axis=(2, 4))).astype("uint16")
+    return _far(totals), {m: _far(np.clip(a / UNIT, 0, 65535)) for m, a in alone.items()}
 
 
 def publish(folder, out, workers=4):
@@ -131,15 +161,19 @@ def publish(folder, out, workers=4):
     out.mkdir(parents=True, exist_ok=True)
     hours, side = steps(index), index["tile"] // COARSE
     high, wide = (-(-n // index["tile"]) * side for n in index["shape"])
-    whole, kept = np.zeros((len(hours), high, wide), "uint16"), []
+    whole, kept, models = np.zeros((len(hours), high, wide), "uint16"), [], model_steps(index)
+    each = {m: np.zeros((len(h), high, wide), "uint16") for m, h in models.items()}
     with ProcessPoolExecutor(workers) as pool:
-        for name, part in zip(index["tiles"], pool.map(_job, [(str(folder), str(out), n) for n in index["tiles"]], chunksize=4)):
+        for name, (part, alone) in zip(index["tiles"], pool.map(_job, [(str(folder), str(out), n) for n in index["tiles"]], chunksize=4)):
             r, c = (int(v) * side for v in name.split("-"))
             whole[:, r:r + side, c:c + side] = part
+            for m, a in alone.items():
+                each[m][:, r:r + side, c:c + side] = a
             if (out / f"{name}.bin").exists():
                 kept.append(name)
-    for i, total in enumerate(whole):
-        (out / f"all-{i}.bin").write_bytes(tiles.pack(tiles.corners(total)))
+    for m, totals in [("all", whole), *each.items()]:
+        for i, total in enumerate(totals):
+            (out / f"{m}-{i}.bin").write_bytes(tiles.pack(tiles.corners(total)))
     (out / "index.json").write_text(json.dumps({k: index[k] for k in ("start", "tile", "projection", "transform", "shape")}
-                                               | {"hours": hours, "unit": UNIT, "coarse": COARSE, "wide": [high, wide], "tiles": kept}, separators=(",", ":")))
+                                               | {"hours": hours, "unit": UNIT, "coarse": COARSE, "wide": [high, wide], "tiles": kept, "models": models}, separators=(",", ":")))
     return len(kept)

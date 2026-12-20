@@ -44,6 +44,19 @@ def test_alaska_fills_only_where_the_main_grid_has_nothing():
     got = tiles._warp(tiles._sources(*both[0], both[1]), 5, int(x) * 256, int(y) * 256, 256, 512)
     assert got[0, 0] == 20 and got[-1, 0] == 5
 
+def test_the_main_grid_turns_into_the_alaska_grid_at_its_edge():
+    main = np.full((200, 300), 4.), "EPSG:4326", from_bounds(-150, 40, -120, 60, 300, 200)   # to 60 north
+    far = np.full((200, 600), 10.), "EPSG:4326", from_bounds(-160, 52, -100, 72, 600, 200)   # from 52 north
+    got = tiles.fade(main, far)[0]
+    middle = got[:, 150]
+    assert middle[0] == 10 and (middle[80:] == 4).all()
+    steps = np.diff(middle)
+    assert (steps <= 1e-5).all() and -steps.min() < .2          # no jump, neither here nor where the other grid ends
+    assert (got[150:] == 4).all() and main[0].max() == 4        # where there is only one grid; and the grid passed in is left alone
+    hole = np.full((200, 600), 10.); hole[:] = np.nan
+    assert (tiles.fade(main, (hole, *far[1:]))[0] == 4).all()
+
+
 def test_the_worker_and_the_dashboard_use_the_same_colors():
     import re
     from pathlib import Path

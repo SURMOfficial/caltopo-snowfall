@@ -158,6 +158,57 @@ globalThis.createPoint = load => {
     const ix = await ready(), [r, c] = cell(ix, lat, lon), T = await file(tileOf(ix, r, c), ix.start), o = (r % ix.tile) * ix.tile + c % ix.tile, here = k => T[k].data[o] * T[k].scale;
     return clip(Math.exp(here("growth") * (metres - here("height"))), .5, 2);
   }
+  // Running totals of one model for a whole map square, for the close view of the map: {hours, data: hours x cells}; null outside.
+  // What forecast() gives at each cell's own height, with the hours inside the steps of clock(). The middle of a cell comes from the projection, backwards
+  async function totals(name, model) {
+    const ix = await ready();
+    if (!ix.tiles.includes(name)) return null;
+    const had = cache.has(name + ix.start), T = await file(name, ix.start), S = ix.tile, n = S * S, W = ix.week, G = model === "gefs", blocks = new Map();
+    if (!had) cache.delete(name + ix.start);   // large; panning around would pile them up
+    if (G ? !ix.gefs : model !== "nbm" && !ix.models.includes(model)) return null;
+    const grid = G ? ix.gefs.grid : T.grids[model], [row, col] = name.split("-").map(v => v * S), P = ix.projection, rad = Math.PI / 180, [a, , c0, , e, f0] = ix.transform;
+    const k = P.polar ? P.r * (1 + Math.sin(P.polar * rad)) : Math.sin(P.lat * rad), t = v => Math.tan(Math.PI / 4 + v * rad / 2) ** k;
+    const F = P.polar ? 0 : P.r * Math.cos(P.lat * rad) * t(P.lat) / k, rho0 = P.polar ? 0 : F / t(P.lat0);
+    const hours = [...Array(6 * EARLY + 1).keys()];
+    for (let h = 6 * EARLY + 3; h <= 6 * W; h += 3) hours.push(h);
+    const data = new Float32Array(hours.length * n), ratios = Array.from({ length: W }, (_, s) => ix.hours.indexOf(Math.min(6 * s + 6, ix.hours.at(-1))) * n);
+    const spot = o => {   // column and row on the model's grid
+      const x = c0 + (col + o % S + .5) * a - P.x0, y = f0 + (row + Math.floor(o / S) + .5) * e - P.y0;
+      let lat, lon;
+      if (P.polar) { lon = P.lon0 + Math.atan2(x, -y) / rad; lat = 90 - 2 * Math.atan(Math.hypot(x, y) / k) / rad }
+      else { lon = P.lon0 + Math.atan2(x, rho0 - y) / rad / k; lat = 2 * Math.atan((F / Math.hypot(x, rho0 - y)) ** (1 / k)) / rad - 90 }
+      if (lon > 0) lon -= 360;
+      return [(lon - grid[0]) / grid[2] - .5, (lat - grid[1]) / grid[3] - .5];
+    };
+    const early = T.early, half = T[`${model}-half`], wetter = T[`${model}-wetter`], higher = T[`${model}-higher`];
+    for (let o = 0; o < n; o++) {
+      let from = T, x, y, snow, rain, temp, knows;
+      if (model !== "nbm") {
+        [x, y] = spot(o);
+        if (G) {
+          const i = Math.floor(x / ix.block), j = Math.floor(y / ix.block), key = `gefs-${j}-${i}`;
+          if (!blocks.has(key)) blocks.set(key, await file(key, ix.start));
+          from = blocks.get(key); x -= i * ix.block; y -= j * ix.block;
+          [snow, rain, temp] = ["snow", "precip", "temp"].map(v => bilinear(from[v], x, y));
+        } else { [snow, rain, temp] = ["snow", "precip", "temp"].map(v => bilinear(T[`${model}-${v}`], x, y)); knows = half && bilinear(half, x, y) }
+      }
+      const w = wetter && wetter.data[o] * wetter.scale, up = higher && higher.data[o] * higher.scale, runs = G ? from.snow.shape[1] : 1;
+      let sum = 0, at = 1;
+      for (let s = 0; s < W; s++) {
+        let more = 0;
+        if (model === "nbm") more = T.nbm.data[s * n + o] * T.nbm.scale;
+        else {
+          const warm = temp(s), extra = share(warm - .0065 * up) - share(warm);   // water(), with what the runs share worked out once
+          for (let i = s * runs; i < (s + 1) * runs; i++) { const r = rain(i); if (r > 0) more += r * clip((r > .0025 ? clip(snow(i) / r, 0, 1) : 0) + extra, 0, 1) }
+          more *= w / 25.4 / runs * T.ratio.data[ratios[s] + o] * T.ratio.scale;
+        }
+        if (s < EARLY) for (let i = 0; i < 5; i++) { const v = early ? early.data[(s * 5 + i) * n + o] * early.scale : 101; data[at++ * n + o] = sum + more * (v > 100 ? (i + 1) / 6 : v / 100) }
+        else { const v = knows ? knows(s - EARLY) : 101; data[at++ * n + o] = sum + more * (v > 100 ? .5 : v / 100) }
+        data[at++ * n + o] = sum += more;
+      }
+    }
+    return { hours, data };
+  }
   const square = async (lat, lon) => cell(await ready(), lat, lon).join();   // for the tests
-  return { ready, covered, forecast, air, lift, square };
+  return { ready, covered, forecast, totals, air, lift, square };
 };

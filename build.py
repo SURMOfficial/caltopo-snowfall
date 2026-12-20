@@ -49,11 +49,13 @@ class Area:
 
 def publish(layer, main, low_high=(), alaska=None, alaska_low_high=()):
     """main, alaska: (inches, crs, transform)"""
+    main = tiles.fade(main, alaska) if alaska else main
     grids = tiles.write_values(*main, SITE / "values" / layer, alaska=alaska)
     count = tiles.render(*main, SITE / "tiles" / layer, alaska=alaska)
     for i, name in enumerate(("low", "high")[:len(low_high)]):
         more = alaska and (alaska_low_high[i], *alaska[1:])
-        tiles.write_values(low_high[i], *main[1:], SITE / "values" / f"{layer}-{name}", tiles.RANGE_ZOOM, more)
+        edge = tiles.fade((low_high[i], *main[1:]), more) if more else (low_high[i], *main[1:])
+        tiles.write_values(*edge, SITE / "values" / f"{layer}-{name}", tiles.RANGE_ZOOM, more)
     print(f"{layer}: {count} tiles, {grids} grids, most snow {np.nanmax(main[0]):.1f} in"
           + (f", Alaska {np.nanmax(alaska[0]):.1f} in" if alaska else ""), flush=True)
 
