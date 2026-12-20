@@ -35,7 +35,7 @@ https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour, 7
 
 **Temperature and wind:** `air.py` publishes the NWS blend's temperature, wind, gusts and cloud cover, plus the GFS's open air at fixed heights, in small files. `point.js` turns them into values at each elevation, including the direction the wind comes from. Readings from nearby stations come straight from api.weather.gov and api.weather.gc.ca.
 
-**Alaska:** the NBM has a separate Alaska grid, which also covers the Yukon and northwestern Canada. `build.py` runs every step on both grids (`Area`) and the maps use Alaska's only where the main one has nothing. The page reads its data from `data/any/ak/`. Snow depth now (SNODAS) does not cover Alaska, though its gauges are used. The model mix was only tested against measured snow in the lower 48.
+**Alaska:** the NBM has a separate Alaska grid, which also covers the Yukon and northwestern Canada. `build.py` runs every step on both grids (`Area`) and the maps use Alaska's only where the main one has nothing, fading into it over the last 64 cells (about 100 miles) because the two often disagree (`fade` in `tiles.py`, and the same in `snow.js`). The page reads its data from `data/any/ak/`. Snow depth now (SNODAS) does not cover Alaska, though its gauges are used. The model mix was only tested against measured snow in the lower 48.
 
 **Snow reports:** `status.py` also reads the snow depth, the last 24, 48 and 72 hours of snow and the season snowfall that the Alterra resorts and Homewood publish. A 0 depth there means not given. Depth can be more than the season's snowfall where snow is made.
 

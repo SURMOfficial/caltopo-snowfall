@@ -110,7 +110,7 @@ globalThis.snowMap = (() => {
   // The snow between any two times, from the files of between.py. homes: their folders, the first one wins where they overlap.
   // points: what point.js made for each of them, for the close view of single models
   function range(homes, { bands, colors }, options, points = []) {
-    const DETAIL = 8, MODEL_DETAIL = 9,   // a model's squares are larger to load, so the far view goes on a little longer
+    const FADE = 64, DETAIL = 8, MODEL_DETAIL = 9,   // a model's squares are larger to load, so the far view goes on a little longer
        rgba = new Uint32Array([0, ...colors.map(c => (165 << 24 | parseInt(c.slice(5, 7), 16) << 16 | parseInt(c.slice(3, 5), 16) << 8 | parseInt(c.slice(1, 3), 16)) >>> 0)]);
     const edges = bands.map(b => b - .025);   // half of what the amounts are rounded to, so that the edge of light snow does not follow the cells
     const ask = async url => { const r = await fetch(url); if (!r.ok) throw Error(url + " " + r.status); return r };
@@ -198,32 +198,36 @@ globalThis.snowMap = (() => {
       const sheets = [];
       for (const area of areas) {
         const ix = await area.ready(), model = ix.models?.[asked] && asked, span = [from, to, model], rows = new Float64Array(N * N), cols = new Float64Array(N * N), [H, W] = ix.shape;
-        let r0 = Infinity, r1 = -Infinity, c0 = Infinity, c1 = -Infinity, whole = true;
+        let r0 = Infinity, r1 = -Infinity, c0 = Infinity, c1 = -Infinity, whole = true, edge = Infinity;   // edge: how close to the sides of this grid
         for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
           const [r, c] = ix.at(lat(y + j * STEP / 256), lon(x + i * STEP / 256));
           rows[k] = r; cols[k] = c; r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c);
           if (!(r >= 0 && c >= 0 && r <= H - 1 && c <= W - 1)) whole = false;
+          edge = Math.min(edge, r, c, H - 1 - r, W - 1 - c);
         }
         if (!(r1 < 0 || c1 < 0 || r0 > H - 1 || c0 > W - 1)) {
           const cut = (v, n) => Math.min(Math.max(Math.floor(v), 0), n - 1);
           sheets.push({ rows, cols, H, W, from: z < (model ? MODEL_DETAIL : DETAIL) ? await far(area, ix, span) : await near(area, ix, span, cut(r0, H), cut(r1 + 1, H), cut(c0, W), cut(c1 + 1, W)) });
         }
-        if (whole) break;
+        if (whole && edge >= FADE) break;
       }
       const out = new Uint32Array(65536);
       for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) {
         const a = j / STEP | 0, b = i / STEP | 0, k = a * N + b, g = (j + .5) / STEP - a, f = (i + .5) / STEP - b;
         const mesh = m => (m[k] * (1 - f) + m[k + 1] * f) * (1 - g) + (m[k + N] * (1 - f) + m[k + N + 1] * f) * g;
+        let v = NaN, main = 0;   // main: how much the first grid counts; it gives way to the next one at its edge, as fade() in tiles.py
         for (const s of sheets) {
           let r = mesh(s.rows), c = mesh(s.cols);
           if (!(r >= 0 && c >= 0 && r <= s.H - 1 && c <= s.W - 1)) continue;
-          const { data, wide, high, top, left, step } = s.from;
+          const r0 = r, c0 = c, { data, wide, high, top, left, step } = s.from, deep = Math.min(Math.min(r, c, s.H - 1 - r, s.W - 1 - c) / FADE, 1);
           r = Math.min(Math.max((r + .5) / step - .5 - top, 0), high - 1); c = Math.min(Math.max((c + .5) / step - .5 - left, 0), wide - 1);
           const p = Math.min(r | 0, Math.max(high - 2, 0)), q = Math.min(c | 0, Math.max(wide - 2, 0)), u = r - p, t = c - q, o = p * wide + q, down = high > 1 ? wide : 0, right = wide > 1 ? 1 : 0;
-          const v = (data[o] * (1 - t) + data[o + right] * t) * (1 - u) + (data[o + down] * (1 - t) + data[o + down + right] * t) * u;
-          let n = 0; while (n < bands.length && v >= edges[n]) n++;
-          out[j * 256 + i] = rgba[n]; break;
+          const own = (data[o] * (1 - t) + data[o + right] * t) * (1 - u) + (data[o + down] * (1 - t) + data[o + down + right] * t) * u;
+          if (v === v) { const share = (1 - main) * Math.min(Math.min(r0, c0, s.H - 1 - r0, s.W - 1 - c0) * 4 / FADE, 1); v += (own - v) * share / Math.max(share + main, 1e-9); break }
+          v = own; main = deep;
+          if (main === 1) break;
         }
+        if (v === v) { let n = 0; while (n < bands.length && v >= edges[n]) n++; out[j * 256 + i] = rgba[n] }
       }
       return out;
     }

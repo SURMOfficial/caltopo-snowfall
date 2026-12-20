@@ -126,6 +126,30 @@ def test_the_map_shows_a_single_model(made):
     assert len(seen) > 3
 
 
+@node
+def test_the_two_grids_fade_into_each_other(tmp_path):
+    """The page blends two grids as tiles.fade does"""
+    from rasterio.transform import Affine as A
+    lcc = {"lat": 25, "lat0": 25, "lon0": -95, "r": 6371200, "x0": 0, "y0": 0}
+    main, other = A(*TRANSFORM)[:6], (A(*TRANSFORM) * A.translation(20, -80))[:6]
+    shape, grids = (256, 256), []
+    for folder, transform, inches in (("a", main, 4.), ("b", other, 30.)):
+        d = tmp_path / folder
+        d.mkdir()
+        for i in range(2):
+            (d / f"all-{i}.bin").write_bytes(tiles.pack(tiles.corners(np.full((128, 128), inches * i / between.UNIT))))
+        (d / "index.json").write_text(json.dumps({"start": RUN.isoformat(), "tile": 64, "projection": lcc, "transform": transform, "shape": shape,
+                                                  "hours": [0, 24], "unit": between.UNIT, "coarse": 2, "wide": [128, 128], "tiles": []}))
+        grids.append((np.full(shape, inches), between.projection(lcc), A(*transform)))
+    want = tiles.fade(*grids)[0]
+    asks = [(r, 128) for r in (2, 10, 20, 30, 40, 50, 60, 70, 100)]
+    out = subprocess.run(["node", "tests/run_between.mjs", f"{tmp_path.as_posix()}/a,b", *(",".join(map(str, (*lat_lon(r, c), 0, 24, 7))) for r, c in asks)],
+                         capture_output=True, text=True, check=True).stdout.split()
+    for (r, c), band in zip(asks, map(int, out)):
+        assert tiles.classify(want[r, c] - .6) <= band <= tiles.classify(want[r, c] + .6), (r, want[r, c], band)
+    assert len(set(out)) > 4
+
+
 def test_the_far_view_is_the_average_of_the_close_one(made):
     index = json.loads((made / "between" / "index.json").read_text())
     high, wide = index["wide"]

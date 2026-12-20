@@ -2,6 +2,7 @@
 import gzip
 import io
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 from math import asinh, floor, pi, radians, tan
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import numpy as np
 from PIL import Image
 from rasterio.transform import from_bounds
 from rasterio.errors import RasterioError
-from rasterio.warp import Resampling, reproject, transform_bounds
+from rasterio.warp import Resampling, reproject, transform as project, transform_bounds
 
 BANDS = [0.1, 1, 2, 4, 6, 8, 12, 18, 24, 36, 48, 72, 100, 150]  # inches, lower edge of each color; a 16-color tile can hold 15 and the transparent one
 COLORS = [(190, 225, 250), (135, 195, 240), (80, 155, 225), (35, 110, 200), (15, 65, 160),
@@ -22,6 +23,7 @@ ALASKA = -179.99, 50, -120, 72   # with the Yukon and northwestern Canada; the s
 EDGE = 20037508.342789244
 BLOCK = 8  # tiles per side drawn together
 VALUES_ZOOM = 7  # detail of the number grids the Cloudflare Worker draws from
+FADE = 64  # cells, about 100 miles, over which the main grid gives way to the Alaska grid at its edge; the same in snow.js
 RANGE_ZOOM = 5  # detail of the low and high numbers, which are only printed
 
 
@@ -63,6 +65,38 @@ def _encode(bands):
 
 # Many tiles are a single color, so draw those once
 SOLID = [_encode(np.full((256, 256), i, "uint8")) for i in range(len(COLORS) + 1)]
+
+
+@lru_cache(maxsize=4)
+def _overlap(shape, crs, transform, other_shape, other_crs, other_transform):
+    """The cells near the main grid's edges that the Alaska grid covers: their rows and columns, where they are on that
+    grid, and how much it counts there: all at the main grid's edge, nothing FADE cells in or at its own edge,
+    which is crossed in a quarter of that so that little of the line is left where the two edges meet."""
+    r, c = np.mgrid[:shape[0], :shape[1]]
+    inside = np.minimum(np.minimum(r, shape[0] - 1 - r), np.minimum(c, shape[1] - 1 - c))
+    r, c = np.nonzero(inside < FADE)
+    main = inside[r, c] / FADE
+    x, y = (np.array(v) for v in project(crs, other_crs, transform.c + (c + .5) * transform.a, transform.f + (r + .5) * transform.e))
+    i, j = (x - other_transform.c) / other_transform.a - .5, (y - other_transform.f) / other_transform.e - .5
+    with np.errstate(invalid="ignore"):
+        ok = (i >= 0) & (j >= 0) & (i < other_shape[1] - 1) & (j < other_shape[0] - 1)
+    r, c, i, j, main = (v[ok] for v in (r, c, i, j, main))
+    own = np.minimum(np.minimum(j, other_shape[0] - 1 - j), np.minimum(i, other_shape[1] - 1 - i)) / FADE
+    own = (1 - main) * np.minimum(own * 4, 1)
+    return r, c, i, j, own / np.maximum(own + main, 1e-9)
+
+
+def fade(main, alaska):
+    """main's amounts, turning into the Alaska grid's toward the edge, so that the map has no step there.
+    main, alaska: (inches, crs, transform)"""
+    (inches, crs, transform), (other, other_crs, other_transform) = main, alaska
+    r, c, i, j, share = _overlap(inches.shape, crs, transform, other.shape, other_crs, other_transform)
+    p, q = i.astype(int), j.astype(int)
+    f, g = i - p, j - q
+    there = (other[q, p] * (1 - f) + other[q, p + 1] * f) * (1 - g) + (other[q + 1, p] * (1 - f) + other[q + 1, p + 1] * f) * g
+    here, out = inches[r, c], np.array(inches, "float32")
+    out[r, c] = np.where(np.isfinite(there) & np.isfinite(here), here * (1 - share) + there * share, here)
+    return out, crs, transform
 
 
 def _warp(sources, z, left, top, w, h):
