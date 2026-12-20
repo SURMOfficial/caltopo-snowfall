@@ -1014,7 +1014,7 @@ function lineFile(name){const f=lineFiles[name]??={};
 const ago=()=>era==='past',deep=()=>era==='depth';
 // The time on the map, in the arrow below the collapsed controls
 function sayTime(){const d=Math.abs(span),n=d<=3?d*24+' hours':d+' days',hour=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric'});
-  $('foldsay').textContent=deep()?'Depth at '+hour(layers.depth):ago()?`Last ${n}, to ${hour(layers.past.end)}`:custom()?pickedName():`Next ${n}, to ${new Date(layers.models[model].end[d]).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}`;foldName()}
+  $('foldsay').textContent=deep()?'Depth at '+hour(layers.depth):ago()?`Last ${n}, to ${hour(layers.past.end)}`:custom()?pickedName():`Next ${n}, to ${new Date(layers.models[model].end[d]??now+d*DAY).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}`;foldName()}
 function colorPins(){if(!layers||!overlay)return;sayTime();
   const m=layers.models[model],hours=span*24,ranged=era==='next'&&custom(),[from,to]=ranged?pickedTimes():[now,now+hours*HOUR],line=ago()||deep()?'best':ranged?lineKey:{'mix-':'best','':'nbm'}[m.prefix]??m.prefix.slice(0,-1);
   for(const b of $('heights').children)b.setAttribute('aria-pressed',b.dataset.k===height);
@@ -1031,12 +1031,12 @@ const overlayLook=()=>({zIndex:5,opacity:$('fade').value/100,minZoom:3,maxZoom:1
 const overlayFailed=()=>{$('mapsay').textContent='Some of the snowfall layer could not be loaded. Try again in a moment.'};
 // The colors for the times on the slider: worked out here, from the running totals of between.py
 function drawRange(){$('period').hidden=false;const times=pickedTimes(),own=lineKey==='best'?undefined:lineKey,ends=own&&own!=='gefs'&&+new Date(layers.models.find(m=>m.prefix===(own==='nbm'?'':own+'-'))?.end[7]);
-  $('mapsay').textContent=ends&&times[1]>ends?`After ${new Date(ends).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})} the map colors follow the 15-day outlook.`:'';
+  $('mapsay').textContent=ends&&times[1]>ends?`After ${new Date(ends).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})} the map colors follow the GEFS average.`:'';
   $('period').textContent=`The map colors show new snow, in ${unitName()}, from ${pickedName()}. Choose a place, or ${matchMedia('(pointer:coarse)').matches?'press and hold':'right-click'} any spot, for a quick forecast. With Show all resorts on, smaller dots are ski areas that are not in your list.`;
   if(!overlay?.setSpan){overlay?.remove();overlay=snowMap.range(['data/any/between/',...(layers.alaska?['data/any/ak/between/']:[])],layers,overlayLook(),point.areas);overlay.span=[...times,own];overlay.on('tileerror',overlayFailed).addTo(big)}
   else overlay.setSpan(...times,own);
   colorPins()}
-function drawOverlay(){if(era==='next'&&custom()){drawRange();return}
+function drawOverlay(){if(era==='next'&&(custom()||!layers.models[model].end[span])){drawRange();return}   // no ready-made picture for these times
   const p=layers.past,m=ago()?{prefix:'past-',start:new Date(new Date(p.end)-(-span)*DAY),end:{[-span]:p.end}}:layers.models[model],d=Math.abs(span),t=x=>new Date(x).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric'});
   overlay?.remove();let broken=false;$('period').hidden=false;$('mapsay').textContent='';
   $('period').textContent=`The map colors show ${ago()?'snow that fell':'new snow'}, in ${unitName()}, from ${t(m.start)} to ${t(m.end[d])}. Choose a place, or ${matchMedia('(pointer:coarse)').matches?'press and hold':'right-click'} any spot, for a quick forecast. With Show all resorts on, smaller dots are ski areas that are not in your list.`;
@@ -1046,28 +1046,29 @@ function drawOverlay(){if(era==='next'&&custom()){drawRange();return}
 function setUpOverlay(){
   drawLegend();
   const days=[...new Set(layers.models.flatMap(m=>Object.keys(m.end)))].sort((a,b)=>a-b),gone=(layers.past?.days??[]).map(d=>String(-d)).sort((a,b)=>a-b),has=d=>layers.models.findIndex(m=>m.end[d]);
-  const TEXT={'mix-':['best','Best all-round. Half NWS blend, half the others'],'':['nbm','The National Weather Service blend'],'ecmwf-':['ecmwf','The European model'],'gfs-':['gfs','The main US model'],'gdps-':['gdps','The Canadian model'],'gefs-':['gefs','The only one that reaches 15 days']};
+  const TEXT={'mix-':['best','Best all-round. Half NWS blend, half the others'],'':['nbm','The National Weather Service blend'],'ecmwf-':['ecmwf','The European model'],'gfs-':['gfs','The main US model'],'gdps-':['gdps','The Canadian model'],'gefs-':['gefs','The average of 31 US runs. Reaches 15 days']},called=m=>m.prefix==='gefs-'?modelName('gefs'):m.name;
   if(!days.includes(span))span=days.at(-1);const spans={past:'-1',next:span};
   model=Math.max(0,layers.models.findIndex(m=>m.prefix==='mix-'));
-  let usual=model;   // not every model has every timespan, so changing one may change the other
-  const open_=on=>{$('models').hidden=!on;$('model').setAttribute('aria-expanded',on)},ends=()=>layers.models[model].end;
-  const step=d=>{const n=Math.abs(d),b=el('button',{textContent:n<=3?n*24+'h':n+' days',onclick(){span=d;if(!ago())picked=[0,d*24];if(!ago())model=layers.models[usual].end[d]?usual:ends()[d]?model:has(d);show();[...$('span').children].find(x=>x.dataset.v===d).focus({preventScroll:true})}});b.dataset.v=d;if(n<=3)b.setAttribute('aria-label',n*24+' hours');return b};
-  const show=()=>{const m=layers.models[model],ranged=era==='next'&&custom();times.hidden=era!=='next';times.update();$('until').textContent=ranged?'':deep()?new Date(layers.depth).toLocaleString([],{weekday:'short',hour:'numeric'}):'to '+(ago()?new Date(layers.past.end).toLocaleString([],{weekday:'short',hour:'numeric'}):new Date(ends()[span]).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}));
+  let usual=model;   // the single models end after a week, so changing the model may change the time, and the other way around
+  const fits=(i,d)=>layers.models[i].end[d]||['mix-','gefs-'].includes(layers.models[i].prefix),choose=i=>{usual=model=i;const d=era==='next'?span:spans.next;if(fits(i,d))return;if(era==='next')span='7';else spans.next='7';if(!custom())picked=[0,168]};
+  const open_=on=>{$('models').hidden=!on;$('model').setAttribute('aria-expanded',on)};
+  const step=d=>{const n=Math.abs(d),b=el('button',{textContent:n<=3?n*24+'h':n+' days',onclick(){span=d;if(!ago())picked=[0,d*24];if(!ago())model=fits(usual,d)?usual:fits(model,d)?model:has(d);show();[...$('span').children].find(x=>x.dataset.v===d).focus({preventScroll:true})}});b.dataset.v=d;if(n<=3)b.setAttribute('aria-label',n*24+' hours');return b};
+  const show=()=>{const m=layers.models[model],ranged=era==='next'&&custom();times.hidden=era!=='next';times.update();$('until').textContent=ranged?'':deep()?new Date(layers.depth).toLocaleString([],{weekday:'short',hour:'numeric'}):'to '+(ago()?new Date(layers.past.end).toLocaleString([],{weekday:'short',hour:'numeric'}):new Date(m.end[span]??now+span*DAY).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}));
     $('pickmodel').hidden=era!=='next';$('span').hidden=deep();$('span').replaceChildren(...(ago()?gone:days).map(step));for(const b of $('era').children)b.setAttribute('aria-pressed',b.dataset.v===era);
-    $('model').replaceChildren(el('span',{},el('b',{textContent:m.name}),el('small',{textContent:TEXT[m.prefix]?.[1]??''})));
+    $('model').replaceChildren(el('span',{},el('b',{textContent:called(m)}),el('small',{textContent:TEXT[m.prefix]?.[1]??''})));
     for(const b of $('span').children)b.setAttribute('aria-pressed',b.dataset.v===span&&!ranged);for(const b of $('models').children)b.setAttribute('aria-pressed',+b.dataset.v===model);drawOverlay()};
   const eras=[...(gone.length?[['past','Recent snow']]:[]),['next','Forecast'],...(layers.depth?[['depth','Depth']]:[])];
   if(eras.length>1)$('era').append(...eras.map(([v,textContent])=>{const b=el('button',{textContent,onclick(){if(v===era)return;open_(false);spans[era]=span;era=v;span=spans[v]??spans.next;big?.closePopup();show()}});b.dataset.v=v;return b}));
   else $('era').textContent='New snow over the next';
   const order=layers.models.map((_,i)=>i).sort((a,b)=>(b===model)-(a===model));   // the mix first
-  $('models').append(...order.map(i=>{const m=layers.models[i],b=el('button',{onclick(){usual=model=i;if(!ends()[span])span=ends()[7]?'7':Object.keys(ends())[0];open_(false);setLine(TEXT[m.prefix]?.[0]??'best',true);show();$('model').focus()}},el('i'),el('span',{},m.name,el('small',{textContent:TEXT[m.prefix]?.[1]??''})));
+  $('models').append(...order.map(i=>{const m=layers.models[i],b=el('button',{onclick(){choose(i);open_(false);setLine(TEXT[m.prefix]?.[0]??'best',true);show();$('model').focus()}},el('i'),el('span',{},called(m),el('small',{textContent:TEXT[m.prefix]?.[1]??''})));
     b.dataset.v=i;b.style.setProperty('--k',`var(--${TEXT[m.prefix]?.[0]??'ink2'})`);return b}));
   $('model').onclick=()=>open_($('models').hidden);
   $('pick').onkeydown=e=>{if(e.key==='Escape'&&!$('models').hidden){open_(false);$('model').focus()}};
   addEventListener('pointerdown',e=>{if(!$('models').hidden&&!$('pick').contains(e.target))open_(false)});
-  const follow=k=>{const i=layers.models.findIndex(m=>TEXT[m.prefix]?.[0]===k);if(i<0)return;usual=model=i;const now_=era==='next'?span:spans.next;if(!ends()[now_]){const d=ends()[7]?'7':Object.keys(ends())[0];if(era==='next')span=d;else spans.next=d}};
+  const follow=k=>{const i=layers.models.findIndex(m=>TEXT[m.prefix]?.[0]===k);if(i>=0)choose(i)};
   useLine=k=>{follow(k);show()};follow(lineKey);
-  showTimes=()=>{if(!custom()){const d=String(picked[1]/24);if(era==='next')span=d;else spans.next=d;model=layers.models[usual].end[d]?usual:ends()[d]?model:has(d)}else model=usual;if(mode==='map')show()};
+  showTimes=()=>{if(!custom()){const d=String(picked[1]/24);if(era==='next')span=d;else spans.next=d;model=fits(usual,d)?usual:fits(model,d)?model:has(d)}else model=usual;if(mode==='map')show()};
   if(!custom()&&era==='next')picked=[0,span*24];show()}
 // A quick forecast in a popup: for a place, or for any spot on the map
 const quickTable=(d,levels)=>el('table',{},el('thead',{},el('tr',{},el('th'),...SPANS.map(([h])=>el('th',{scope:'col',textContent:h<168?h+' h':h/24+' d'})))),
