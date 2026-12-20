@@ -158,6 +158,16 @@ def test_the_far_view_is_the_average_of_the_close_one(made):
     assert np.allclose(whole[:32, :32], between.square(made, "0-0")[60].reshape(32, 2, 32, 2).mean(axis=(1, 3)), atol=.51)
 
 
+@node
+def test_files_that_fail_once_are_asked_for_again():
+    code = """require('./snow.js');let asked;const run=async answers=>{asked=0;
+      globalThis.fetch=async()=>{const a=answers[Math.min(asked++,answers.length-1)];if(a==='cut')throw TypeError('cut');return {status:a,ok:a<400}};
+      const got=await snowMap.load('x',{},[1,1]).then(r=>r.status,e=>e.message);return [got,asked]};
+      (async()=>console.log(JSON.stringify([await run([200]),await run([503,200]),await run(['cut',429,200]),await run([503]),await run([404]),await run(['cut'])])))()"""
+    out = subprocess.run(["node", "-e", code], capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == [[200, 1], [200, 2], [200, 3], [503, 3], [404, 1], ["cut", 3]]
+
+
 def test_packing_survives_any_numbers():
     a = np.random.default_rng(0).integers(0, 65536, (258, 258))
     raw = np.frombuffer(gzip.decompress(tiles.pack(tiles.corners(a))), "uint8").reshape(2, -1)
