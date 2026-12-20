@@ -52,15 +52,21 @@ def report(groups, opened=None, runs=None, lifts=None, acres=None, reported=None
             "lifts": lifts, "acres": [round(a) for a in acres] if by_area else None, "reported": reported, "groups": groups}
 
 
-def snow(depth, day, season, reported=None):
+def snow(depth, fell, season, reported=None):
     """What the resort says about its snow, in inches. depth: {level: amount}, where 0 means not given; it counts machine-made
-    snow, so it can be more than has fallen. day: new snow in 24 hours at each place they measure. None if it says nothing."""
+    snow, so it can be more than has fallen. fell: {level: {hours: new snow}}. None if it says nothing."""
     depth = {k: round(v) for k, v in depth.items() if v and 0 < v < 600}
-    day = [v for v in day if v is not None and 0 <= v < 120]
+    kept = {}
+    for level, spans in fell.items():
+        most = 0   # longer times cannot have less snow than shorter ones; where they do, the resort does not keep them up
+        for hours, v in sorted(spans.items()):
+            if v is not None and most <= v < 200:
+                most = v
+                kept.setdefault(level, {})[str(hours)] = round(v)
     season = round(season) if season and 0 < season < 2000 else None
-    if not (depth or any(day) or season):
+    if not (depth or season or any(v for spans in kept.values() for v in spans.values())):
         return None
-    return {"depth": depth, "day": [round(min(day)), round(max(day))] if day else None, "season": season, "reported": reported}
+    return {"depth": depth, "fell": kept, "season": season, "reported": reported}
 
 
 def powder_snow(s):
@@ -71,7 +77,7 @@ def powder_snow(s):
         when = datetime.strptime(s.get("LastUpdate") or "", "%Y-%m-%dT%H:%M:%S%z").isoformat()
     except ValueError:
         when = None
-    return snow({k: of(a, "BaseIn") for k, a in places.items()}, [of(a, "Last24HoursIn") for a in places.values()], number(s.get("SeasonTotalIn")), when)
+    return snow({k: of(a, "BaseIn") for k, a in places.items()}, {k: {h: of(a, f"Last{h}HoursIn") for h in (24, 48, 72)} for k, a in places.items()}, number(s.get("SeasonTotalIn")), when)
 
 
 def mountain_powder(text, areas=None):
@@ -138,7 +144,7 @@ def homewood(text):
     inches = r"\s+(\d+)\s*[″\"”]" * 4
     said = {k: [int(v) for v in m.groups()] for k, word in (("upper", "Summit"), ("base", "Base"))
             if (m := re.search(r"Current Depth\s+Season Total.{0,80}?\b" + word + inches, plain(text)))}
-    return report(groups, None, lifts[1], lifts[0]) | {"snow": snow({k: v[2] for k, v in said.items()}, [v[1] for v in said.values()],
+    return report(groups, None, lifts[1], lifts[0]) | {"snow": snow({k: v[2] for k, v in said.items()}, {k: {24: v[1]} for k, v in said.items()},
                                                                    max((v[3] for v in said.values()), default=None))}
 
 

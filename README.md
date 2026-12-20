@@ -35,7 +35,7 @@ https://surmofficial.github.io/caltopo-snowfall/ski/ shows 24, 48 and 72-hour, 7
 
 **Alaska:** the NBM has a separate Alaska grid, which also covers the Yukon and northwestern Canada. `build.py` runs every step on both grids (`Area`) and the maps use Alaska's only where the main one has nothing. The page reads its data from `data/any/ak/`. Snow depth now (SNODAS) does not cover Alaska, though its gauges are used. The model mix was only tested against measured snow in the lower 48.
 
-**Snow reports:** `status.py` also reads the snow depth, 24-hour and season snowfall that the Alterra resorts and Homewood publish. A 0 depth there means not given. Depth can be more than the season's snowfall where snow is made.
+**Snow reports:** `status.py` also reads the snow depth, the last 24, 48 and 72 hours of snow and the season snowfall that the Alterra resorts and Homewood publish. A 0 depth there means not given. Depth can be more than the season's snowfall where snow is made.
 
 **Ski runs:** `runs/` holds the downhill runs of the US and Canada from OpenSkiMap / OpenStreetMap (ODbL), made by `runs.py`. `features.js` draws them by difficulty over every base map from zoom 11. For CalTopo, `runs.publish` cuts them into files for the map squares of zoom 10 and 12 (`site/runs/`), and `worker/worker.js` draws them in the same style from zoom 10, with names from 14. Its letters (`SIGNS`) come from `worker/font.py`: run it again after `runs.py`, in case names use new ones.
 
