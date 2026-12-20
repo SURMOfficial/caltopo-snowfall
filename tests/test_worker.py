@@ -1,10 +1,13 @@
+import json
 import os
 import shutil
 import subprocess
+from pathlib import Path
 import numpy as np
 import pytest
 from PIL import Image
 from rasterio.transform import from_bounds
+import runs
 import tiles
 
 pytestmark = pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="needs Node; runs on GitHub")
@@ -141,3 +144,28 @@ def test_the_ski_page_draws_the_same_colors(site, tmp_path):
     palette = np.array([(0, 0, 0, 0)] + [(*c, tiles.ALPHA) for c in tiles.COLORS])
     for i, bands in enumerate(np.fromfile(tmp_path / "bands", "uint8").reshape(4, 256, 256)):
         assert (np.asarray(Image.open(tmp_path / "o" / f"{i}.png").convert("RGBA")) == palette[bands]).all()
+
+def test_ski_runs(tmp_path):
+    z, x, y = 14, 2730, 6270
+    n = 2 ** z
+    lon = lambda p: (x + p / 256) / n * 360 - 180
+    lat = np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * (y + .5) / n))))
+    (tmp_path / "in").mkdir()
+    (tmp_path / "in" / "0_0.json").write_text(json.dumps([["Été Run", 0, 0, runs.flat([[lon(-60), lat], [lon(300), lat]])]]))
+    runs.publish(tmp_path / "site" / "runs", tmp_path / "in")
+    tile = f"/runs/{z}/{x}/{y}.png"
+    assert run(tmp_path / "site", tmp_path / "o", tile, f"/runs/{z}/{x}/{y + 40}.png", "/runs/5/5/12.png", f"/runs/11/{x // 8}/{y // 8}.png") == [200] * 4
+    got = np.asarray(Image.open(tmp_path / "o" / "0.png").convert("RGBA")).astype(int)
+    assert abs(got[128, 12] - (34, 180, 92, 255)).max() < 60 and got[130, 12, :3].min() > 100   # green, with a white edge
+    assert got[:110, :, 3].max() == got[146:, :, 3].max() == 0
+    middle = got[122:135, 80:176]
+    assert (middle == (255, 255, 255, 255)).all(axis=2).sum() > 25 and (middle == (13, 92, 44, 255)).all(axis=2).sum() > 60   # the name
+    for i, seen in ((1, 0), (2, 0), (3, 1)):
+        assert (np.asarray(Image.open(tmp_path / "o" / f"{i}.png").convert("RGBA"))[..., 3].max() > 0) == seen
+    (tmp_path / "site" / "runs" / "ok").unlink()
+    assert run(tmp_path / "site", tmp_path / "o", f"/runs/{z}/{x}/{y + 40}.png") == [503] and run("BROKEN", tmp_path / "o", tile) == [503]
+
+def test_every_run_name_can_be_written():
+    signs = Path("worker/worker.js").read_text(encoding="utf8").split("const SIGNS = {")[1].split("\n};")[0]
+    have = {line.strip()[1] for line in signs.splitlines() if line.strip()} | {"½"}
+    assert {c for f in Path("runs").glob("*_*.json") for r in json.loads(f.read_text(encoding="utf8")) for c in r[0]} <= have

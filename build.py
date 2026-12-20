@@ -17,6 +17,7 @@ import nbm
 import outlook
 import past
 import resorts
+import runs
 import snodas
 import spots
 import terrain
@@ -104,6 +105,10 @@ def main():
     for d in nbm.DAYS:
         publish(f"{d}day", south.on(south.blend[d]), alaska=north and north.on(north.blend[d]))
     listed = [entry("", "NWS blend (NBM)", run)]
+    try:
+        print(f"{runs.publish(SITE / 'runs')} map squares with ski runs")
+    except Exception as e:
+        missing("Ski runs", e)
 
     places = resorts.load_list()
     used, weather, ensemble = [], {}, None

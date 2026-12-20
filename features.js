@@ -14,7 +14,7 @@ globalThis.featureLayer = (() => {
     ["track", is("track"), 12, "#e6dfd0", [12, .6, 15, 1.6, 18, 3], [4, 2]],
     ["service", is("service"), 14, WHITE, [14, .6, 18, 4]],
     ["minor", is("minor", "unclassified", "residential"), 12, WHITE, [12, .6, 15, 2, 18, 7]],
-    ["path", is("path"), 12, "#c9ff9e", [12, .9, 15, 1.8, 18, 3], [2, 1.5]],
+    ["path", is("path"), 12, "#b4c2a5", [12, .9, 15, 1.8, 18, 3], [2, 1.5]],
     ["rail", is("rail"), 10, "#c9ced6", [10, .7, 15, 1.8, 18, 3], [6, 2]],
     ["tertiary", is("tertiary"), 10, WHITE, [10, .6, 14, 2, 18, 9]],
     ["secondary", is("secondary"), 9, "#fffbf0", [9, .7, 14, 2.6, 18, 11]],
@@ -39,7 +39,7 @@ globalThis.featureLayer = (() => {
       ...ROADS.map(([id, filter, from, color, width, dash]) => line(id, "transportation", filter, from, color, width, dash)),
       label("water", "water_name", 8, name, [8, 11, 14, 14], { filter: ["==", ["geometry-type"], "Point"], font: "Italic", color: "#bfe4ff" }),
       label("stream", "waterway", 13, name, [13, 10.5, 16, 13], { layout: along, font: "Italic", color: "#bfe4ff" }),
-      label("trail-name", "transportation_name", 13, name, [13, 10.5, 17, 13], { filter: is("path", "track"), layout: along, color: "#dcffc0" }),
+      label("trail-name", "transportation_name", 13, name, [13, 10.5, 17, 13], { filter: is("path", "track"), layout: along, color: "#dbe3d1" }),
       label("lift-name", "transportation_name", 13, name, [13, 10.5, 17, 13], { filter: is("aerialway"), layout: along, color: "#ffc2c2" }),
       label("street-name", "transportation_name", 13, name, [13, 10.5, 17, 14], { filter: ["!", is("path", "track", "aerialway", "motorway", "trunk", "primary")], layout: along }),
       label("route", "transportation_name", 8, ["get", "ref"], [8, 10, 14, 12.5], { filter: ["all", is("motorway", "trunk", "primary", "secondary"), ["has", "ref"]], layout: { ...along, "text-rotation-alignment": "viewport" }, font: "Bold", color: "#fff4d6" }),
@@ -106,9 +106,9 @@ globalThis.featureLayer = (() => {
   // Contour lines alone, to lay over satellite pictures: light with a dark edge, so they show on snow and on forest
   const level = (major, minor) => ["match", ["get", "level"], 1, major, minor], onPhoto = paint => ({ type: "line", source: "contours", "source-layer": "contours", layout: { "line-join": "round" }, paint });
   const contourStyle = (source, unit) => ({ version: 8, glyphs: styleFor().glyphs, sources: { contours: lines(source, unit) }, layers: [
-    { id: "contour-edge", ...onPhoto({ "line-color": "#14100a", "line-opacity": level(.5, .24), "line-width": level(2.8, 1.8) }) },
-    { id: "contour", ...onPhoto({ "line-color": "#ffe9bd", "line-opacity": level(.9, .4), "line-width": level(1.2, .7) }) },
-    { ...numbers(unit), paint: { "text-color": "#fff1d2", "text-halo-color": "rgba(10,14,22,.85)", "text-halo-width": 1.3, "text-halo-blur": .4 } }] });
+    { id: "contour-edge", ...onPhoto({ "line-color": "#14100a", "line-opacity": level(.55, .28), "line-width": level(2.6, 1.8) }) },
+    { id: "contour", ...onPhoto({ "line-color": "#d5d4d0", "line-opacity": level(.6, .26), "line-width": level(1.1, .7) }) },
+    { ...numbers(unit), paint: { "text-color": "#e6e5e1", "text-halo-color": "rgba(10,14,22,.85)", "text-halo-width": 1.3, "text-halo-blur": .4 } }] });
   const contours = async (pane, unit) => { const source = await terrain(); return over(pane, contourStyle(source, unit)) };
 
   // Downhill ski runs from runs/ (made by runs.py), colored by difficulty: easy, intermediate, advanced, expert, not given

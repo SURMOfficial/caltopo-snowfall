@@ -26,6 +26,15 @@ def test_unused_acres_are_ignored(acres):
     r = status.mountain_powder(feed(acres, "Closed"))
     assert (r["percent"], r["by"], r["acres"], r["open"]) == (50, "runs", None, False)
 
+def test_snow_the_resort_reports():
+    place = lambda base, day, two="--", three="--": {"BaseIn": base, "Last24HoursIn": day, "Last48HoursIn": two, "Last72HoursIn": three}
+    r = {"LastUpdate": "2026-12-19T09:22:52-0700", "BaseArea": place("42", "2", "0", "5"), "MidMountainArea": place("0", "--"), "SummitArea": place("--", "4"), "SeasonTotalIn": "5"}
+    # More on the ground than fell: snowmaking. 0 stands for not given
+    assert status.powder_snow(r) == {"depth": {"base": 42}, "fell": {"base": {"24": 2, "72": 5}, "upper": {"24": 4}}, "season": 5, "reported": "2026-12-19T09:22:52-07:00"}
+    assert status.powder_snow({"BaseArea": place("0", "0"), "SeasonTotalIn": "--"}) is None
+    assert status.mountain_powder(feed())["snow"] is None
+
+
 def test_one_side_of_a_resort():
     assert status.mountain_powder(feed(), {"Snowshoe"})["runs"] == [0, 4]
 
@@ -48,7 +57,9 @@ def test_homewood():
     page = "Open lifts 1/2 Open runs 2/3" + "".join(f'<a class="elementor-toggle-title" tabindex="0">{t}</a>{b}' for t, b in
         [("Ellis Chair | Chairlift | Open", run("A", "open") + run("B", "closed")), ("Quail | Closed", run("C", "open")), ("Other", "")])
     r = status.homewood(page)
-    assert (r["runs"], r["lifts"], r["percent"]) == ([2, 3], [1, 2], 67) and r["groups"][1] == {"name": "Quail", "runs": [("C", "open")]}
+    assert (r["runs"], r["lifts"], r["percent"]) == ([2, 3], [1, 2], 67) and r["groups"][1] == {"name": "Quail", "runs": [("C", "open")]} and r["snow"] is None
+    snow = "<p>Base Depth 12 Hr 24 Hr Current Depth Season Total</p><p>Summit 0″ 1″ 39″ 45″</p><p>Base 0″ 0″ 14″ 18″</p>"
+    assert status.homewood(page + snow)["snow"] == {"depth": {"upper": 39, "base": 14}, "fell": {"upper": {"24": 1}, "base": {"24": 0}}, "season": 45, "reported": None}
 
 def test_a_changed_page_is_an_error_not_a_closed_resort():
     for reader in (status.homewood, lambda t: status.loveland(t, "Basin"), lambda t: status.powdr(t, t)):

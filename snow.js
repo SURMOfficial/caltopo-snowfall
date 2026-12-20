@@ -17,6 +17,13 @@ globalThis.snowMap = (() => {
     return v;
   }
 
+  // All the numbers of one file of values/
+  async function grid(zipped) {
+    const values = fill(await unpack(zipped), SIDE);
+    if (values.length !== SIDE * SIDE) throw Error("unreadable");
+    return values;
+  }
+
   // The color band of each of a tile's 256 x 256 pixels, 0 being none; one number when all are the same
   function paint(values, z, x, y, edges) {   // edges: where the bands start, in hundredths of an inch
     const scale = 2 ** (z - BASE), bandOf = v => { let b = 0; while (b < edges.length && v >= edges[b]) b++; return b };
@@ -53,16 +60,11 @@ globalThis.snowMap = (() => {
       if (!ok) { exists = undefined; throw Error(name + " is missing") }
       return null;
     }
-    function grid(x, y) {
+    function near(x, y) {
       const key = x + "/" + y;
       if (!grids.has(key)) {
         if (grids.size > 40) grids.delete(grids.keys().next().value);
-        grids.set(key, get(`values/${name}/${key}.bin`).then(async r => {
-          if (!r) return null;
-          const values = fill(await unpack(await r.arrayBuffer()), SIDE);
-          if (values.length !== SIDE * SIDE) throw Error("unreadable");
-          return values;
-        }).catch(e => { grids.delete(key); throw e }));
+        grids.set(key, get(`values/${name}/${key}.bin`).then(async r => r && grid(await r.arrayBuffer())).catch(e => { grids.delete(key); throw e }));
       }
       return grids.get(key);
     }
@@ -74,7 +76,7 @@ globalThis.snowMap = (() => {
         canvas.getContext("2d").drawImage(picture, 0, 0); picture.close();
         return;
       }
-      const shift = 2 ** (z - BASE), values = await grid(Math.floor(x / shift), Math.floor(y / shift)), got = values ? paint(values, z, x, y, edges) : 0;
+      const shift = 2 ** (z - BASE), values = await near(Math.floor(x / shift), Math.floor(y / shift)), got = values ? paint(values, z, x, y, edges) : 0;
       if (got === 0) return;
       const c = canvas.getContext("2d");
       if (typeof got === "number") { const [r, g, b, a] = rgba[got]; c.fillStyle = `rgba(${r},${g},${b},${a / 255})`; c.fillRect(0, 0, 256, 256); return }
@@ -210,5 +212,5 @@ globalThis.snowMap = (() => {
     });
     return new Layer(options);
   }
-  return { layer, range, paint, unpack, fill };
+  return { layer, range, paint, unpack, fill, grid };
 })();

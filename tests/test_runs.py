@@ -28,3 +28,15 @@ def test_reads_only_open_downhill_runs_here(tmp_path):
 def test_published_files_match_the_index():
     index = json.loads(Path("runs/index.json").read_text())
     assert sorted(p.stem for p in Path("runs").glob("*_*.json")) == index and len(index) > 400
+
+
+def test_cuts_the_runs_up_for_the_tile_worker(tmp_path):
+    (tmp_path / "in").mkdir()
+    short, long = [[-120.01, 39.1], [-120.02, 39.1]], [[-120.0, 39.1], [-120.2, 39.1]]
+    (tmp_path / "in" / "78_-241.json").write_text(json.dumps([["Short", 0, 0, runs.flat(short)], ["Long", 2, 0, runs.flat(long)]]))
+    assert runs.publish(tmp_path / "out", tmp_path / "in") == len(list((tmp_path / "out").rglob("*.json")))
+    assert (tmp_path / "out" / "ok").exists()
+    fine = {p.parent.name: json.loads(p.read_text()) for p in (tmp_path / "out" / "12").rglob("*.json")}
+    assert set(fine) == {"680", "681", "682"}
+    assert [r[0] for r in fine["682"]] == ["Long", "Short"] and [r[0] for r in fine["681"]] == ["Long"]
+    assert all(r[0] == "" for p in (tmp_path / "out" / "10").rglob("*.json") for r in json.loads(p.read_text()))
