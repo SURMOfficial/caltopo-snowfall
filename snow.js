@@ -3,6 +3,17 @@
 globalThis.snowMap = (() => {
   const STORED_TO = 7, BASE = 7, SIDE = 258;   // as in worker/worker.js
 
+  // fetch, for files of this site: GitHub now and then answers that one is unavailable, and has it again a moment later
+  async function load(url, options, waits = [500, 1500]) {
+    for (let i = 0; ; i++) {
+      let got, error;
+      try { got = await fetch(url, options) } catch (e) { error = e }
+      const again = error ? globalThis.navigator?.onLine !== false : got.status >= 500 || got.status === 429;
+      if (!again || i >= waits.length) { if (error) throw error; return got }
+      await new Promise(done => setTimeout(done, waits[i] * (.75 + Math.random() / 2)));   // not all at once
+    }
+  }
+
   // The numbers of a file packed by tiles.pack
   async function unpack(zipped) {
     const b = new Uint8Array(await new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
@@ -53,10 +64,10 @@ globalThis.snowMap = (() => {
     const grids = new Map();
     let exists;
     async function get(path) {   // null where nothing is stored, which means no snow if this layer made it into the latest update
-      const r = await fetch(home + path);
+      const r = await load(home + path);
       if (r.ok) return r;
       if (r.status !== 404) throw Error(path + " " + r.status);
-      const ok = await (exists ??= fetch(`${home}values/${name}/ok`).then(v => v.ok).catch(() => false));
+      const ok = await (exists ??= load(`${home}values/${name}/ok`).then(v => v.ok).catch(() => false));
       if (!ok) { exists = undefined; throw Error(name + " is missing") }
       return null;
     }
@@ -113,7 +124,7 @@ globalThis.snowMap = (() => {
     const FADE = 64, DETAIL = 8, MODEL_DETAIL = 9,   // a model's squares are larger to load, so the far view goes on a little longer
        rgba = new Uint32Array([0, ...colors.map(c => (165 << 24 | parseInt(c.slice(5, 7), 16) << 16 | parseInt(c.slice(3, 5), 16) << 8 | parseInt(c.slice(1, 3), 16)) >>> 0)]);
     const edges = bands.map(b => b - .025);   // half of what the amounts are rounded to, so that the edge of light snow does not follow the cells
-    const ask = async url => { const r = await fetch(url); if (!r.ok) throw Error(url + " " + r.status); return r };
+    const ask = async url => { const r = await load(url); if (!r.ok) throw Error(url + " " + r.status); return r };
     const keep = (cache, most, key, make) => {
       let got = cache.get(key);
       if (got) cache.delete(key); else got = make().catch(e => { cache.delete(key); throw e });
@@ -124,7 +135,7 @@ globalThis.snowMap = (() => {
     const areas = homes.map((home, n) => {
       const wholes = new Map(), squares = new Map(), single = new Map();
       let index;
-      const ready = () => index ??= fetch(home + "index.json", { cache: "no-cache" }).then(r => { if (!r.ok) throw Error(home + " " + r.status); return r.json() })
+      const ready = () => index ??= load(home + "index.json", { cache: "no-cache" }).then(r => { if (!r.ok) throw Error(home + " " + r.status); return r.json() })
         .then(ix => ({ ...ix, at: projector(ix), from: +new Date(ix.start), has: new Set(ix.tiles), v: "?v=" + encodeURIComponent(ix.start) })).catch(e => { index = undefined; throw e });
       return { ready,
         whole: (ix, i, model = "all") => keep(wholes, 16, model + i, async () => fill(await unpack(await (await ask(`${home}${model}-${i}.bin${ix.v}`)).arrayBuffer()), ix.wide[1])),
@@ -250,5 +261,5 @@ globalThis.snowMap = (() => {
     });
     return new Layer(options);
   }
-  return { layer, range, paint, unpack, fill, grid };
+  return { load, layer, range, paint, unpack, fill, grid };
 })();

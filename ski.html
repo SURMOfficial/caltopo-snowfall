@@ -341,7 +341,7 @@ function spot(id){const m=/^~([^~]*)((?:~-?[\d.]+_-?[\d.]+_-?\d+){1,2})$/.exec(i
 const ONE=[['upper','This spot']],levelsOf=a=>a.single?ONE:LEVELS;
 const byId=new Map(),info=id=>spot(id)||byId.get(id),label=a=>a.name+(a.region?', '+a.region:'');
 // The forecast for any point comes in two parts: one for the lower 48 and southern Canada, one for Alaska and northwestern Canada
-const point=(()=>{const part=dir=>createPoint(async url=>{const r=await fetch('data/any/'+dir+url,url.endsWith('index.json')?{cache:'no-cache'}:{});if(!r.ok)throw Error(url+' '+r.status);return r.arrayBuffer()}),main=part(''),north=part('ak/');
+const point=(()=>{const part=dir=>createPoint(async url=>{const r=await snowMap.load('data/any/'+dir+url,url.endsWith('index.json')?{cache:'no-cache'}:{});if(!r.ok)throw Error(url+' '+r.status);return r.arrayBuffer()}),main=part(''),north=part('ak/');
   const pick=async(lat,lon)=>await main.covered(lat,lon)?main:lat>50&&await north.covered(lat,lon).catch(()=>false)?north:null,use=name=>async(lat,lon,x)=>(await pick(lat,lon)??main)[name](lat,lon,x);
   return {ready:main.ready,areas:[main,north],covered:async(lat,lon)=>!!await pick(lat,lon),forecast:use('forecast'),air:use('air'),lift:use('lift')}})();
 // The same choice as near() in gauges.py
@@ -349,7 +349,7 @@ async function gaugesNear(a){const list=await fetch('data/gauges.json',{cache:'n
   return list&&list.map(g=>({...g,miles:3959*Math.hypot((g.lon-a.lon)*rad*Math.cos(a.lat*rad),(g.lat-a.lat)*rad)}))
     .filter(g=>g.miles<=15&&g.ft>=a.base*3.28084-1000&&g.ft<=a.top*3.28084+1000).sort((x,y)=>x.miles-y.miles).slice(0,2)}
 async function forecast(a){
-  if(!a.points){const r=await fetch(`data/${a.id}.json`,{cache:'no-cache'});if(!r.ok)throw Error(r.status);return r.json()}
+  if(!a.points){const r=await snowMap.load(`data/${a.id}.json`,{cache:'no-cache'});if(!r.ok)throw Error(r.status);return r.json()}
   const [ix,gauges,past,depth,...L]=await Promise.all([point.ready(),gaugesNear(a),Promise.all(LEVELS.map(async([k])=>{const p=a.points[k];return [k,await pastAt(p.lat,p.lon,p.m)]})).then(x=>({in:Object.fromEntries(x)})).catch(()=>null),Promise.all(LEVELS.map(async([k])=>[k,await depthAt(a.points[k].lat,a.points[k].lon)])).then(Object.fromEntries).catch(()=>null),...LEVELS.map(([k])=>point.forecast(a.points[k].lat,a.points[k].lon,a.points[k].m))]);
   return {id:a.id,name:a.name,single:a.single,start:ix.start,gauges,past,depth,levels:Object.fromEntries(LEVELS.map(([k],i)=>[k,L[i]]))}}
 let areas=[],mine=[],now=Date.now(),loaded={},sorted=168,height='base';
@@ -380,11 +380,11 @@ const amount=(d,level,h)=>h===DEPTH?depthOf(d,level)==null?[]:[depthOf(d,level)]
 const pastFiles={};
 const cellOf=(lat,lon)=>{const n=128,rad=lat*Math.PI/180,x=(lon+180)/360*n,y=(1-Math.asinh(Math.tan(rad))/Math.PI)/2*n,tx=Math.floor(x),ty=Math.floor(y),i=(Math.floor((y-ty)*256)+1)*258+Math.floor((x-tx)*256)+1;return [tx,ty,i]};
 async function pastAt(lat,lon,m){const [tx,ty,i]=cellOf(lat,lon);
-  const file=async name=>{const r=await fetch('../values/past-'+name,{cache:'no-cache'});if(r.ok)return r.arrayBuffer();if(r.status===404)return null;throw Error(r.status)};
+  const file=async name=>{const r=await snowMap.load('../values/past-'+name,{cache:'no-cache'});if(r.ok)return r.arrayBuffer();if(r.status===404)return null;throw Error(r.status)};
   const day=d=>pastFiles[[d,tx,ty]]??=file(`${d}day/${tx}/${ty}.bin`).then(async b=>{if(b)return snowMap.grid(b);if(!await file(d+'day/ok'))throw Error('no past snowfall');return null}).catch(e=>{delete pastFiles[[d,tx,ty]];throw e});
   const [a,b,c]=(await Promise.all([1,2,3].map(day))).map(v=>v?v[i]/100:0),each=v=>Array(4).fill(Math.max(v,0)/4);const more=await point.lift(lat,lon,m).catch(()=>1);return [...each(c-b),...each(b-a),...each(a)].map(v=>v*more)}
 // Inches on the ground at any point, from the numbers behind the map's depth layer (snodas.py); null where it has no estimate
-async function depthAt(lat,lon){if(lat<24.1||lat>53.96||lon<-126.2||lon>-62.3)return null;const [tx,ty,i]=cellOf(lat,lon),file=n=>fetch('../values/depth/'+n,{cache:'no-cache'}),r=await file(`${tx}/${ty}.bin`);
+async function depthAt(lat,lon){if(lat<24.1||lat>53.96||lon<-126.2||lon>-62.3)return null;const [tx,ty,i]=cellOf(lat,lon),file=n=>snowMap.load('../values/depth/'+n,{cache:'no-cache'}),r=await file(`${tx}/${ty}.bin`);
   if(r.ok)return (await snowMap.grid(await r.arrayBuffer()))[i]/100;return r.status===404&&(await file('ok')).ok?0:null}
 // An amount, with a bar in its map color (bands and colors as in tiles.py); 48 inches or more fills the bar
 const BANDS=[.1,1,2,4,6,8,12,18,24,36,48,72,100,150],COLORS=['#bee1fa','#87c3f0','#509be1','#236ec8','#0f41a0','#5f2da0','#912daf','#c32da0','#e13c6e','#fa8246','#ffbe3c','#fff28c','#cde878','#78cd82'];
@@ -404,7 +404,7 @@ let brief=null,briefFile,briefFailed=false;
 // A long list, such as a whole ski pass, takes its totals from table.json too. Its places load their own forecast when opened
 const long_=()=>mine.length>30,short_=()=>all||long_();
 const places=()=>all?[...new Set([...mine,...byId.keys()])]:mine;
-const getJson=url=>fetch(url,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
+const getJson=url=>snowMap.load(url,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
 function loadBrief(){briefFile??=getJson('data/table.json').then(t=>{brief=Object.fromEntries(Object.entries(t.areas).map(([id,levels])=>[id,{id,start:t.start,levels,past:t.past?.[id]&&{in:t.past[id]},depth:t.depth?.[id]}]));briefFailed=false;compare()})
   .catch(()=>{briefFailed=true;compare();setTimeout(()=>{briefFile=null},10000)})}
 const ensureCard=(id,first)=>{if(long_()&&!briefFailed&&id!==chosen&&!info(id).points)return;document.getElementById('a-'+id)||card(id,first)};
@@ -1004,7 +1004,7 @@ $('name').onkeydown=e=>{if(e.key==='Enter'&&!$('save').disabled)$('save').click(
 // The map view: every place on the list over the same snowfall layers CalTopo uses (worker/worker.js)
 var era='next',span='7',model=0;   // what the map shows: recent snow, the forecast or the depth now; days; and the place in the list of models
 const pins={};let big,overlay,layers,layersFile;
-const layerList=()=>layersFile??=fetch('../info.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{layersFile=null;throw e});
+const layerList=()=>layersFile??=snowMap.load('../info.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{layersFile=null;throw e});
 const bright=hex=>[1,3,5].reduce((n,i,k)=>n+parseInt(hex.slice(i,i+2),16)*[.3,.59,.11][k],0)>140;
 // Icons use the same forecasts as the table, at the chosen elevation, so they can differ from the overlay around them
 const lineFiles={};
@@ -1439,7 +1439,7 @@ const offerApp=()=>{$('app').hidden=installed();$('install').hidden=!installing;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installing=e;offerApp()});addEventListener('appinstalled',()=>{installing=null;offerApp()});
 $('install').onclick=async()=>{installing?.prompt();await installing?.userChoice;installing=null;offerApp()};offerApp();
 addEventListener('hashchange',e=>{if(e.newURL===location.href)show()});
-fetch('data/list.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(list=>{
+snowMap.load('data/list.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(list=>{
   areas=list.areas;areas.forEach(a=>{byId.set(a.id,a);a.key=plain(a.name+' '+a.region+' '+(REGIONS[a.region]||''))});
   now=Math.max(now,+new Date(list.start));$('old').hidden=now-new Date(list.start)<48*HOUR;
   $('when').textContent='Updated '+new Date(list.updated).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'. New forecasts arrive twice a day.';
