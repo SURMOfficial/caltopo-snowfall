@@ -212,10 +212,12 @@ body.split .bar{gap:10px}body.split .bar .panes{margin-left:auto}body.split #com
 body.split #compare .long{display:none!important}body.split #compare .short{display:inline!important}
 body.split #compare td span{white-space:nowrap;font-size:.6875rem}
 /* The map's controls when collapsed: one slim row, with the arrow hanging below it */
-body.full.folded #top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:max-content;padding:7px 14px 7px 7px}@media (min-width:761px){body.full.folded #top:has(#onmap:not([hidden]),#viewing:not([hidden]),#old:not([hidden])){width:400px}}body.full.over.folded #until{display:none}@media (max-height:500px){body.full.folded #until{display:none}}
+body.full.folded #top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:max-content;padding:7px 14px 7px 7px}@media (min-width:761px){body.full.folded #top:has(#onmap:not([hidden]),#viewing:not([hidden]),#old:not([hidden])){width:400px}}body.full.folded #until{display:none}
+/* The arrow below it also says which hours the map shows */
+#foldsay{display:none}body.full.folded #foldsay{display:block;white-space:nowrap;font-size:.75rem;font-weight:600;line-height:1;color:var(--ink)}body.full.folded #fold{width:max-content;min-width:64px;height:25px;margin:0;padding:0 13px;gap:9px;transform:translateX(-50%)}body.full.folded #fold::before{order:2;flex:none}
 body.full.folded #top>:is(#which,#find){display:none}body.full.folded #top>:is(#old,#viewing,#onmap:not([hidden])){flex:1 1 100%;margin:4px 0}body.full.folded #top>#viewing[hidden],body.full.folded #top>#old[hidden]{display:none}
 body.full.folded #top #views{min-height:34px;margin:0;padding:0 12px}body.full.folded #mapbar,body.full.folded #pick .lab{margin:0}body.full.folded #pick .lab{gap:12px}
-@media (max-width:760px){body.full.folded #top{width:auto;padding:calc(7px + var(--top)) calc(10px + var(--right)) 7px calc(10px + var(--left));gap:6px}body.full.folded #until{display:none}
+@media (max-width:760px){body.full.folded #top{width:auto;padding:calc(7px + var(--top)) calc(10px + var(--right)) 7px calc(10px + var(--left));gap:6px}
 body.full.folded #top #views{width:36px;min-height:36px;padding:0;justify-content:center}body.full.folded #views span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 body.full.folded #sync{top:calc(9px + var(--top));min-height:32px}}
 @media (max-width:374px){body.full.folded #top{gap:5px}body.full.folded #top #era button{padding:2px 6px;font-size:.75rem}}
@@ -232,7 +234,7 @@ body.split #cards header{position:sticky;top:-2px;z-index:3;margin:0 -6px 12px;p
 <div class="row" id="mapbar" hidden><div id="pick"><div class="lab"><div class="switch" id="era" role="group" aria-label="Snow to show"></div><b id="until"></b></div><div class="switch" id="span" role="group" aria-label="Time covered"></div>
 <div id="pickmodel"><p class="lab" id="modellab">Forecast model</p><button id="model" aria-expanded="false" aria-controls="models" aria-describedby="modellab"></button><div id="models" role="group" aria-labelledby="modellab" hidden></div></div></div><span class="switch" id="heights" role="group" aria-label="Elevation of the amounts on the icons"></span>
 <label>Forecast Overlay <input id="fade" type="range" min="0" max="100" step="5" value="100"></label></div>
-<div id="onmap" hidden></div><button id="fold" aria-expanded="true"></button></div>
+<div id="onmap" hidden></div><button id="fold" aria-expanded="true"><span id="foldsay"></span></button></div>
 <dialog id="picker" aria-labelledby="title">
 <div id="ptop"><h2 id="title">Add a custom location</h2><p class="soft" id="say" role="status"></p><div id="picks">
 <button data-pick="base">Base <span></span></button><button data-pick="top">Top <span></span></button><span class="soft" id="half"></span></div></div>
@@ -365,6 +367,7 @@ const custom=()=>picked[0]!==0||!SPANS.some(([h])=>h===picked[1]);   // otherwis
 const stopAt=h=>h?Math.floor(now/HOUR+h)*HOUR:now,pickedTimes=()=>custom()?picked.map(stopAt):picked.map(h=>now+h*HOUR);
 const stopName=h=>h?new Date(stopAt(h)).toLocaleString([],{weekday:'short',hour:'numeric',...(h>=144&&{month:'numeric',day:'numeric'})}):'Now';
 const pickedName=()=>picked.map(stopName).join(' to ');
+const foldName=()=>{const on=document.body.classList.contains('folded'),b=$('fold');b.title=on?'Show controls':'Hide controls';b.setAttribute('aria-label',b.title+(on&&$('foldsay').textContent?'. '+$('foldsay').textContent:''))};
 const DEPTH=-Infinity;   // the depth column, sorted and shown with the past ones
 // Inches that fell in the last so many hours: 6-hour steps up to the start of the forecast (past.py), then the forecast up to now
 function fell(d,hours,level){const all=d.past?.in;if(!all)return [];const p=Array.isArray(all)?all:all[level];const start=+new Date(d.start),first=start-p.length*6*HOUR,from=now-hours*HOUR,sum=[0],L=d.levels[level],c=curvesOf(L,'best');p.forEach(v=>sum.push(sum.at(-1)+v));
@@ -986,7 +989,10 @@ function lineFile(name){const f=lineFiles[name]??={};
   if(!f.asked){f.asked=true;getJson(`data/lines-${name}.json`).then(d=>{f.data=d;colorPins();compare()}).catch(()=>{f.failed=true;colorPins();compare();setTimeout(()=>{delete lineFiles[name]},10000)})}
   return f}
 const ago=()=>era==='past',deep=()=>era==='depth';
-function colorPins(){if(!layers||!overlay)return;
+// The time on the map, in the arrow below the collapsed controls
+function sayTime(){const d=Math.abs(span),n=d<=3?d*24+' hours':d+' days',hour=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric'});
+  $('foldsay').textContent=deep()?'Depth at '+hour(layers.depth):ago()?`Last ${n}, to ${hour(layers.past.end)}`:custom()?pickedName():`Next ${n}, to ${new Date(layers.models[model].end[d]).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}`;foldName()}
+function colorPins(){if(!layers||!overlay)return;sayTime();
   const m=layers.models[model],hours=span*24,ranged=era==='next'&&custom(),[from,to]=ranged?pickedTimes():[now,now+hours*HOUR],line=ago()||deep()?'best':ranged?lineKey:{'mix-':'best','':'nbm'}[m.prefix]??m.prefix.slice(0,-1);
   for(const b of $('heights').children)b.setAttribute('aria-pressed',b.dataset.k===height);
   let file=null;if(short_())if(line==='best')loadBrief();else file=lineFile(line);
@@ -1302,7 +1308,7 @@ async function overview(){
 $('tablehelp').onclick=()=>openHelp('table');
 $('home').onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();if(chosen)closePlace();else{big?.closePopup();scrollTo(0,0)}};
 $('views').onclick=()=>{if(chosen){closePlace(()=>$('views').onclick());return}mode=mode==='map'?'table':'map';try{localStorage.setItem('ski-view',mode)}catch{}compare()};
-const fold=on=>{document.body.classList.toggle('folded',on);$('fold').title=on?'Show controls':'Hide controls';$('fold').setAttribute('aria-label',$('fold').title);$('fold').setAttribute('aria-expanded',!on)};
+const fold=on=>{document.body.classList.toggle('folded',on);foldName();$('fold').setAttribute('aria-expanded',!on)};
 $('fold').onclick=()=>fold(!document.body.classList.contains('folded'));fold(innerWidth<=760||innerHeight<=500);
 function about(){$('about').showModal();$('about').scrollTop=0}
 for(const b of document.querySelectorAll('.more'))b.onclick=about;$('aboutclose').onclick=()=>$('about').close();
